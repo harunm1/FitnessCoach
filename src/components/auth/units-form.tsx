@@ -5,6 +5,7 @@ import { saveUnitPrefs, type UnitPrefsState } from "@/app/account/unit-actions";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import type { UnitPrefs } from "@/lib/units/convert";
+import styles from "./account.module.css";
 
 const WEIGHT_CHOICES = [
   { value: "LB", text: "Pounds (lb)" },
@@ -71,7 +72,11 @@ export function UnitsForm({ weightUnit, distanceUnit }: UnitPrefs) {
         ))}
       </fieldset>
       <div className="flex items-center gap-3">
-        <Button type="submit" disabled={isPending}>
+        <Button
+          className={styles.accountPrimaryButton}
+          type="submit"
+          disabled={isPending}
+        >
           {isPending ? "Saving..." : "Save units"}
         </Button>
         {state.status === "saved" && (

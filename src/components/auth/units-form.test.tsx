@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 vi.mock("@/app/account/unit-actions", () => ({ saveUnitPrefs: vi.fn() }));
 import { UnitsForm } from "./units-form";
+import styles from "./account.module.css";
 
 function checkedValues(html: string) {
   return [...html.matchAll(/<input[^>]*type="radio"[^>]*>/g)]
@@ -21,6 +22,7 @@ describe("UnitsForm", () => {
     expect(html).toContain('name="weightUnit"');
     expect(html).toContain('name="distanceUnit"');
     expect(html).toContain("Save units");
+    expect(html).toContain(styles.accountPrimaryButton);
   });
 
   it("selects the saved units", () => {
