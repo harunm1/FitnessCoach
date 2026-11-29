@@ -103,6 +103,16 @@
   font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
   min-height: 100svh;
 }
+
+.accountPrimaryButton {
+  background-color: var(--primary);
+  color: var(--on-primary);
+}
+
+.accountPrimaryButton:hover:not(:disabled) {
+  background-color: var(--primary-hover);
+}
+
 .authPage *,
 .accountPage * {
   box-sizing: border-box;

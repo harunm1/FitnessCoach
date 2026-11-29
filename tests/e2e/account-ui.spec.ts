@@ -115,6 +115,12 @@ test("verification remembers the signup email without storing the password", asy
       .fill("UI-test-passphrase-123!");
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
     await expect(page).toHaveURL(/\/account$/);
+    const saveUnits = page.getByRole("button", { name: "Save units" });
+    await expect(saveUnits).toHaveCSS("background-color", "rgb(23, 23, 23)");
+    await expect(saveUnits).toHaveCSS("color", "rgb(255, 255, 255)");
+    const testTone = page.getByRole("button", { name: "Play test tone" });
+    await expect(testTone).toHaveCSS("background-color", "rgb(23, 23, 23)");
+    await expect(testTone).toHaveCSS("color", "rgb(255, 255, 255)");
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.screenshot({
       path: test.info().outputPath("account-desktop.png"),
@@ -124,6 +130,18 @@ test("verification remembers the signup email without storing the password", asy
       .getByRole("button", { name: "Switch to dark mode", exact: true })
       .click();
     await expect(page.getByRole("main")).toHaveAttribute("data-theme", "dark");
+    await expect(saveUnits).toHaveCSS("background-color", "rgb(237, 237, 237)");
+    await expect(saveUnits).toHaveCSS("color", "rgb(21, 21, 21)");
+    await expect(testTone).toHaveCSS("background-color", "rgb(237, 237, 237)");
+    await expect(testTone).toHaveCSS("color", "rgb(21, 21, 21)");
+    await testTone.hover();
+    await expect(testTone).toHaveCSS("background-color", "rgb(255, 255, 255)");
+    await expect(testTone).toHaveCSS("color", "rgb(21, 21, 21)");
+    await page.getByLabel("Kilograms (kg)").check();
+    await saveUnits.click();
+    await expect(page.getByText("Units saved.")).toBeVisible();
+    await page.reload();
+    await expect(page.getByLabel("Kilograms (kg)")).toBeChecked();
     await page.screenshot({
       path: test.info().outputPath("account-dark-desktop.png"),
       fullPage: true,

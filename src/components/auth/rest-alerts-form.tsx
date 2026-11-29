@@ -13,6 +13,7 @@ import { DEFAULT_ALERT_PREFS, type AlertPrefs } from "@/lib/alerts/restAlert";
 import { playTone } from "@/lib/alerts/tone";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import styles from "./account.module.css";
 
 const PERCENT = 100;
 const BLOCKED_MESSAGE =
@@ -101,7 +102,11 @@ export function RestAlertsForm() {
               aria-label="Volume"
             />
           </Label>
-          <Button type="button" variant="outline" onClick={testTone}>
+          <Button
+            className={styles.accountPrimaryButton}
+            type="button"
+            onClick={testTone}
+          >
             Play test tone
           </Button>
         </div>
