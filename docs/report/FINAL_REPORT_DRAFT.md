@@ -102,15 +102,26 @@ Each feature names its course requirement and its owner. [TODO: owner] blocks ar
 | Progress photos: upload, resize, private storage, signed URL                             | Cloud storage                                        | Farnaz                                | `src/lib/photos`, `src/lib/storage`; PRs #109, #113                    |
 | Navigation and light and dark theme                                                      | Responsive design                                    | Farnaz                                | PR #120                                                                |
 
-Not built at the time of this draft (fill in the final state on 5 Dec): "Personalize with the coach" (#58, PR #127 open), joint-aware substitutions and pain traffic light (#121, #122 changes requested), fatigue deload (#93), coach memory (#84), personas (#80).
+Status checked 30 November: personalization (#127), joint-aware substitutions (#121) and the pain traffic light (#122) have merged. Fatigue deload (#93), coach memory (#84) and personas (#80) remain open issues; do not claim these as completed features without checking their acceptance criteria. Recheck the final state on 5 December.
 
-[TODO: Mohammad, Shubham, Farnaz: for each of your features, 60 to 100 words: what it does, how it satisfies the requirement, one limitation.]
+The [feature evidence audit](FEATURE_AUDIT.md) checks every row against the recorded course requirements and flags live-site verification gaps. Observability and theme switching support engineering quality; neither is a separate advanced feature. Stripe extends authentication, while the body-map coach and verifier support the external-AI feature.
+
+**Accounts.** Better Auth provides email/password registration, email verification, sign-in, password recovery and sign-out. Protected pages and actions derive the user's identity from a verified server session and scope personal records to that identity. This supports the authentication and authorization advanced feature and connects the account interface to PostgreSQL. Password resets revoke existing sessions. A limitation is dependence on working SMTP delivery: users cannot finish verification without receiving their email, although they can request another verification message.
+
+**Access tiers.** FREE accounts can use the quiz, default plans and tracking; active TRIAL and PRO accounts also receive coach access, while ADMIN adds content-management permissions. Server helpers check current database entitlements and expiry before protected work, rather than trusting a hidden button or a browser-supplied tier. This implements authorization within the authentication advanced feature. Expired access falls back to an eligible remaining trial or FREE. A limitation is that administrator promotion requires an operator command; there is no public administration interface for assigning roles.
+
+**One-time trial.** A verified, eligible FREE user starts a seven-day coach trial from the account page without providing a card. Signup does not start the countdown. A conditional database update prevents repeated or concurrent requests from extending it, and the retained expiry prevents reuse. Access checks enforce expiry immediately without a scheduled job. This extends the authentication and authorization feature through a time-limited entitlement backed by PostgreSQL. The limitation is deliberate: each account receives one trial, and it cannot be restarted after expiry.
+
+**Stripe test billing.** Hosted Stripe Checkout offers configured monthly and yearly PRO subscriptions, while the customer portal handles payment-method updates and cancellation. Signed webhooks and account refresh reconcile current subscription and paid-invoice information before granting access; a success redirect alone grants nothing. This extends account authorization through an external service and database-backed billing state. The application stores Stripe identifiers and access deadlines rather than card details. Limitations are test-mode payments only, no plan switching or proration, and disabled billing changes when demo restrictions apply.
+
+[TODO: Mohammad, Farnaz: for each of your features, 60 to 100 words: what it does, how it satisfies the requirement, one limitation.]
 
 ## 6. User Guide
 
 Screenshots go in `docs/img/` and are linked here. Nabeegh writes the coach parts; owners write theirs.
 
 1. **Sign up and sign in.** [TODO: Shubham] Steps from `/sign-up` to a verified account, the one-time trial on `/account`. Screenshots: sign-up, verification email, account page.
+
 2. **Take the quiz and read your plan.** [TODO: Mohammad] Fields, what each changes, where the plan appears. Screenshot: quiz, plan.
 3. **Why this plan.** Open the panel under the plan: it lists the checks the plan passed, whether the coach or the rule wrote it, and why a running week is capped. If the coach was unavailable it says the plan came from the rule. Screenshot: [TODO: Nabeegh].
 4. **Log a session.** [TODO: Mohammad] Start a workout, tap Log set, the rest timer, run distance and time, Finish.
