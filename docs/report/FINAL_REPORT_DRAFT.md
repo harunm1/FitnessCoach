@@ -28,7 +28,9 @@ Source: `README.md` team table. [TODO: each member: confirm your email is active
 
 ## 2. Motivation
 
-[TODO: Mohammad] Owner of proposal section 1. Source: `ece1724_group18_project_proposal.md` section 1 (retention figures from Sperandei et al., 2016; the gap against SensAI, Google Health Coach, Fitbod, JuggernautAI and Future). Write about 150 words: the problem, who it is for, why a verified plan and a coach that knows the user's data matter.
+Many people start exercise programs but struggle to sustain them. In a retrospective study of 5,240 first-time members at one fitness centre, 63% stopped paying before their third month, and fewer than 4% remained members for 12 months (Sperandei et al., 2016). This measures membership, not whether people stopped exercising, but shows how quickly unsupervised routines lose momentum. FitnessCoach serves beginners needing clear instruction and experienced exercisers seeking training adapted to their goals, schedule, equipment, injuries and feedback—without a personal trainer's cost.
+
+Competitors address parts of this need: SensAI offers conversational coaching; Google Health Coach generates plans but requires a Fitbit or Pixel Watch; Fitbod focuses on strength; JuggernautAI adapts powerlifting; Future offers human coaching. FitnessCoach combines strength and running with body-map feedback. Code verifies each weekly plan because plausible AI output may be incomplete or inappropriate. With the user's plan and logged sessions as context, the coach can answer relevant questions and adapt guidance rather than give generic advice.
 
 ## 3. Objectives
 
