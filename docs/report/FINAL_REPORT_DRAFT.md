@@ -156,7 +156,7 @@ On macOS or Linux use `cp .env.example .env`. The expected local `DATABASE_URL` 
 
 Live URL: https://fitness-coach-psi-olive.vercel.app (Vercel Hobby, owned by Mohammad's account; Neon Free PostgreSQL in Washington D.C. next to Vercel's `iad1` functions). `vercel.json` sets the build command to `scripts/vercel-build.ts`, which checks that `DATABASE_URL` and `DATABASE_URL_UNPOOLED` point at the same Neon branch, runs `prisma migrate deploy`, seeds the exercise library (with no demo logins), and runs `next build`. Each push to `main` redeploys production and applies new migrations; each pull request gets a preview URL and its own Neon branch. Environment variables and the one-time setup are in `README.md` "Deploy" (D19). Sources checked on 5 and 20 November 2026 are listed under D19.
 
-Known limits at the time of this draft: the free tiers of Groq, Gemini, Neon and Vercel rate-limit or cap usage, which is why the coach has a fallback chain and a demo mode; sign-up needs a working SMTP service for the verification email [TODO: Mohammad: name the service]; a coach streaming fault seen on the live app on 21 November was found and fixed in PR #124 [TODO: Nabeegh: confirm merged and tested live].
+Known limits at the time of this draft: the free tiers of Groq, Gemini, Neon and Vercel rate-limit or cap usage, which is why the coach has a fallback chain and a demo mode; sign-up sends verification email through Resend using Nodemailer, the JavaScript email library; a coach streaming fault seen on the live app on 21 November was found and fixed in PR #124 [TODO: Nabeegh: confirm merged and tested live].
 
 ## 9. AI Assistance and Verification (summary)
 
