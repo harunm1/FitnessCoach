@@ -96,7 +96,7 @@ Each feature names its course requirement and its owner. [TODO: owner] blocks ar
 | Quiz (goal, days, equipment, level, injuries, training mode) saving a profile and a plan | Frontend, server, PostgreSQL                         | Mohammad (quiz), Nabeegh (plan logic) | `src/app/onboarding`, `src/components/QuizForm.tsx`; PRs #39, #83, #97 |
 | Starter plan by rule, hybrid week for running and both                                   | Server logic                                         | Nabeegh                               | `defaultPlan.ts`, `hybridWeek.ts`, `saveWeek.ts`; PRs #47, #54, #73    |
 | Today's session: log sets and runs, rest timer, finish workout                           | Frontend and backend integration                     | Mohammad                              | `src/app/session`; PR #39                                              |
-| Joint-aware substitutions and pain traffic light                                        | Extends quiz and session safety                      | Mohammad                              | `jointSubstitutions.ts`, `CheckInPanel.tsx`; PRs #121 and #122 |
+| Joint-aware substitutions and pain traffic light                                         | Extends quiz and session safety                      | Mohammad                              | `jointSubstitutions.ts`, `CheckInPanel.tsx`; PRs #121 and #122         |
 | Body map opening the exercise coach                                                      | Frontend, external API                               | Mohammad                              | `src/components/BodyMap.tsx`, `bodyMapActions.ts`; PR #70              |
 | Coach chat and plan generation behind the verifier and guardrails                        | Advanced feature 2: external AI API                  | Nabeegh                               | section 4; PRs #53, #56, #99, #100, #101, #124                         |
 | "Why this plan" panel (checks passed, source, fallback)                                  | Explains advanced feature 2                          | Nabeegh                               | `whyThisPlan.ts`, `WhyThisPlan.tsx`; PR #88                            |
@@ -119,10 +119,12 @@ Screenshots go in `docs/img/` and are linked here. Nabeegh writes the coach part
    ![Quiz fields with generic, unsaved example answers](../img/user-guide-quiz.png)
 
    ![Plan name and scheduled day in an active workout, with account identity omitted](../img/user-guide-plan.png)
+
 3. **Why this plan.** Open the panel under the plan: it lists the checks the plan passed, whether the coach or the rule wrote it, and why a running week is capped. If the coach was unavailable it says the plan came from the rule. Screenshot: [TODO: Nabeegh].
 4. **Log a session.** On Session, select **Start workout** (or **Start next workout**). For each strength exercise, enter reps and weight if applicable, then tap the row's checkmark (**Log set 1**, **Log set 2**, and so on). The saved set appears in the table and starts that exercise's rest countdown; you can pause or adjust the timer. When finished, tap **Finish workout** in the fixed bottom bar to save completion and duration. Log a run separately: open **Progress** → **Log a run**, enter the date, distance and time (`h:mm:ss`), optionally add effort and a note, then select **Save run**. If the next planned day is a run, the entry completes that day. A manually logged run does not use **Finish workout**.
 
    ![Set-entry table for a workout exercise](../img/user-guide-session.png)
+
 5. **Ask the coach.** Open Coach (trial, pro or admin accounts), type a question about your plan, or tap a muscle on the body map in the session screen. The reply streams in; if the coach cannot answer safely, a fixed message appears instead and nothing is lost. Free accounts see a message that the coach needs the trial. Screenshot: [TODO: Nabeegh].
 6. **Progress and photos.** [TODO: Farnaz] Streaks and calendar, uploading a photo, what is stored.
 7. **Billing (test mode).** [TODO: Shubham] Start a subscription with a Stripe test card, manage it in the portal.
