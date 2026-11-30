@@ -183,7 +183,7 @@ Merged pull requests by author on 22 November 2026 (`gh pr list --state merged`)
 
 **Nabeegh.** A model is a source of proposals, not of facts: every number and every exercise it names has to be checked against something the code owns, and that check is the feature. The failure that mattered most (the 21 November chat fault) was ours, not the provider's, and was only found because the cause was reproduced instead of guessed. Free tiers shape the design: rate limits on three services pushed us to a fallback chain, a cached demo path and per-pull-request databases. Reviews took longer than code in the last two weeks; small pull requests, one issue each, kept them possible. What we would do differently: wire the end-to-end path (quiz, plan, log, chat) on the deployed app in the first week of November, not the third.
 
-[TODO: Mohammad, Shubham, Farnaz: 80 to 120 words each: one thing learned, one thing done differently.]
+**Mohammad.** I learned that a feature can look feasible in isolation but reveal integration problems only when a full user journey is connected—from quiz to plan to logging. Because we completed that core path later than ideal, there was less time to discover bugs at boundaries between the UI, database and session state. I would build a small end-to-end version earlier, using simple screens and rule-based plans, then test it on the deployed app. That would expose feasibility and integration issues while changes are still cheap, leaving later weeks for reliability, polish and optional features.
 
 ## Word budget (delete before submitting)
 
