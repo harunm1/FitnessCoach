@@ -34,15 +34,15 @@ Competitors address parts of this need: SensAI offers conversational coaching; G
 
 ## 3. Objectives
 
-A short quiz produces a weekly gym, running or hybrid plan that fits the user's goal, equipment, schedule and injuries. The user logs sessions on a phone, and the plan and progress update as they train. A coach chat answers questions about the user's own plan.
+A short quiz gives users a weekly gym, running or hybrid plan tailored to their goals, equipment, schedule and injuries. They log sessions and can ask the coach about their saved plan.
 
-The technical objective is a trustworthy coach: code checks every plan before it is saved, and failures never lose data or leave an empty screen. In practice that meant five goals, each with a way to check it:
+The technical objective is trustworthy, resilient coaching. Code verifies every plan before display, and service failures should not lose user data or leave the screen empty. We evaluated this through five objectives:
 
-1. A signed-in user can go from quiz to plan to a logged set to one coach exchange. Checked by the integration tests in `tests/integration/quiz-session.test.ts` and the Playwright test.
-2. Every plan, from the coach or from the rule, passes the same verifier before it is shown (`src/lib/coach/verify.ts`).
-3. The app stays usable when a model provider is slow, rate-limited or down: retry, then the other provider, then a rule-based plan (D6).
-4. Access follows the user's tier, decided on the server on every request (`src/lib/auth/access-policy.ts`).
-5. Every pull request is built and tested the way production is (`.github/workflows/ci.yml`).
+1. Complete the core path—quiz, plan, logged set and coach exchange—using integration and Playwright tests.
+2. Run every coach- or rule-generated plan through the same verifier before display (`src/lib/coach/verify.ts`).
+3. Preserve usability through retry, second-provider fallback and rule-based plans when providers fail (D6).
+4. Enforce each user's access tier server-side on every request (`src/lib/auth/access-policy.ts`).
+5. Build and test every pull request in CI (`.github/workflows/ci.yml`).
 
 Source: proposal section 2.1; `docs/ARCHITECTURE.md`.
 
