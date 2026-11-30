@@ -120,14 +120,32 @@ The [feature evidence audit](FEATURE_AUDIT.md) checks every row against the reco
 
 Screenshots go in `docs/img/` and are linked here. Nabeegh writes the coach parts; owners write theirs.
 
-1. **Sign up and sign in.** [TODO: Shubham] Steps from `/sign-up` to a verified account, the one-time trial on `/account`. Screenshots: sign-up, verification email, account page.
+1. **Sign up and sign in.** Open `/sign-up`, enter your name and email, choose a 12–128-character password, confirm it and select **Create account**. Follow the verification link sent to your inbox, then sign in at `/sign-in` and open `/account`. If needed, request another verification email from `/verify-email`; **Forgot password?** starts password recovery. New accounts have FREE access. On `/account`, an eligible user can select **Start free trial** for seven days of coach access without a card. Signup does not start the trial, and an expired trial cannot be restarted.
+
+   ![Live FitnessCoach signup form, captured 30 November 2026 without personal information](../img/report/accounts-sign-up.png)
+
+   ![Verification email received by the test user, with its verification link obscured](../img/report/accounts-verification-email.png)
+
+   ![Verification screen offering another email if the first does not arrive](../img/report/accounts-resend-verification.png)
+
+   ![Email verification success message before sign-in](../img/report/accounts-email-verified.png)
+
+   ![Verified FREE account with the option to start a seven-day trial](../img/report/accounts-verified-account.png)
+
+   ![Active TRIAL account showing its expiry date and seven days remaining](../img/report/accounts-trial-active.png)
+
+   Screenshots supplied by Shubham show email verification, a verified FREE account and an activated seven-day trial; names, email addresses and the verification link are obscured. These are user-supplied walkthrough evidence, not an independently repeated authenticated test.
 
 2. **Take the quiz and read your plan.** [TODO: Mohammad] Fields, what each changes, where the plan appears. Screenshot: quiz, plan.
 3. **Why this plan.** Open the panel under the plan: it lists the checks the plan passed, whether the coach or the rule wrote it, and why a running week is capped. If the coach was unavailable it says the plan came from the rule. Screenshot: [TODO: Nabeegh].
 4. **Log a session.** [TODO: Mohammad] Start a workout, tap Log set, the rest timer, run distance and time, Finish.
 5. **Ask the coach.** Open Coach (trial, pro or admin accounts), type a question about your plan, or tap a muscle on the body map in the session screen. The reply streams in; if the coach cannot answer safely, a fixed message appears instead and nothing is lost. Free accounts see a message that the coach needs the trial. Screenshot: [TODO: Nabeegh].
 6. **Progress and photos.** [TODO: Farnaz] Streaks and calendar, uploading a photo, what is stored.
-7. **Billing (test mode).** [TODO: Shubham] Start a subscription with a Stripe test card, manage it in the portal.
+7. **Billing (test mode).** When billing is enabled, open `/account`, choose Monthly or Yearly and select **Upgrade to PRO (test)**. Check the recurring amount and interval on Stripe Checkout; use a sandbox card, never a real card. After returning, wait for verified billing status or select **Refresh billing status**. Canceling Checkout does not upgrade access. **Manage billing** opens the customer portal for payment-method changes or cancellation; cancellation at period end retains PRO until the displayed paid deadline. If the account says billing changes are disabled for the demo, checkout is unavailable there.
+
+   ![Stripe Sandbox Checkout for FitnessCoach PRO at CA$10 per month, with no personal payment information visible](../img/report/accounts-stripe-checkout.png)
+
+   Shubham reached the hosted sandbox Checkout shown above. Payment submission, return-to-PRO reconciliation and customer-portal behavior were not verified in this walkthrough.
 
 ## 7. Development Guide
 
