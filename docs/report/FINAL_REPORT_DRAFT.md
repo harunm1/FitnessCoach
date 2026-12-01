@@ -137,7 +137,7 @@ Screenshots go in `docs/img/` and are linked here. Nabeegh writes the coach part
    Screenshots supplied by Shubham show email verification, a verified FREE account and an activated seven-day trial; names, email addresses and the verification link are obscured. These are user-supplied walkthrough evidence, not an independently repeated authenticated test.
 
 2. **Take the quiz and read your plan.** [TODO: Mohammad] Fields, what each changes, where the plan appears. Screenshot: quiz, plan.
-3. **Why this plan.** Open the panel under the plan: it lists the checks the plan passed, whether the coach or the rule wrote it, and why a running week is capped. If the coach was unavailable it says the plan came from the rule. Screenshot: [TODO: Nabeegh].
+3. **Why this plan.** [TODO: Nabeegh: confirm page integration before writing user steps or adding a screenshot. The component and library exist, but the 1 December source audit found no production page mounting them; do not describe the panel as available yet.]
 4. **Log a session.** [TODO: Mohammad] Start a workout, tap Log set, the rest timer, run distance and time, Finish.
 5. **Ask the coach.** Open Coach (trial, pro or admin accounts), type a question about your plan, or tap a muscle on the body map in the session screen. The reply streams in; if the coach cannot answer safely, a fixed message appears instead and nothing is lost. Free accounts see a message that the coach needs the trial. Screenshot: [TODO: Nabeegh].
 6. **Progress and photos.** [TODO: Farnaz] Streaks and calendar, uploading a photo, what is stored.
