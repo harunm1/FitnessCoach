@@ -13,7 +13,7 @@ Draft of the `README.md` that is due Sunday 6 December 2026, 11:59 PM (required 
 
 ## Video Demo
 
-[TODO: Mohammad, Shubham, Nabeegh] A 2 to 5 minute video, URL here. Suggested flow: sign in, plan and "Why this plan", log a set, ask the coach, upload a progress photo ([PRESENTATION.md](../PRESENTATION.md) has the demo steps).
+The video demo can be accessed via [this link](https://drive.google.com/file/d/1CufkvrB7_6prBmX5YGTl7x68Zj4Z90YT/view?usp=sharing).
 
 ## 1. Team Information
 
