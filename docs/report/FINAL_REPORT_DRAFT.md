@@ -102,62 +102,30 @@ Each feature names its course requirement and its owner. [TODO: owner] blocks ar
 | Progress photos: upload, resize, private storage, signed URL                             | Cloud storage                                        | Farnaz                                | `src/lib/photos`, `src/lib/storage`; PRs #109, #113                    |
 | Navigation and light and dark theme                                                      | Responsive design                                    | Farnaz                                | PR #120                                                                |
 
-Status checked 30 November: personalization (#127), joint-aware substitutions (#121) and the pain traffic light (#122) have merged. Fatigue deload (#93), coach memory (#84) and personas (#80) remain open issues; do not claim these as completed features without checking their acceptance criteria. Recheck the final state on 5 December.
+Not built at the time of this draft (fill in the final state on 5 Dec): "Personalize with the coach" (#58, PR #127 open), joint-aware substitutions and pain traffic light (#121, #122 changes requested), fatigue deload (#93), coach memory (#84), personas (#80).
 
-The [feature evidence audit](FEATURE_AUDIT.md) checks every row against the recorded course requirements and flags live-site verification gaps. Observability and theme switching support engineering quality; neither is a separate advanced feature. Stripe extends authentication, while the body-map coach and verifier support the external-AI feature.
-
-**Accounts.** Better Auth provides email/password registration, email verification, sign-in, password recovery and sign-out. Protected pages and actions derive the user's identity from a verified server session and scope personal records to that identity. This supports the authentication and authorization advanced feature and connects the account interface to PostgreSQL. Password resets revoke existing sessions. A limitation is dependence on working SMTP delivery: users cannot finish verification without receiving their email, although they can request another verification message.
-
-**Access tiers.** FREE accounts can use the quiz, default plans and tracking; active TRIAL and PRO accounts also receive coach access, while ADMIN adds content-management permissions. Server helpers check current database entitlements and expiry before protected work, rather than trusting a hidden button or a browser-supplied tier. This implements authorization within the authentication advanced feature. Expired access falls back to an eligible remaining trial or FREE. A limitation is that administrator promotion requires an operator command; there is no public administration interface for assigning roles.
-
-**One-time trial.** A verified, eligible FREE user starts a seven-day coach trial from the account page without providing a card. Signup does not start the countdown. A conditional database update prevents repeated or concurrent requests from extending it, and the retained expiry prevents reuse. Access checks enforce expiry immediately without a scheduled job. This extends the authentication and authorization feature through a time-limited entitlement backed by PostgreSQL. The limitation is deliberate: each account receives one trial, and it cannot be restarted after expiry.
-
-**Stripe test billing.** Hosted Stripe Checkout offers configured monthly and yearly PRO subscriptions, while the customer portal handles payment-method updates and cancellation. Signed webhooks and account refresh reconcile current subscription and paid-invoice information before granting access; a success redirect alone grants nothing. This extends account authorization through an external service and database-backed billing state. The application stores Stripe identifiers and access deadlines rather than card details. Limitations are test-mode payments only, no plan switching or proration, and disabled billing changes when demo restrictions apply.
-
-[TODO: Mohammad, Farnaz: for each of your features, 60 to 100 words: what it does, how it satisfies the requirement, one limitation.]
+[TODO: Mohammad, Shubham, Farnaz: for each of your features, 60 to 100 words: what it does, how it satisfies the requirement, one limitation.]
 
 ## 6. User Guide
 
 Screenshots go in `docs/img/` and are linked here. Nabeegh writes the coach parts; owners write theirs.
 
-1. **Sign up and sign in.** Open `/sign-up`, enter your name and email, choose a 12–128-character password, confirm it and select **Create account**. Follow the verification link sent to your inbox, then sign in at `/sign-in` and open `/account`. If needed, request another verification email from `/verify-email`; **Forgot password?** starts password recovery. New accounts have FREE access. On `/account`, an eligible user can select **Start free trial** for seven days of coach access without a card. Signup does not start the trial, and an expired trial cannot be restarted.
-
-   ![Live FitnessCoach signup form, captured 30 November 2026 without personal information](../img/report/accounts-sign-up.png)
-
-   ![Verification email received by the test user, with its verification link obscured](../img/report/accounts-verification-email.png)
-
-   ![Verification screen offering another email if the first does not arrive](../img/report/accounts-resend-verification.png)
-
-   ![Email verification success message before sign-in](../img/report/accounts-email-verified.png)
-
-   ![Verified FREE account with the option to start a seven-day trial](../img/report/accounts-verified-account.png)
-
-   ![Active TRIAL account showing its expiry date and seven days remaining](../img/report/accounts-trial-active.png)
-
-   Screenshots supplied by Shubham show email verification, a verified FREE account and an activated seven-day trial; names, email addresses and the verification link are obscured. These are user-supplied walkthrough evidence, not an independently repeated authenticated test.
-
+1. **Sign up and sign in.** [TODO: Shubham] Steps from `/sign-up` to a verified account, the one-time trial on `/account`. Screenshots: sign-up, verification email, account page.
 2. **Take the quiz and read your plan.** [TODO: Mohammad] Fields, what each changes, where the plan appears. Screenshot: quiz, plan.
-3. **Why this plan.** [TODO: Nabeegh: confirm page integration before writing user steps or adding a screenshot. The component and library exist, but the 1 December source audit found no production page mounting them; do not describe the panel as available yet.]
+3. **Why this plan.** Open the panel under the plan: it lists the checks the plan passed, whether the coach or the rule wrote it, and why a running week is capped. If the coach was unavailable it says the plan came from the rule. Screenshot: [TODO: Nabeegh].
 4. **Log a session.** [TODO: Mohammad] Start a workout, tap Log set, the rest timer, run distance and time, Finish.
 5. **Ask the coach.** Open Coach (trial, pro or admin accounts), type a question about your plan, or tap a muscle on the body map in the session screen. The reply streams in; if the coach cannot answer safely, a fixed message appears instead and nothing is lost. Free accounts see a message that the coach needs the trial. Screenshot: [TODO: Nabeegh].
 6. **Progress and photos.** [TODO: Farnaz] Streaks and calendar, uploading a photo, what is stored.
-7. **Billing (test mode).** When billing is enabled, open `/account`, choose Monthly or Yearly and select **Upgrade to PRO (test)**. Check the recurring amount and interval on Stripe Checkout; use a sandbox card, never a real card. After returning, wait for verified billing status or select **Refresh billing status**. Canceling Checkout does not upgrade access. **Manage billing** opens the customer portal for payment-method changes or cancellation; cancellation at period end retains PRO until the displayed paid deadline. If the account says billing changes are disabled for the demo, checkout is unavailable there.
-
-   ![Stripe Sandbox Checkout for FitnessCoach PRO at CA$10 per month, with no personal payment information visible](../img/report/accounts-stripe-checkout.png)
-
-   Shubham subsequently supplied evidence of a paid sandbox invoice, PRO activation and portal cancellation. After a local cancellation-field mapping fix, the account displayed cancellation at period end while retaining paid access. This local follow-up does not establish that the fix is deployed.
+7. **Billing (test mode).** [TODO: Shubham] Start a subscription with a Stripe test card, manage it in the portal.
 
 ## 7. Development Guide
 
-Prerequisites: Node.js 22.22.2 or newer within Node 22 (the locked browser-test dependencies require this minimum), npm, Git and running Docker Desktop with Compose. Full steps are in `docs/LOCAL_DEVELOPMENT.md`; this is the short path.
-
-1. **Fresh clone and environment.** Clone the repository, enter its directory, copy `.env.example` to `.env` once, and run `npm ci`. Preserve an existing `.env`; never commit it. Generate `BETTER_AUTH_SECRET` with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` and set `BETTER_AUTH_URL=http://localhost:3000`. Use that exact origin; public origins require HTTPS.
-2. **Local email.** In a separate terminal run `docker run --rm --name fitnesscoach-mailpit -p 1025:1025 -p 8025:8025 axllent/mailpit:latest`. Set `SMTP_HOST=localhost`, `SMTP_PORT=1025`, `SMTP_SECURE=false` and `SMTP_FROM="FitnessCoach <noreply@fitnesscoach.local>"`; leave `SMTP_USER` and `SMTP_PASSWORD` blank. Read verification/reset messages at `http://localhost:8025`. Mailpit captures mail locally instead of delivering to real inboxes.
-3. **Database and application.** Start PostgreSQL with the first command below, wait until `docker compose ps` reports it healthy, then run the remaining commands. Register at `/sign-up`, follow the Mailpit verification link, sign in and open `/account`. Check FREE access and activate the optional one-time trial. Restart the app after environment changes. These steps need no Stripe credentials.
+Prerequisites: Node.js 22.13 or newer, npm, Docker Desktop with Compose. Full steps are in `docs/LOCAL_DEVELOPMENT.md`; this is the short path.
 
 ```powershell
+npm install
+Copy-Item .env.example .env
 docker compose up -d
-docker compose ps
 npx prisma migrate deploy
 npm run db:seed
 npm run dev
@@ -165,13 +133,9 @@ npm run dev
 
 On macOS or Linux use `cp .env.example .env`. The expected local `DATABASE_URL` is `postgresql://fitnesscoach:fitnesscoach@localhost:5432/fitnesscoach?schema=public`.
 
-4. **Optional Stripe sandbox.** Create one product with monthly and yearly fixed recurring prices in the same sandbox. Set `STRIPE_SECRET_KEY=sk_test_...`, `STRIPE_MONTHLY_PRICE_ID=price_...` and `STRIPE_YEARLY_PRICE_ID=price_...`; retain `STRIPE_PRICE_ID` only for legacy subscriptions. Run `stripe login`, then `stripe listen --forward-to localhost:3000/api/stripe/webhook --events checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed,customer.subscription.created,customer.subscription.updated,customer.subscription.deleted,customer.subscription.paused,customer.subscription.resumed,invoice.paid,invoice.payment_failed,invoice.payment_action_required,invoice.voided,invoice.marked_uncollectible` in another terminal and set `STRIPE_WEBHOOK_SECRET` to that listener's `whsec_...` secret, not a Dashboard endpoint secret. Configure the default portal for payment-method updates, invoice history and cancellation at period end; disable plan/quantity changes. Restart the app. Follow `docs/BILLING.md` for event/version details and sandbox payment, return-to-PRO and portal checks; reaching Checkout alone does not verify payment reconciliation. No publishable key is required for hosted Checkout.
-
-**Setup verification (30 November to 1 December).** A fresh local clone at `3c81182` installed dependencies, applied all 23 migrations and seeded 876 exercises. A browser walkthrough passed signup, Mailpit delivery, verification, sign-in, FREE status and trial activation using an isolated database and alternate local ports. Node 22.20.0 completed this check but produced dependency-engine warnings; use the supported minimum above. On 1 December, Shubham supplied sandbox payment and portal-cancellation evidence, then confirmed the local app displayed cancellation at period end while retaining PRO. This check exposed a cancellation-field mapping bug; its tested fix remains separate from this documentation. A read-only database check confirmed five successfully processed webhook events, including invoice payment, Checkout completion and subscription updates. See [setup verification evidence](SETUP_VERIFICATION.md).
-
 **Environment (`.env.example` lists most names; `COACH_DEMO_MODE` and `GEMINI_MODEL` are documented in `README.md`, Coach keys).** `DATABASE_URL`; `BETTER_AUTH_SECRET` (32 or more characters) and `BETTER_AUTH_URL`; `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM` (Mailpit works locally); `GROQ_API_KEY`, `GEMINI_API_KEY`, optional `COACH_PROVIDER`, `COACH_DEMO_MODE=1` and `GEMINI_MODEL=gemini-3.5-flash-lite` for the demo; `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` for photos; Stripe keys and price ids as in `docs/BILLING.md`. Optional local demo logins for the four tiers are created when `DEMO_PASSWORD` is set (never on Vercel).
 
-**Database.** `prisma/schema.prisma` and `prisma/migrations` define the data model; `npm run db:seed` loads the exercise library (free-exercise-db) with cues and common mistakes for the most used exercises. Ordinary setup applies committed migrations; do not reset an existing database or remove its volume.
+**Database.** `prisma/schema.prisma` and `prisma/migrations` define 20 models; `npm run db:seed` loads the exercise library (free-exercise-db) with cues and common mistakes for the most used exercises. Reset with `docker compose down -v`.
 
 **Cloud storage.** Create a private R2 bucket and an Object Read and Write token; set the four `R2_` variables. Without them the photo screens say that photo storage is not set up.
 
@@ -200,7 +164,7 @@ Merged pull requests by author on 22 November 2026 (`gh pr list --state merged`)
 
 **Nabeegh.** Foundation: Prisma schema and migrations, exercise seed, CI pipeline (#2). The AI coach (#11): providers with fallback, plan verifier, rule-based starter plan, hybrid and running weeks (#47, #54, #73, #97), chat with guardrails (#53, #100), sentence-by-sentence streaming (#56), demo mode and cached plans (#99), target effort per exercise (#101), "Why this plan" (#88), coach model-call record fields (#98, open), the streaming fix (#124, open), "Personalize with the coach" (#127, open), the coach evaluation and its CI replay (`docs/COACH_EVAL.md`). Deployment: Vercel and Neon configuration and the production build script (#61, D19). Architecture and research documents (`docs/ARCHITECTURE.md`, `docs/RESEARCH.md`), proposal section 2, shadcn/ui setup (#77), the root error state (#74) and loading states inside pages (D16). Reviews of teammates' pull requests, including #121 and #122.
 
-**Shubham.** Built the accounts foundation: verified email/password sign-in, password recovery, account screens, four access tiers and the one-time seven-day trial (#67). Added Stripe sandbox subscriptions, hosted Checkout, the customer portal and signed-webhook reconciliation for paid access (#68). Connected the existing quiz and workout flow to verified users and isolated their records (#83), then removed shared exercise-coach chat histories (#105). Implemented fresh entitlement guards and the persistent per-user plan-request limit (#107). Added user-owned coach-event storage with privacy-conscious field mapping (#108), and connected the existing streaming coach library to a guarded HTTP endpoint and client interface (#119); provider generation and plan verification remained in the coach owner's work. Wrote account, billing, access and storage setup/testing guides, contributed PostgreSQL Docker setup (#27), and added regression coverage across these changes. During final-report verification, reproduced a missing cancellation notice and verified the tested local fix (`56d302b`); deployment remains separate.
+**Shubham.** [TODO: Shubham] Source: PRs #67, #68, #83, #107, #108, #119, `docs/ACCOUNTS.md`, `docs/BILLING.md`, `docs/COACH_ACCESS.md`, `docs/COACH_EVENTS.md`.
 
 **Mohammad.** [TODO: Mohammad] Source: PRs #39, #70, #102, #115, #121 and #122 (open), the Vercel and Neon project and its settings (D19), `git log --author=harunm1`.
 
@@ -210,9 +174,7 @@ Merged pull requests by author on 22 November 2026 (`gh pr list --state merged`)
 
 **Nabeegh.** A model is a source of proposals, not of facts: every number and every exercise it names has to be checked against something the code owns, and that check is the feature. The failure that mattered most (the 21 November chat fault) was ours, not the provider's, and was only found because the cause was reproduced instead of guessed. Free tiers shape the design: rate limits on three services pushed us to a fallback chain, a cached demo path and per-pull-request databases. Reviews took longer than code in the last two weeks; small pull requests, one issue each, kept them possible. What we would do differently: wire the end-to-end path (quiz, plan, log, chat) on the deployed app in the first week of November, not the third.
 
-**Shubham.** I learned that account access depends on more than a successful sign-in or payment screen. Verification emails, trial expiry, subscription state and user ownership must agree across the interface, server and database. During report verification, Stripe showed a scheduled cancellation while our account page did not; the integration read one cancellation field but missed another. That taught me to compare real service responses with our assumptions, even when automated tests pass. I would test the complete signup, verification, payment and cancellation journey earlier on a fresh setup, then add regression tests for differences found. I would also keep setup instructions current as dependencies and tools change.
-
-[TODO: Mohammad, Farnaz: 80 to 120 words each: one thing learned, one thing done differently.]
+[TODO: Mohammad, Shubham, Farnaz: 80 to 120 words each: one thing learned, one thing done differently.]
 
 ## Word budget (delete before submitting)
 
