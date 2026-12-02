@@ -6,6 +6,7 @@ import {
   type ExportActionState,
 } from "@/app/account/data/actions";
 import { buttonVariants } from "@/components/ui/button";
+import { cn } from "cn";
 
 type ExportButtonProps = {
   kind: "WORKOUT_CSV" | "COACH_CSV" | "MONTHLY_REPORT";
@@ -25,7 +26,12 @@ export function ExportButton({ kind, label }: ExportButtonProps) {
       <button
         type="submit"
         disabled={pending}
-        className={buttonVariants({ variant: "outline" })}
+        // The outline's own border colour is almost the page colour in light
+        // mode, so use the card border the other signed-in pages use.
+        className={cn(
+          buttonVariants({ variant: "outline" }),
+          "h-11 w-full border-foreground/15 hover:bg-foreground/5",
+        )}
       >
         {pending ? "Making the file…" : label}
       </button>
