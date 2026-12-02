@@ -116,7 +116,13 @@ At the 22 Nov draft baseline, these were not on main: "Personalize with the coac
 
 **Joint-aware substitutions and pain traffic light.** Quiz injury notes are checked for supported joints. Plan generation avoids mapped exercises that involve a reported joint, substituting a same-pattern option when available. During workouts, users can report pain or soreness; scores of 0–2 are "repeat," 3–5 "hold," and 6–10 "stop." A stop-range score is saved and blocks further sets for that exercise. This connects user-reported context to plan choices and session feedback. Limitation: joint mappings are curated and pain thresholds are conservative, not a medical assessment.
 
-[TODO: Shubham and Farnaz: add 60–100 words for each of your features, covering what it does, how it meets the requirement, and one limitation.]
+**Progress page.** The Progress page shows two weekly streaks (weeks with any workout, and weeks that met the plan's goal), a calendar of finished workouts where tapping a day opens its sets and runs, and a body map with a list of the muscles trained that month. Everything is read on the server from the user's own workouts in PostgreSQL, using Toronto time for dates. A Server Component reads the data straight from PostgreSQL and renders the page, which connects the frontend, server and database. Limitation: it loads a year of finished workouts on every visit, which is fine at our size but would need a lighter query for heavy users.
+
+**Progress photos.** Users upload a progress or form photo, or take one with the phone camera, with an optional weight and note, and an exercise for form photos. The browser shrinks large photos, then a Server Action resizes them with sharp and removes GPS and other metadata before saving the file to a private Cloudflare R2 bucket. PostgreSQL stores only the file key with the photo's record, meeting the cloud storage requirement. Photos are shown through signed links that expire after 5 minutes, and downloads through links that last 60 seconds. Limitation: each account can keep up to 1,000 photos.
+
+**Body weight and exports** (built by Nabeegh under #16, D24, D33 and D34). The Progress page logs body weight, one entry per day, and charts the last year. On Your data, users export their workout history or coach conversations as CSV, or make a monthly report as PDF; each file is made on the server, stored in R2 and recorded in a `DataExport` row, and downloads go through a signed link that lasts 60 seconds, after an ownership check. Limitation: a weight entry can only be replaced, not deleted, and the report covers only the current month.
+
+[TODO: Shubham: add 60–100 words for each of your features, covering what it does, how it meets the requirement, and one limitation.]
 
 ## 6. User Guide
 
@@ -135,7 +141,24 @@ Screenshots go in `docs/img/` and are linked here. Nabeegh writes the coach part
    ![Set-entry table for a workout exercise](../img/user-guide-session.png)
 
 5. **Ask the coach.** Open Coach (trial, pro or admin accounts), type a question about your plan, or tap a muscle on the body map in the session screen. The reply streams in; if the coach cannot answer safely, a fixed message appears instead and nothing is lost. Free accounts see a message that the coach needs the trial. Screenshot: [TODO: Nabeegh].
-6. **Progress and photos.** [TODO: Farnaz] Streaks and calendar, uploading a photo, what is stored.
+6. **Progress and photos.** Open **Progress** from the nav bar. The top shows your weekly streaks and a calendar of finished workouts; tap a day to see its sets and runs. Below it, the body map and list show which muscles you trained this month. Runs you log (step 4) appear under **Latest runs** with their pace. To log your weight, choose the day, enter your weight and choose **Save weight**; the chart updates. Open **Photos**, choose **Progress photo** or **Form photo** (a form photo can name its exercise), then **Take photo** or **Choose File**, add an optional weight and note, and choose **Upload photo**. Tap a photo to see it full size or download it. To export your data, open **Account**, then **Open Your data**, and choose a CSV export or **Make the monthly report (PDF)**; it appears under **Your exports** with a **Download** link. Photos and exports are stored privately in R2, and only their keys are saved in the database.
+
+   ![Weekly streaks and the workout calendar with one day opened](../img/user-guide-progress.png)
+
+   ![Muscles worked this month on the body map](../img/user-guide-progress-bodymap.png)
+
+   ![How many workouts trained each muscle this month](../img/user-guide-progress-muscles.png)
+
+   ![Log a run form and the latest runs with pace](../img/user-guide-runs.png)
+
+   ![Body weight form and chart](../img/user-guide-weight.png)
+
+   ![Photo upload form](../img/user-guide-photo-upload.png)
+
+   ![A saved form photo](../img/user-guide-photo-saved.png)
+
+   ![Your data page with export buttons and past exports](../img/user-guide-exports.png)
+
 7. **Billing (test mode).** [TODO: Shubham] Start a subscription with a Stripe test card, manage it in the portal.
 
 ## 7. Development Guide
@@ -157,7 +180,13 @@ On macOS or Linux use `cp .env.example .env`. The expected local `DATABASE_URL` 
 
 **Database.** `prisma/schema.prisma` and `prisma/migrations` define 20 models; `npm run db:seed` loads the exercise library (free-exercise-db) with cues and common mistakes for the most used exercises. Reset with `docker compose down -v`.
 
-**Cloud storage.** Create a private R2 bucket and an Object Read and Write token; set the four `R2_` variables. Without them the photo screens say that photo storage is not set up.
+**Cloud storage.**
+
+1. In the Cloudflare dashboard, open R2 and create a bucket. Leave public access off.
+2. Under Manage R2 API Tokens, create a token with Object Read and Write, limited to that bucket.
+3. Put the account ID, access key ID, secret access key and bucket name in `.env` as `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `R2_BUCKET`, and add the same four in Vercel.
+4. Restart `npm run dev`. Local runs use the same bucket, and tests use an in-memory store, so they need no keys.
+   Without these variables the photo screens say that photo storage is not set up.
 
 **Tests.** `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test` (unit), `npm run test:integration` (needs `TEST_DATABASE_URL`; CI creates it with `npm run db:migrate:test`), `npm run build`, `npm run test:e2e` (Playwright). CI runs all of them on every pull request.
 
@@ -188,7 +217,7 @@ Merged pull requests by author on 22 November 2026 (`gh pr list --state merged`)
 
 **Mohammad.** Built today's workout flow (#39), interactive body map (#70), curated exercise library and exercise cues (#102), and a coach-chat tie-break fix (#115); wrote the proposal motivation (#31). Developed the joint-aware substitution and pain traffic-light work in PRs #121 and #122. Set up the production Vercel deployment and its Neon database integration (D19), including environment configuration for production and preview deployments. Configured Resend for verification-email delivery through Nodemailer. Together, this work covers workout interactions, injury-aware plan/session feedback, and the infrastructure and email service needed to run the app.
 
-**Farnaz.** [TODO: Farnaz] Source: PRs #113, #114, #120, `src/lib/photos`, `src/lib/storage`, `src/app/progress`, research notes (#25 nearby gyms decision), `git log --author=farnazmn`.
+**Farnaz.** I built progress tracking and cloud storage (#16). PR #109 added private photo storage on Cloudflare R2: uploads resized and stripped of metadata with sharp, signed viewing links, and deletion that removes the file before the row. PR #110 added profile photos with a framing editor and protection against two tabs overwriting each other. PR #113 followed up on review with the upload size limit and a browser test proving large photos are shrunk. PR #114 added the Progress page: weekly streaks, a workout calendar, a muscle map and the latest photos. PR #120 added the shared nav bar, one light and dark theme across the app, and the session body map redrawn on the progress page's diagram. I also researched the nearby-gyms idea (#25) and recommended leaving it as future work.
 
 ## 11. Lessons Learned and Concluding Remarks
 
@@ -196,7 +225,9 @@ Merged pull requests by author on 22 November 2026 (`gh pr list --state merged`)
 
 **Mohammad.** I learned that a feature can look feasible in isolation but reveal integration problems only when a full user journey is connected—from quiz to plan to logging. Because we completed that core path later than ideal, there was less time to discover bugs at boundaries between the UI, database and session state. I would build a small end-to-end version earlier, using simple screens and rule-based plans, then test it on the deployed app. That would expose feasibility and integration issues while changes are still cheap, leaving later weeks for reliability, polish and optional features.
 
-[TODO: Mohammad, Shubham, Farnaz: 80 to 120 words each: one thing learned, one thing done differently.]
+**Farnaz.** Testing the app the way a user would found problems no unit test caught. Using the live site, I found there was no way to leave the account page after signing in, the session page had no dark mode, and the session body map's muscles sat outside the body, plus a few smaller issues. Each fix was small, but only clicking through every page showed them. Working on a shared codebase also taught me to read reviews carefully and to raise issues in other people's code with the owner rather than change it myself. Next time, I would walk through the live site on a phone much earlier, not mostly on localhost near the deadline.
+
+[TODO: Shubham: 80 to 120 words each: one thing learned, one thing done differently.]
 
 ## Word budget (delete before submitting)
 
