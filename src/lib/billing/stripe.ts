@@ -175,7 +175,11 @@ export function createStripeGateway(
           status: sub.status,
           priceId: item.price.id,
           paidUntil,
-          cancelAtPeriodEnd: sub.cancel_at_period_end,
+          // Portal cancellations can set a concrete timestamp without the flag.
+          cancelAtPeriodEnd:
+            sub.cancel_at_period_end ||
+            (sub.cancel_at != null &&
+              sub.cancel_at === item.current_period_end),
         });
       }
       return result;

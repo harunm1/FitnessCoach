@@ -31,6 +31,7 @@ function fixture() {
     livemode: false,
     status: "active",
     cancel_at_period_end: false,
+    cancel_at: null as number | null,
     pause_collection: null as null | { behavior: "void" },
     latest_invoice: invoice,
     items: {
@@ -108,6 +109,30 @@ function fixture() {
   };
 }
 describe("Stripe API gateway", () => {
+  it("recognizes a portal cancellation scheduled at the item period end", async () => {
+    const f = fixture();
+    f.sub.cancel_at = f.sub.items.data[0].current_period_end;
+    const [state] = await f.gateway.subscriptions("cus_fixture");
+    expect(state.cancelAtPeriodEnd).toBe(true);
+    expect(state.paidUntil).toEqual(new Date(1999999999 * 1000));
+    f.sub.cancel_at = null;
+    expect(
+      (await f.gateway.subscriptions("cus_fixture"))[0].cancelAtPeriodEnd,
+    ).toBe(false);
+  });
+
+  it("does not label a different scheduled date as cancellation at period end", async () => {
+    const f = fixture();
+    f.sub.cancel_at = f.sub.items.data[0].current_period_end - 86400;
+    expect(
+      (await f.gateway.subscriptions("cus_fixture"))[0].cancelAtPeriodEnd,
+    ).toBe(false);
+    f.sub.cancel_at_period_end = true;
+    expect(
+      (await f.gateway.subscriptions("cus_fixture"))[0].cancelAtPeriodEnd,
+    ).toBe(true);
+  });
+
   it("reads the current Stripe invoice parent and bounds paid access by both periods", async () => {
     const f = fixture();
     expect(f.line).not.toHaveProperty("subscription");
