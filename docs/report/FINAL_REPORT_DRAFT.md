@@ -13,7 +13,7 @@ Draft of the `README.md` that is due Sunday 6 December 2026, 11:59 PM (required 
 
 ## Video Demo
 
-[TODO: Mohammad, Shubham, Nabeegh] A 2 to 5 minute video, URL here. Suggested flow: sign in, plan and "Why this plan", log a set, ask the coach, upload a progress photo ([PRESENTATION.md](../PRESENTATION.md) has the demo steps).
+The video demo can be accessed via [this link](https://drive.google.com/file/d/1CufkvrB7_6prBmX5YGTl7x68Zj4Z90YT/view?usp=sharing).
 
 ## 1. Team Information
 
@@ -28,19 +28,21 @@ Source: `README.md` team table. [TODO: each member: confirm your email is active
 
 ## 2. Motivation
 
-[TODO: Mohammad] Owner of proposal section 1. Source: `ece1724_group18_project_proposal.md` section 1 (retention figures from Sperandei et al., 2016; the gap against SensAI, Google Health Coach, Fitbod, JuggernautAI and Future). Write about 150 words: the problem, who it is for, why a verified plan and a coach that knows the user's data matter.
+Many people start exercise programs but struggle to sustain them. In a retrospective study of 5,240 first-time members at one fitness centre, 63% stopped paying before their third month, and fewer than 4% remained members for 12 months (Sperandei et al., 2016). This measures membership, not whether people stopped exercising, but shows how quickly unsupervised routines lose momentum. FitnessCoach serves beginners needing clear instruction and experienced exercisers seeking training adapted to their goals, schedule, equipment, injuries and feedback—without a personal trainer's cost.
+
+Competitors address parts of this need: SensAI offers conversational coaching; Google Health Coach generates plans but requires a Fitbit or Pixel Watch; Fitbod focuses on strength; JuggernautAI adapts powerlifting; Future offers human coaching. FitnessCoach combines strength and running with body-map feedback. Code verifies each weekly plan because plausible AI output may be incomplete or inappropriate. With the user's plan and logged sessions as context, the coach can answer relevant questions and adapt guidance rather than give generic advice.
 
 ## 3. Objectives
 
-A short quiz produces a weekly gym, running or hybrid plan that fits the user's goal, equipment, schedule and injuries. The user logs sessions on a phone, and the plan and progress update as they train. A coach chat answers questions about the user's own plan.
+A short quiz gives users a weekly gym, running or hybrid plan tailored to their goals, equipment, schedule and injuries. They log sessions and can ask the coach about their saved plan.
 
-The technical objective is a trustworthy coach: code checks every plan before it is saved, and failures never lose data or leave an empty screen. In practice that meant five goals, each with a way to check it:
+The technical objective is trustworthy, resilient coaching. Code verifies every plan before display, and service failures should not lose user data or leave the screen empty. We evaluated this through five objectives:
 
-1. A signed-in user can go from quiz to plan to a logged set to one coach exchange. Checked by the integration tests in `tests/integration/quiz-session.test.ts` and the Playwright test.
-2. Every plan, from the coach or from the rule, passes the same verifier before it is shown (`src/lib/coach/verify.ts`).
-3. The app stays usable when a model provider is slow, rate-limited or down: retry, then the other provider, then a rule-based plan (D6).
-4. Access follows the user's tier, decided on the server on every request (`src/lib/auth/access-policy.ts`).
-5. Every pull request is built and tested the way production is (`.github/workflows/ci.yml`).
+1. Complete the core path—quiz, plan, logged set and coach exchange—using integration and Playwright tests.
+2. Run every coach- or rule-generated plan through the same verifier before display (`src/lib/coach/verify.ts`).
+3. Preserve usability through retry, second-provider fallback and rule-based plans when providers fail (D6).
+4. Enforce each user's access tier server-side on every request (`src/lib/auth/access-policy.ts`).
+5. Build and test every pull request in CI (`.github/workflows/ci.yml`).
 
 Source: proposal section 2.1; `docs/ARCHITECTURE.md`.
 
@@ -87,20 +89,22 @@ flowchart LR
 
 Each feature names its course requirement and its owner. [TODO: owner] blocks are for the person named; keep each to the budget shown.
 
-| Feature                                                                                  | Meets                                                | Owner                                 | Evidence                                                               |
-| ---------------------------------------------------------------------------------------- | ---------------------------------------------------- | ------------------------------------- | ---------------------------------------------------------------------- |
-| Verified sign-in, password recovery, four access tiers, one-time seven-day trial         | Advanced feature 1: authentication and authorization | Shubham                               | `src/lib/auth`, `docs/ACCOUNTS.md`; PRs #67, #107                      |
-| Stripe test-mode subscriptions and webhooks                                              | Extends feature 1                                    | Shubham                               | `src/lib/billing`, `docs/BILLING.md`; PR #68                           |
-| Quiz (goal, days, equipment, level, injuries, training mode) saving a profile and a plan | Frontend, server, PostgreSQL                         | Mohammad (quiz), Nabeegh (plan logic) | `src/app/onboarding`, `src/components/QuizForm.tsx`; PRs #39, #83, #97 |
-| Starter plan by rule, hybrid week for running and both                                   | Server logic                                         | Nabeegh                               | `defaultPlan.ts`, `hybridWeek.ts`, `saveWeek.ts`; PRs #47, #54, #73    |
-| Today's session: log sets and runs, rest timer, finish workout                           | Frontend and backend integration                     | Mohammad                              | `src/app/session`; PR #39                                              |
-| Body map opening the exercise coach                                                      | Frontend, external API                               | Mohammad                              | `src/components/BodyMap.tsx`, `bodyMapActions.ts`; PR #70              |
-| Coach chat and plan generation behind the verifier and guardrails                        | Advanced feature 2: external AI API                  | Nabeegh                               | section 4; PRs #53, #56, #99, #100, #101, #124                         |
-| "Why this plan" panel (checks passed, source, fallback)                                  | Explains advanced feature 2                          | Nabeegh                               | `whyThisPlan.ts`, `WhyThisPlan.tsx`; PR #88                            |
-| Per-call coach log and token counts                                                      | Observability                                        | Shubham, Nabeegh                      | `coachSink.ts`; PRs #108, #98                                          |
-| Progress page: streaks, calendar, muscle stats                                           | Frontend, PostgreSQL                                 | Farnaz                                | `src/app/progress`; PR #114                                            |
-| Progress photos: upload, resize, private storage, signed URL                             | Cloud storage                                        | Farnaz                                | `src/lib/photos`, `src/lib/storage`; PRs #109, #113                    |
-| Navigation and light and dark theme                                                      | Responsive design                                    | Farnaz                                | PR #120                                                                |
+| Feature                                                                                  | Meets                                                | Owner                                 | Evidence                                                                                                                                        |
+| ---------------------------------------------------------------------------------------- | ---------------------------------------------------- | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Verified sign-in, password recovery, four access tiers, one-time seven-day trial         | Advanced feature 1: authentication and authorization | Shubham                               | `src/lib/auth`, `docs/ACCOUNTS.md`; PRs #67, #107                                                                                               |
+| Stripe test-mode subscriptions and webhooks                                              | Extends feature 1                                    | Shubham                               | `src/lib/billing`, `docs/BILLING.md`; PR #68                                                                                                    |
+| Quiz (goal, days, equipment, level, injuries, training mode) saving a profile and a plan | Frontend, server, PostgreSQL                         | Mohammad (quiz), Nabeegh (plan logic) | `src/app/onboarding`, `src/components/QuizForm.tsx`; PRs #39, #83, #97                                                                          |
+| Exercise library with curated cues and common mistakes                                   | PostgreSQL and in-session guidance                   | Mohammad                              | `prisma/seed.ts`, `prisma/exerciseCueData.ts`; PR #102                                                                                          |
+| Starter plan by rule, hybrid week for running and both                                   | Server logic                                         | Nabeegh                               | `defaultPlan.ts`, `hybridWeek.ts`, `saveWeek.ts`; PRs #47, #54, #73                                                                             |
+| Today's session: log sets and runs, rest timer, finish workout                           | Frontend and backend integration                     | Mohammad                              | `src/app/session`; PR #39                                                                                                                       |
+| Joint-aware substitutions and pain traffic light (implemented on main)                   | Extends quiz and session safety                      | Mohammad                              | `src/lib/coach/jointSubstitutions.ts`, `src/lib/coach/painTrafficLight.ts`, `src/components/session/CheckInPanel.tsx`; merged PRs #121 and #122 |
+| Body map opening the exercise coach                                                      | Frontend, external API                               | Mohammad                              | `src/components/BodyMap.tsx`, `bodyMapActions.ts`; PR #70                                                                                       |
+| Coach chat and plan generation behind the verifier and guardrails                        | Advanced feature 2: external AI API                  | Nabeegh                               | section 4; PRs #53, #56, #99, #100, #101, #124                                                                                                  |
+| "Why this plan" panel (checks passed, source, fallback)                                  | Explains advanced feature 2                          | Nabeegh                               | `whyThisPlan.ts`, `WhyThisPlan.tsx`; PR #88                                                                                                     |
+| Per-call coach log and token counts                                                      | Observability                                        | Shubham, Nabeegh                      | `coachSink.ts`; PRs #108, #98                                                                                                                   |
+| Progress page: streaks, calendar, muscle stats                                           | Frontend, PostgreSQL                                 | Farnaz                                | `src/app/progress`; PR #114                                                                                                                     |
+| Progress photos: upload, resize, private storage, signed URL                             | Cloud storage                                        | Farnaz                                | `src/lib/photos`, `src/lib/storage`; PRs #109, #113                                                                                             |
+| Navigation and light and dark theme                                                      | Responsive design                                    | Farnaz                                | PR #120                                                                                                                                         |
 
 Status checked 30 November: personalization (#127), joint-aware substitutions (#121) and the pain traffic light (#122) have merged. Fatigue deload (#93), coach memory (#84) and personas (#80) remain open issues; do not claim these as completed features without checking their acceptance criteria. Recheck the final state on 5 December.
 
@@ -114,7 +118,19 @@ The [feature evidence audit](FEATURE_AUDIT.md) checks every row against the reco
 
 **Stripe test billing.** Hosted Stripe Checkout offers configured monthly and yearly PRO subscriptions, while the customer portal handles payment-method updates and cancellation. Signed webhooks and account refresh reconcile current subscription and paid-invoice information before granting access; a success redirect alone grants nothing. This extends account authorization through an external service and database-backed billing state. The application stores Stripe identifiers and access deadlines rather than card details. Limitations are test-mode payments only, no plan switching or proration, and disabled billing changes when demo restrictions apply.
 
-[TODO: Mohammad, Farnaz: for each of your features, 60 to 100 words: what it does, how it satisfies the requirement, one limitation.]
+**Quiz.** The onboarding quiz collects a user's goal, training mode, experience, days available, equipment, and optional injury or movement-avoidance notes. Its live preview shows how goals, mode and schedule shape the weekly split. On submission, a Server Action validates the answers, saves the profile and creates a corresponding plan in PostgreSQL. This connects the frontend, server and database while supplying structured context for plan generation. One limitation is that injury parsing recognizes mapped body areas only; it is not a medical assessment and may miss unfamiliar wording.
+
+**Today's session.** The Session page presents the next plan day; users start or resume it, record reps and weight for each set, and use the per-exercise rest timer. Finishing a workout stores its completion and duration. Runs can be logged separately from Progress with a date, distance and time. Server Actions check ownership and persist workout data to PostgreSQL, demonstrating frontend-to-backend integration. One limitation is that a session follows its active plan: users cannot add extra exercises during the workout.
+
+**Exercise library.** The seed loads 876 exercises from a public dataset into PostgreSQL with equipment, muscle and instruction data, then adds custom cues and common mistakes to 30 curated movements. Plan generation checks exercise IDs against this catalog, while workout cards surface its guidance, connecting stored content to the coaching flow. This supports the database and user-guidance requirements. One limitation is uneven coverage: only the curated subset has custom cues; other entries rely on source instructions or fallback text.
+
+**Joint-aware substitutions and pain traffic light.** Quiz injury notes are checked for supported joints. Plan generation avoids mapped exercises that involve a reported joint, substituting a same-pattern option when available. During workouts, users can report pain or soreness; scores of 0–2 are "repeat," 3–5 "hold," and 6–10 "stop." A stop-range score is saved and blocks further sets for that exercise. This connects user-reported context to plan choices and session feedback. Limitation: joint mappings are curated and pain thresholds are conservative, not a medical assessment.
+
+**Progress page.** The Progress page shows two weekly streaks (weeks with any workout, and weeks that met the plan's goal), a calendar of finished workouts where tapping a day opens its sets and runs, and a body map with a list of the muscles trained that month. Everything is read on the server from the user's own workouts in PostgreSQL, using Toronto time for dates. A Server Component reads the data straight from PostgreSQL and renders the page, which connects the frontend, server and database. Limitation: it loads a year of finished workouts on every visit, which is fine at our size but would need a lighter query for heavy users.
+
+**Progress photos.** Users upload a progress or form photo, or take one with the phone camera, with an optional weight and note, and an exercise for form photos. The browser shrinks large photos, then a Server Action resizes them with sharp and removes GPS and other metadata before saving the file to a private Cloudflare R2 bucket. PostgreSQL stores only the file key with the photo's record, meeting the cloud storage requirement. Photos are shown through signed links that expire after 5 minutes, and downloads through links that last 60 seconds. Limitation: each account can keep up to 1,000 photos.
+
+**Body weight and exports** (built by Nabeegh under #16, D24, D33 and D34). The Progress page logs body weight, one entry per day, and charts the last year. On Your data, users export their workout history or coach conversations as CSV, or make a monthly report as PDF; each file is made on the server, stored in R2 and recorded in a `DataExport` row, and downloads go through a signed link that lasts 60 seconds, after an ownership check. Limitation: a weight entry can only be replaced, not deleted, and the report covers only the current month.
 
 ## 6. User Guide
 
@@ -136,11 +152,38 @@ Screenshots go in `docs/img/` and are linked here. Nabeegh writes the coach part
 
    Screenshots supplied by Shubham show email verification, a verified FREE account and an activated seven-day trial; names, email addresses and the verification link are obscured. These are user-supplied walkthrough evidence, not an independently repeated authenticated test.
 
-2. **Take the quiz and read your plan.** [TODO: Mohammad] Fields, what each changes, where the plan appears. Screenshot: quiz, plan.
+2. **Take the quiz and read your plan.** Open `/onboarding`, or choose **Go to quiz** on Session if you have no plan; otherwise choose **Edit profile** from Session. Choose a goal, training mode (strength, running or both), experience level, days available per week and equipment. Goal, mode and schedule shape the plan split, shown in the live preview; experience sets the plan level, while equipment and optional injury or movement-avoidance notes may restrict exercise selection. Select **Save profile** to save your answers and generate a plan. The success message links to **View your plan**, which opens Session with the upcoming day and its exercises, sets and reps. If that workout is already in progress, Session resumes it. The quiz image uses generic, unsaved answers; the plan image omits account identity.
+
+   ![Quiz fields with generic, unsaved example answers](../img/user-guide-quiz.png)
+
+   ![Plan name and scheduled day in an active workout, with account identity omitted](../img/user-guide-plan.png)
+
 3. **Why this plan.** [TODO: Nabeegh: confirm page integration before writing user steps or adding a screenshot. The component and library exist, but the 1 December source audit found no production page mounting them; do not describe the panel as available yet.]
-4. **Log a session.** [TODO: Mohammad] Start a workout, tap Log set, the rest timer, run distance and time, Finish.
+
+4. **Log a session.** On Session, select **Start workout** (or **Start next workout**). For each strength exercise, enter reps and weight if applicable, then tap the row's checkmark (**Log set 1**, **Log set 2**, and so on). The saved set appears in the table and starts that exercise's rest countdown; you can pause or adjust the timer. When finished, tap **Finish workout** in the fixed bottom bar to save completion and duration. Log a run separately: open **Progress** → **Log a run**, enter the date, distance and time (`h:mm:ss`), optionally add effort and a note, then select **Save run**. If the next planned day is a run, the entry completes that day. A manually logged run does not use **Finish workout**.
+
+   ![Set-entry table for a workout exercise](../img/user-guide-session.png)
+
 5. **Ask the coach.** Open Coach (trial, pro or admin accounts), type a question about your plan, or tap a muscle on the body map in the session screen. The reply streams in; if the coach cannot answer safely, a fixed message appears instead and nothing is lost. Free accounts see a message that the coach needs the trial. Screenshot: [TODO: Nabeegh].
-6. **Progress and photos.** [TODO: Farnaz] Streaks and calendar, uploading a photo, what is stored.
+
+6. **Progress and photos.** Open **Progress** from the nav bar. The top shows your weekly streaks and a calendar of finished workouts; tap a day to see its sets and runs. Below it, the body map and list show which muscles you trained this month. Runs you log (step 4) appear under **Latest runs** with their pace. To log your weight, choose the day, enter your weight and choose **Save weight**; the chart updates. Open **Photos**, choose **Progress photo** or **Form photo** (a form photo can name its exercise), then **Take photo** or **Choose File**, add an optional weight and note, and choose **Upload photo**. Tap a photo to see it full size or download it. To export your data, open **Account**, then **Open Your data**, and choose a CSV export or **Make the monthly report (PDF)**; it appears under **Your exports** with a **Download** link. Photos and exports are stored privately in R2, and only their keys are saved in the database.
+
+   ![Weekly streaks and the workout calendar with one day opened](../img/user-guide-progress.png)
+
+   ![Muscles worked this month on the body map](../img/user-guide-progress-bodymap.png)
+
+   ![How many workouts trained each muscle this month](../img/user-guide-progress-muscles.png)
+
+   ![Log a run form and the latest runs with pace](../img/user-guide-runs.png)
+
+   ![Body weight form and chart](../img/user-guide-weight.png)
+
+   ![Photo upload form](../img/user-guide-photo-upload.png)
+
+   ![A saved form photo](../img/user-guide-photo-saved.png)
+
+   ![Your data page with export buttons and past exports](../img/user-guide-exports.png)
+
 7. **Billing (test mode).** When billing is enabled, open `/account`, choose Monthly or Yearly and select **Upgrade to PRO (test)**. Check the recurring amount and interval on Stripe Checkout; use a sandbox card, never a real card. After returning, wait for verified billing status or select **Refresh billing status**. Canceling Checkout does not upgrade access. **Manage billing** opens the customer portal for payment-method changes or cancellation; cancellation at period end retains PRO until the displayed paid deadline. If the account says billing changes are disabled for the demo, checkout is unavailable there.
 
    ![Stripe Sandbox Checkout for FitnessCoach PRO at CA$10 per month, with no personal payment information visible](../img/report/accounts-stripe-checkout.png)
@@ -173,7 +216,13 @@ On macOS or Linux use `cp .env.example .env`. The expected local `DATABASE_URL` 
 
 **Database.** `prisma/schema.prisma` and `prisma/migrations` define the data model; `npm run db:seed` loads the exercise library (free-exercise-db) with cues and common mistakes for the most used exercises. Ordinary setup applies committed migrations; do not reset an existing database or remove its volume.
 
-**Cloud storage.** Create a private R2 bucket and an Object Read and Write token; set the four `R2_` variables. Without them the photo screens say that photo storage is not set up.
+**Cloud storage.**
+
+1. In the Cloudflare dashboard, open R2 and create a bucket. Leave public access off.
+2. Under Manage R2 API Tokens, create a token with Object Read and Write, limited to that bucket.
+3. Put the account ID, access key ID, secret access key and bucket name in `.env` as `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `R2_BUCKET`, and add the same four in Vercel.
+4. Restart `npm run dev`. Local runs use the same bucket, and tests use an in-memory store, so they need no keys.
+   Without these variables the photo screens say that photo storage is not set up.
 
 **Tests.** `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test` (unit), `npm run test:integration` (needs `TEST_DATABASE_URL`; CI creates it with `npm run db:migrate:test`), `npm run build`, `npm run test:e2e` (Playwright). CI runs all of them on every pull request.
 
@@ -183,7 +232,7 @@ On macOS or Linux use `cp .env.example .env`. The expected local `DATABASE_URL` 
 
 Live URL: https://fitness-coach-psi-olive.vercel.app (Vercel Hobby, owned by Mohammad's account; Neon Free PostgreSQL in Washington D.C. next to Vercel's `iad1` functions). `vercel.json` sets the build command to `scripts/vercel-build.ts`, which checks that `DATABASE_URL` and `DATABASE_URL_UNPOOLED` point at the same Neon branch, runs `prisma migrate deploy`, seeds the exercise library (with no demo logins), and runs `next build`. Each push to `main` redeploys production and applies new migrations; each pull request gets a preview URL and its own Neon branch. Environment variables and the one-time setup are in `README.md` "Deploy" (D19). Sources checked on 5 and 20 November 2026 are listed under D19.
 
-Known limits at the time of this draft: the free tiers of Groq, Gemini, Neon and Vercel rate-limit or cap usage, which is why the coach has a fallback chain and a demo mode; sign-up needs a working SMTP service for the verification email [TODO: Mohammad: name the service]; a coach streaming fault seen on the live app on 21 November was found and fixed in PR #124 [TODO: Nabeegh: confirm merged and tested live].
+Known limits at the time of this draft: the free tiers of Groq, Gemini, Neon and Vercel rate-limit or cap usage, which is why the coach has a fallback chain and a demo mode; sign-up sends verification email through Resend using Nodemailer; a coach streaming fault seen on the live app on 21 November was found and fixed in PR #124 [TODO: Nabeegh: confirm merged and tested live].
 
 ## 9. AI Assistance and Verification (summary)
 
@@ -202,9 +251,9 @@ Merged pull requests by author on 22 November 2026 (`gh pr list --state merged`)
 
 **Shubham.** Built the accounts foundation: verified email/password sign-in, password recovery, account screens, four access tiers and the one-time seven-day trial (#67). Added Stripe sandbox subscriptions, hosted Checkout, the customer portal and signed-webhook reconciliation for paid access (#68). Connected the existing quiz and workout flow to verified users and isolated their records (#83), then removed shared exercise-coach chat histories (#105). Implemented fresh entitlement guards and the persistent per-user plan-request limit (#107). Added user-owned coach-event storage with privacy-conscious field mapping (#108), and connected the existing streaming coach library to a guarded HTTP endpoint and client interface (#119); provider generation and plan verification remained in the coach owner's work. Wrote account, billing, access and storage setup/testing guides, contributed PostgreSQL Docker setup (#27), and added regression coverage across these changes. During final-report verification, reproduced a missing cancellation notice and verified the tested local fix (`56d302b`); deployment remains separate.
 
-**Mohammad.** [TODO: Mohammad] Source: PRs #39, #70, #102, #115, #121 and #122 (open), the Vercel and Neon project and its settings (D19), `git log --author=harunm1`.
+**Mohammad.** Built today's workout flow (#39), interactive body map (#70), curated exercise library and exercise cues (#102), and a coach-chat tie-break fix (#115); wrote the proposal motivation (#31). Developed the joint-aware substitution and pain traffic-light work in PRs #121 and #122. Set up the production Vercel deployment and its Neon database integration (D19), including environment configuration for production and preview deployments. Configured Resend for verification-email delivery through Nodemailer. Together, this work covers workout interactions, injury-aware plan/session feedback, and the infrastructure and email service needed to run the app.
 
-**Farnaz.** [TODO: Farnaz] Source: PRs #113, #114, #120, `src/lib/photos`, `src/lib/storage`, `src/app/progress`, research notes (#25 nearby gyms decision), `git log --author=farnazmn`.
+**Farnaz.** I built progress tracking and cloud storage (#16). PR #109 added private photo storage on Cloudflare R2: uploads resized and stripped of metadata with sharp, signed viewing links, and deletion that removes the file before the row. PR #110 added profile photos with a framing editor and protection against two tabs overwriting each other. PR #113 followed up on review with the upload size limit and a browser test proving large photos are shrunk. PR #114 added the Progress page: weekly streaks, a workout calendar, a muscle map and the latest photos. PR #120 added the shared nav bar, one light and dark theme across the app, and the session body map redrawn on the progress page's diagram. I also researched the nearby-gyms idea (#25) and recommended leaving it as future work.
 
 ## 11. Lessons Learned and Concluding Remarks
 
@@ -212,7 +261,9 @@ Merged pull requests by author on 22 November 2026 (`gh pr list --state merged`)
 
 **Shubham.** I learned that account access depends on more than a successful sign-in or payment screen. Verification emails, trial expiry, subscription state and user ownership must agree across the interface, server and database. During report verification, Stripe showed a scheduled cancellation while our account page did not; the integration read one cancellation field but missed another. That taught me to compare real service responses with our assumptions, even when automated tests pass. I would test the complete signup, verification, payment and cancellation journey earlier on a fresh setup, then add regression tests for differences found. I would also keep setup instructions current as dependencies and tools change.
 
-[TODO: Mohammad, Farnaz: 80 to 120 words each: one thing learned, one thing done differently.]
+**Mohammad.** I learned that a feature can look feasible in isolation but reveal integration problems only when a full user journey is connected—from quiz to plan to logging. Because we completed that core path later than ideal, there was less time to discover bugs at boundaries between the UI, database and session state. I would build a small end-to-end version earlier, using simple screens and rule-based plans, then test it on the deployed app. That would expose feasibility and integration issues while changes are still cheap, leaving later weeks for reliability, polish and optional features.
+
+**Farnaz.** Testing the app the way a user would found problems no unit test caught. Using the live site, I found there was no way to leave the account page after signing in, the session page had no dark mode, and the session body map's muscles sat outside the body, plus a few smaller issues. Each fix was small, but only clicking through every page showed them. Working on a shared codebase also taught me to read reviews carefully and to raise issues in other people's code with the owner rather than change it myself. Next time, I would walk through the live site on a phone much earlier, not mostly on localhost near the deadline.
 
 ## Word budget (delete before submitting)
 
