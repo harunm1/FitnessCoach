@@ -157,7 +157,7 @@ Screenshots go in `docs/img/` and are linked here. Nabeegh writes the coach part
 
    ![Plan name and scheduled day in an active workout, with account identity omitted](../img/user-guide-plan.png)
 
-3. **Personalize with the coach.** Open Coach (trial, pro or admin accounts) and select **Personalize with the coach**. The button shows that it is working, then a message says the coach wrote a new plan that passed every check, or that your current plan stays. Open Session to see the plan. The button appears once the quiz has been saved with the gym option. Screenshot: [TODO: Nabeegh].
+3. **Personalize with the coach.** Open Coach (trial, pro or admin accounts) and select **Personalize with the coach**. The button shows that it is working, then a message says the coach wrote a new plan that passed every check, or that your current plan stays. Open Session to see the plan. The button appears once the quiz has been saved; it builds gym plans only, so a non-gym profile gets a message and keeps its current plan. Screenshot: [TODO: Nabeegh].
 
 4. **Log a session.** On Session, select **Start workout** (or **Start next workout**). For each strength exercise, enter reps and weight if applicable, then tap the row's checkmark (**Log set 1**, **Log set 2**, and so on). The saved set appears in the table and starts that exercise's rest countdown; you can pause or adjust the timer. When finished, tap **Finish workout** in the fixed bottom bar to save completion and duration. Log a run separately: open **Progress** → **Log a run**, enter the date, distance and time (`h:mm:ss`), optionally add effort and a note, then select **Save run**. If the next planned day is a run, the entry completes that day. A manually logged run does not use **Finish workout**.
 
