@@ -1,0 +1,8 @@
+flowchart LR
+  U[Phone or laptop] --> N[Next.js app]
+  N -->|Server Actions| DB[(PostgreSQL via Prisma)]
+  N -->|signed URLs| S[(Cloudflare R2: private photos)]
+  N -->|route handler, streamed| C[Coach]
+  C -->|providers.ts only| L[LLM APIs: Groq, Gemini]
+  C --> V[Verifier in code]
+  V --> DB
