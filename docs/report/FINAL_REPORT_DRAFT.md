@@ -66,7 +66,7 @@ Source: proposal section 2.1; `docs/ARCHITECTURE.md`.
 **The coach.** `src/lib/coach/providers.ts` is the only module that calls a plan or chat model. A reply is untrusted until code has checked it:
 
 - A safety screen runs first on chat messages: a model check with our written policy and a 3 second limit, then a word list as the deterministic floor, then a short check-in naming 9-8-8 for distress wording (D15; `safetyScreen.ts`, `safetyModel.ts`, `guardrails.ts`).
-- Plans pass `verify.ts`: every exercise id exists in the library, fits the user's equipment, avoids reported injury muscles and joints, appears once a day, and the number of days matches. The plan schema (`schema.ts`) requires a target effort of 6 to 9 on each exercise (D17). The quiz saves the rule-based plan from `defaultPlan.ts`. "Personalize with the coach" then asks the model on request: a rejected plan is retried once with the problems listed, a provider failure goes to the second provider (D6), and the coach's plan is saved only if the verifier passed it; otherwise the current plan stays (`personalize.ts`, `generatePlan.ts`).
+- Plans pass `verify.ts`: every exercise id exists in the library, fits the user's equipment, avoids reported injury muscles and joints, appears once a day, and the number of days matches. The plan schema (`schema.ts`) requires a target effort of 6 to 9 on each exercise (D17). The quiz saves a rule-based plan, a program template that fits the answers or the starter plan from `defaultPlan.ts`, after the same check. "Personalize with the coach" then asks the model on request: a rejected plan is retried once with the problems listed, a provider failure goes to the second provider (D6), and the coach's plan is saved only if the verifier passed it; otherwise the current plan stays (`personalize.ts`, `generatePlan.ts`).
 - Chat replies stream a sentence at a time and each sentence is checked before it is sent (D10; `chatStream.ts`, `src/app/api/coach/route.ts`). The exchange is saved to the user's conversation as it completes.
 - Chat is limited to 5 attempts a minute and 50 a day per user, taken before any model call (`src/app/coach/limits.ts`, `src/lib/coach/attemptLimit.ts`); the limiter lives in memory on each server instance and the saved-message count in PostgreSQL is the backstop across instances.
 - Every model call is logged with provider, prompt version, latency and outcome (`CoachEvent`, `src/lib/coach/coachLog.ts`).
@@ -76,7 +76,7 @@ Source: proposal section 2.1; `docs/ARCHITECTURE.md`.
 
 **Why the checks live in code.** In the 30 October evaluation, a plan that "looked right" included exercise names the library does not hold; only a check against the library caught that (`docs/COACH_EVAL.md`, round 2). The same evaluation is replayed in CI (`src/lib/coach/evalReplay.test.ts`).
 
-**Sources.** `docs/ARCHITECTURE.md` (decisions D1 to D20), `docs/RESEARCH.md`, `docs/COACH_EVAL.md`. Figures: `docs/img/report/architecture.svg` and `coach-plan-path.svg` (Mermaid source of the first in `architecture.mmd`).
+**Sources.** `docs/ARCHITECTURE.md` (decisions D1 to D49), `docs/RESEARCH.md`, `docs/COACH_EVAL.md`. Figures: `docs/img/report/architecture.svg` and `coach-plan-path.svg`.
 
 ## 5. Features
 
@@ -123,7 +123,7 @@ The [feature evidence audit](FEATURE_AUDIT.md) checks every row against the reco
 
 **Progress photos.** Users upload a progress or form photo, or take one with the phone camera, with an optional weight and note, and an exercise for form photos. The browser shrinks large photos, then a Server Action resizes them with sharp and removes GPS and other metadata before saving the file to a private Cloudflare R2 bucket. PostgreSQL stores only the file key with the photo's record, meeting the cloud storage requirement. Photos are shown through signed links that expire after 5 minutes, and downloads through links that last 60 seconds. Limitation: each account can keep up to 1,000 photos.
 
-**Coach plans.** The quiz saves a rule-based starter plan, so a new user always has a week to follow with no model call. On the Coach page, "Personalize with the coach" asks the model for a gym plan built from the same profile and exercise library. Code checks the reply against the library, the user's equipment, muscles and joints reported as painful, and the requested days; only a plan that passes replaces the current one, and the page says which happened. This is the external-AI advanced feature, with PostgreSQL holding the profile, plan and each model call. Limitation: personalization writes gym plans only, and each request is rate-limited.
+**Coach plans.** The quiz saves a rule-based plan (a fitting program template or the starter plan), so a new user always has a week to follow with no model call. On the Coach page, "Personalize with the coach" asks the model for a gym plan built from the same profile and exercise library. Code checks the reply against the library, the user's equipment, muscles and joints reported as painful, and the requested days; only a plan that passes replaces the current one, and the page says which happened. This is the external-AI advanced feature, with PostgreSQL holding the profile, plan and each model call. Limitation: personalization writes gym plans only, and each request is rate-limited.
 
 **Coach chat.** Trial, pro and admin users ask questions about their plan and logged sessions. A safety screen runs before any model call, the reply streams a sentence at a time, and each sentence is checked before it is sent. If both providers fail, a fixed message says the coach cannot answer and that the plan and logging still work. Limitation: the free model tiers rate-limit, so replies can be slow or fall back at busy times.
 
@@ -157,7 +157,7 @@ Screenshots go in `docs/img/` and are linked here. Nabeegh writes the coach part
 
    ![Plan name and scheduled day in an active workout, with account identity omitted](../img/user-guide-plan.png)
 
-3. **Personalize with the coach.** Open Coach (trial, pro or admin accounts) and select **Personalize with the coach**. The button shows that it is working, then a message says the coach wrote a new plan that passed every check, or that your current plan stays. Open Session to see the plan. Screenshot: [TODO: Nabeegh].
+3. **Personalize with the coach.** Open Coach (trial, pro or admin accounts) and select **Personalize with the coach**. The button shows that it is working, then a message says the coach wrote a new plan that passed every check, or that your current plan stays. Open Session to see the plan. The button appears once the quiz has been saved with the gym option. Screenshot: [TODO: Nabeegh].
 
 4. **Log a session.** On Session, select **Start workout** (or **Start next workout**). For each strength exercise, enter reps and weight if applicable, then tap the row's checkmark (**Log set 1**, **Log set 2**, and so on). The saved set appears in the table and starts that exercise's rest countdown; you can pause or adjust the timer. When finished, tap **Finish workout** in the fixed bottom bar to save completion and duration. Log a run separately: open **Progress** → **Log a run**, enter the date, distance and time (`h:mm:ss`), optionally add effort and a note, then select **Save run**. If the next planned day is a run, the entry completes that day. A manually logged run does not use **Finish workout**.
 
@@ -235,7 +235,7 @@ Known limits at the time of this draft: the free tiers of Groq, Gemini, Neon and
 
 ## 9. AI Assistance and Verification (summary)
 
-Four representative interactions, one per member, are in [`ai-session.md`](ai-session.md); the full log is [`docs/ai-session-full.md`](docs/ai-session-full.md). This is the summary.
+Four representative interactions, one per member, are in [`ai-session.md`](../../ai-session.md); the full log is [`docs/ai-session-full.md`](../ai-session-full.md). This is the summary.
 
 - **Where AI helped.** Drafting and reviewing code and tests (for example the streaming route, the verifier tests and the repeated-set-save tests), reading library documentation, debugging, and checking sources for the research notes. Architecture choices were made by the team from evidence in `docs/RESEARCH.md` and `docs/COACH_EVAL.md`, with AI used to explore options.
 - **A representative mistake.** On 21 November the live coach chat failed with `coach: stream failed unknown` and then a rate-limit message. A first reading pointed at the model providers and their keys. A local run with the deployed provider order showed both answering normally, and a throwaway route under `next dev` showed that `revalidatePath` throws inside a streamed response after the exchange was saved, so saved replies were reported as unsaved and each resend counted against the app's own limit. The regression test failed on `main` before the fix (PR #124, issue #123).
