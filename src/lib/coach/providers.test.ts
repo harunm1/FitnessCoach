@@ -1,5 +1,5 @@
 // The provider adapters with fetch mocked, so CI needs no key and no network.
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import { generatePlan } from "./generatePlan";
 import {
   coachModel,
@@ -18,6 +18,10 @@ import {
   withRetry,
 } from "./providers";
 import type { CategorisedExercise } from "./verify";
+import { sharedProviderHealth } from "./providerHealth";
+
+// The shared health memory (D52) lives for the whole file; each test starts with none.
+beforeEach(() => sharedProviderHealth.reset());
 
 const KEY = "test-key-not-real";
 const plan = { name: "P", days: [] };

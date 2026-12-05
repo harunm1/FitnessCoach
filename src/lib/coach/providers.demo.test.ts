@@ -1,5 +1,5 @@
 // Demo mode in the provider chain (#59, D12): no retry waits and a short call limit, so a provider drop reaches the fallback at once.
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import {
   coachChatModel,
   coachChatStream,
@@ -11,6 +11,10 @@ import {
   retryOptionsFor,
   type ProviderEvent,
 } from "./providers";
+import { sharedProviderHealth } from "./providerHealth";
+
+// The shared health memory (D52) lives for the whole file; each test starts with none.
+beforeEach(() => sharedProviderHealth.reset());
 
 const KEY = "test-key-not-real";
 const BOTH = { GROQ_API_KEY: KEY, GEMINI_API_KEY: KEY };

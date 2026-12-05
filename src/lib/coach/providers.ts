@@ -14,6 +14,13 @@
 // Trade-offs and measurements: docs/COACH_EVAL.md, round 2.
 import type { PlanModel } from "./generatePlan";
 
+import {
+  sharedProviderHealth,
+  withHealthFallback,
+  withHealthStreamFallback,
+  type ProviderHealth,
+} from "./providerHealth";
+
 export type CoachChatMessage = {
   role: "system" | "user" | "assistant";
   content: string;
@@ -371,7 +378,9 @@ export function geminiChatModel(
 
 export type ProviderEvent = {
   provider: string;
-  action: "retry" | "fallback" | "served" | "usage";
+  // "skipped": the lead provider was cooling down after a recent failure (D52), so the
+  // other one was asked first.
+  action: "retry" | "fallback" | "skipped" | "served" | "usage";
   status?: number;
   waitMs?: number;
   model?: string; // on "served": the model that answered
@@ -385,6 +394,8 @@ export type RetryOptions = CallOptions & {
   maxDelayMs?: number; // a longer Retry-After goes to the fallback instead
   sleep?: (ms: number) => Promise<void>;
   onEvent?: (event: ProviderEvent) => void;
+  // Which providers are cooling down (D52); one shared memory per server instance by default.
+  health?: ProviderHealth;
 };
 
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -467,6 +478,9 @@ export function servedBy(
   };
 }
 
+// The name a ProviderError carries for each provider, so health memory keys match.
+const providerName = (name: string) => (name === "groq" ? "Groq" : "Gemini");
+
 function requireKey(env: Env, name: string): string {
   const key = env[name];
   if (!key) {
@@ -538,7 +552,12 @@ export function coachModel(
   const primary = build(lead, requireKey(env, keyName(lead)));
   const otherKey = env[keyName(other)];
   return otherKey
-    ? withFallback(primary, build(other, otherKey), options.onEvent)
+    ? withHealthFallback(
+        { name: providerName(lead), model: primary },
+        { name: providerName(other), model: build(other, otherKey) },
+        options.health ?? sharedProviderHealth,
+        options.onEvent,
+      )
     : primary;
 }
 
@@ -587,7 +606,12 @@ export function coachChatModel(
   const primary = build(lead, requireKey(env, keyName(lead)));
   const otherKey = env[keyName(other)];
   const chain = otherKey
-    ? withFallback(primary, build(other, otherKey), options.onEvent)
+    ? withHealthFallback(
+        { name: providerName(lead), model: primary },
+        { name: providerName(other), model: build(other, otherKey) },
+        options.health ?? sharedProviderHealth,
+        options.onEvent,
+      )
     : primary;
 
   return async (messages) => {
@@ -882,6 +906,7 @@ export function servedStream(
 export function coachChatStream(
   env: Env = process.env,
   onEvent?: (event: ProviderEvent) => void,
+  health: ProviderHealth = sharedProviderHealth,
 ): ChatStream {
   const lead = (env.COACH_PROVIDER ?? "groq").trim().toLowerCase();
   if (lead !== "groq" && lead !== "gemini") {
@@ -910,6 +935,11 @@ export function coachChatStream(
   const primary = make(lead, requireKey(env, keyName(lead)));
   const otherKey = env[keyName(other)];
   return otherKey
-    ? withStreamFallback(primary, make(other, otherKey), onEvent)
+    ? withHealthStreamFallback(
+        { name: providerName(lead), stream: primary },
+        { name: providerName(other), stream: make(other, otherKey) },
+        health,
+        onEvent,
+      )
     : primary;
 }

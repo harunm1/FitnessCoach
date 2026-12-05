@@ -1037,3 +1037,13 @@ The Programs page already described each template's deload variant ("Deload week
 **Limits, said plainly:** half the sets is above the 0 to 25 percent volume cut most coaches report; the running rule extrapolates from taper studies; the plan stores no load, so the lighter weight is asked for through effort, while the Programs page still says 60 percent of usual weight. The fatigue rule of D21 is not linked. The migration and its CHECKs ran only in CI, not on a local database.
 
 **Tools:** git, gh, Vitest, tsc, ESLint, Prettier, Prisma (generate, migrate diff), PubMed search, an independent reviewer agent.
+
+## 5 December: skip a failing model provider for a while (D52, #222)
+
+**What:** after Groq or Gemini fails with a rate limit, a server error, a timeout or a network drop, the next minute of plan, chat and streamed chat calls ask the other provider first, so users do not each wait out the failing one. An answer clears it; a request error does not trigger it.
+
+**AI use:** an AI assistant read the existing fallback chain, found that fallback on 429, 5xx and timeout already existed and that the missing piece was this memory, and wrote D52, the tests (mocked providers, no network) and the code from my task file. The wiring tests were run against the old `providers.ts` (3 of 4 failed) and the program-adapt test before its fix (it failed), then all passed. A separate reviewer agent read the diff before the pull request was opened; its findings (wiring tests, a separate memory for program adaptation, wording) were applied.
+
+**Limits, said plainly:** the memory is per server instance, and one failing request reorders providers for that instance for a minute; the 30 s timeout was not changed because no latency data was measured.
+
+**Tools:** git, gh, Vitest, tsc, ESLint, Prettier, an independent reviewer agent.
