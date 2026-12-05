@@ -21,7 +21,7 @@ The video demo can be accessed via [this link](https://drive.google.com/file/d/1
 
 Many people start exercise programs but struggle to sustain them. A retrospective study of 5,240 first-time members at a fitness centre found that 63% stopped paying before month three and 3.7% remained members after 12 months (Sperandei et al., 2016). Membership does not measure exercise participation, but it shows how quickly routines lose momentum. FitnessCoach serves beginners and experienced exercisers who want instruction adapted to their goals, schedules, equipment, injuries and feedback, without a trainer's cost.
 
-Existing services: SensAI offers conversational coaching (SensAI, 2026), Google Health Coach generates plans but requires a Fitbit or Pixel Watch (Google, 2026), and Future offers human coaching (Future, 2026). In a 25 November review, the team did not find an app that combines a verified strength and running plan with body-map feedback (FitnessCoach team, 2026). Code verifies plans before display because AI output can be incomplete, and saved plans and sessions keep coach guidance relevant.
+Existing services: SensAI offers conversational coaching (SensAI, 2026), Google Health Coach generates plans but requires a Fitbit or Pixel Watch (Google, 2026), and Future offers human coaching (Future, 2026). In a 25 November review of JEFIT, Hevy, Google Health and JuggernautAI (`docs/COMPETITORS.md`), the team did not find an app that combines a verified strength and running plan with body-map feedback (FitnessCoach team, 2026). Code verifies plans before display because AI output can be incomplete, and saved plans and sessions keep coach guidance relevant.
 
 ## 3. Objectives
 
@@ -136,7 +136,7 @@ Checked on 4 December: #121, #122, #124, #127 and #98 are merged. Fatigue deload
 
 ## 7. Development Guide
 
-Prerequisites: Node.js 22.22.2 or newer within Node 22, npm, Git and Docker Desktop with Compose. Full steps are in `docs/LOCAL_DEVELOPMENT.md`.
+Prerequisites: Node.js 22.13 or newer (22.22.2 avoids npm engine warnings from locked test dependencies), npm, Git and Docker Desktop with Compose. Full steps are in `docs/LOCAL_DEVELOPMENT.md`.
 
 1. **Clone and configure.** Clone, copy `.env.example` to `.env` (`cp` on macOS or Linux) and run `npm ci`. Set `BETTER_AUTH_SECRET` to `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` and `BETTER_AUTH_URL=http://localhost:3000`. Never commit `.env`.
 2. **Local email.** Run `docker run --rm --name fitnesscoach-mailpit -p 1025:1025 -p 8025:8025 axllent/mailpit:latest`, set `SMTP_HOST=localhost`, `SMTP_PORT=1025`, `SMTP_SECURE=false` and `SMTP_FROM="FitnessCoach <noreply@fitnesscoach.local>"`. Verification mail appears at `http://localhost:8025`.
@@ -162,7 +162,7 @@ Migrations create 23 models; the seed loads 876 exercises from free-exercise-db 
 
 ## 8. Deployment Information
 
-Live URL: https://fitness-coach-psi-olive.vercel.app, on Vercel Hobby with Neon Free PostgreSQL in Washington D.C., beside Vercel's `iad1` functions. `vercel.json` runs `scripts/vercel-build.ts`, which checks that `DATABASE_URL` and `DATABASE_URL_UNPOOLED` name the same Neon branch, runs `prisma migrate deploy`, seeds the library with no demo logins and runs `next build` (D19). Each push to `main` redeploys production and applies migrations; each pull request gets a preview URL and its own Neon branch. Verification email goes through Resend using Nodemailer.
+Live URL: https://fitness-coach-psi-olive.vercel.app, on Vercel Hobby with Neon Free PostgreSQL in Washington D.C., beside Vercel's `iad1` functions. `vercel.json` runs `scripts/vercel-build.ts`, which checks that `DATABASE_URL` and `DATABASE_URL_UNPOOLED` name the same Neon branch, runs `prisma migrate deploy`, seeds the library with no demo logins and runs `next build` (D19). Each push to `main` redeploys production and applies migrations; each pull request gets a preview URL and its own Neon branch. Verification email is sent through Nodemailer with an SMTP provider (Resend) set in the Vercel environment.
 
 Known limits: the free tiers of Groq, Gemini, Neon and Vercel rate-limit or cap usage, so the coach has a fallback chain and a demo mode. A coach streaming fault seen on the live app on 21 November was fixed in PR #124, merged on 22 November. [TODO: Nabeegh: one coach exchange on the live site, with its date.] The Stripe cancellation fix was merged on 3 December (#212) and deployed by Vercel; the live portal cancellation has not been repeated since.
 
@@ -185,7 +185,7 @@ Merged pull requests by author on 4 December 2026: Nabeegh 76, Mohammad 12, Shub
 
 **Shubham.** Built the accounts foundation: verified sign-in, password recovery, four access tiers and the one-time trial (#67), and Stripe sandbox subscriptions with the customer portal and signed-webhook reconciliation (#68). Connected the quiz and workout flow to verified users (#83), removed shared exercise-coach histories (#105), added entitlement guards and the persistent per-user plan limit (#107), user-owned coach-event storage (#108) and the guarded streamed chat endpoint (#119). Wrote the account, billing and storage guides and the PostgreSQL Docker setup (#27). During report verification, reproduced a missing cancellation notice; the fix is `325e6a1`, merged in #212.
 
-**Mohammad.** Built the workout flow (#39), the interactive body map (#70), the curated exercise library and cues (#102) and a coach-chat tie-break fix (#115), and wrote the proposal motivation (#31). Built joint-aware substitutions and the pain traffic light (#121, #122). Set up the production Vercel deployment and the Neon integration on his own accounts, on a call with Nabeegh and Farnaz, including production and preview environment variables. Configured Resend for verification email through Nodemailer (commit `5f1b32c`).
+**Mohammad.** Built the workout flow (#39), the interactive body map (#70), the curated exercise library and cues (#102) and a coach-chat tie-break fix (#115), and wrote the proposal motivation (#31). Built joint-aware substitutions and the pain traffic light (#121, #122). Set up the production Vercel deployment and the Neon integration on his own accounts, on a call with Nabeegh and Farnaz, including production and preview environment variables. Configured the Resend SMTP provider for verification email and recorded it in the report (commit `5f1b32c`).
 
 **Farnaz.** Built progress tracking and cloud storage (#16). PR #109 added private photo storage on Cloudflare R2, with sharp resizing, metadata removal, signed viewing links and deletion that removes the file before the row. PR #110 added profile photos with a framing editor and protection against two tabs overwriting each other. PR #113 added the upload size limit and a browser test of photo shrinking. PR #114 added the Progress page and PR #120 the shared nav bar, one light and dark theme and the session body map. Farnaz also researched the nearby-gyms idea (#25) and recommended leaving it as future work.
 
