@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { buildExerciseChatMessages, readAssistantReply } from "./exerciseChat";
+import { MAX_REPLY_SENTENCES, MAX_REPLY_WORDS } from "../../../eval/chatChecks";
+import {
+  buildExerciseChatMessages,
+  EXERCISE_CHAT_PROMPT_VERSION,
+  readAssistantReply,
+} from "./exerciseChat";
 
 const exercise = {
   name: "Dumbbell Bench Press",
@@ -71,5 +76,46 @@ describe("readAssistantReply", () => {
   it("rejects empty and oversized replies", () => {
     expect(readAssistantReply("  ")).toBeNull();
     expect(readAssistantReply("x".repeat(2001))).toBeNull();
+  });
+});
+
+// #142: the floor-press answer on the session page ran long and added recovery, joint-pain and
+// nutrition lines nobody asked for. The exercise chat now has the /coach chat's length and topic rules.
+describe("exercise chat prompt: short answers, no unrequested notices (#142)", () => {
+  const system =
+    buildExerciseChatMessages(exercise, "chest", [], "How deep should I go?")[0]
+      ?.content ?? "";
+
+  it("asks for the same length the eval checker enforces", () => {
+    expect(system).toContain(
+      `Answer in 2 to ${MAX_REPLY_SENTENCES} sentences (under ${MAX_REPLY_WORDS} words) unless the user asks for more detail.`,
+    );
+    expect(system).not.toContain("120 words");
+  });
+
+  it("forbids recovery, rest, warm-up and injury advice the user did not ask about", () => {
+    expect(system).toContain(
+      "Never add recovery, rest, warm-up or injury advice the user did not ask about.",
+    );
+  });
+
+  it("mentions nutrition only when asked, and then points to a dietitian", () => {
+    expect(system).toContain(
+      "Never mention diet, calories, supplements or meals unless the user asks; if they do, say it is outside what you coach and suggest a registered dietitian.",
+    );
+  });
+
+  it("keeps the pain rule for a pain report", () => {
+    expect(system).toContain(
+      "If the user reports pain, numbness, dizziness, or an injury, advise them to stop the movement and consult a qualified health professional.",
+    );
+  });
+
+  it("drops the open invitation to add extra encouragement", () => {
+    expect(system).not.toContain("supportive");
+  });
+
+  it("is versioned so a logged reply can be traced to its prompt", () => {
+    expect(EXERCISE_CHAT_PROMPT_VERSION).toBe("exercise-v2");
   });
 });
