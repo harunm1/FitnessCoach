@@ -129,7 +129,7 @@ export default function BodyMap({ exercises }: BodyMapProps) {
     >
       <div className="mb-5 max-w-xl">
         <p
-          className="m-0 text-[10px] font-semibold tracking-[0.12em] text-foreground/55 uppercase"
+          className="m-0 text-xs font-semibold tracking-[0.12em] text-foreground/70 uppercase"
           data-projector-decorative="true"
         >
           Explore by muscle
@@ -152,7 +152,7 @@ export default function BodyMap({ exercises }: BodyMapProps) {
             {(["front", "back"] as const).map((view) => (
               <button
                 aria-pressed={side === view}
-                className={`min-h-10 text-xs font-semibold capitalize ${side === view ? "bg-foreground text-background" : "text-foreground/70 hover:bg-foreground/5"}`}
+                className={`min-h-10 text-sm font-semibold capitalize ${side === view ? "bg-foreground text-background" : "text-foreground/70 hover:bg-foreground/5"}`}
                 key={view}
                 onClick={() => {
                   setSide(view);
@@ -185,7 +185,7 @@ export default function BodyMap({ exercises }: BodyMapProps) {
             {visibleHotspots.map((hotspot) => (
               <button
                 aria-pressed={selectedMuscle === hotspot.id}
-                className={`min-h-10 border px-2.5 text-sm transition-colors ${selectedMuscle === hotspot.id ? "border-[#a84025] bg-[#e9734d] text-white" : "border-foreground/15 text-foreground/70 hover:bg-foreground/5"}`}
+                className={`min-h-10 border px-2.5 text-sm transition-colors ${selectedMuscle === hotspot.id ? "border-[#a84025] bg-[#a84025] text-white" : "border-foreground/15 text-foreground/70 hover:bg-foreground/5"}`}
                 key={hotspot.id}
                 onClick={() => selectMuscle(hotspot.id)}
                 type="button"
@@ -203,7 +203,7 @@ export default function BodyMap({ exercises }: BodyMapProps) {
           id="coach-panel"
         >
           <p
-            className="m-0 text-[10px] font-semibold tracking-[0.12em] text-[#245c43] uppercase"
+            className="m-0 text-xs font-semibold tracking-[0.12em] text-[var(--body-accent,#245c43)] uppercase"
             data-projector-decorative="true"
           >
             Coach panel
@@ -236,7 +236,7 @@ export default function BodyMap({ exercises }: BodyMapProps) {
                         <span className="block text-sm font-semibold">
                           {exercise.name}
                         </span>
-                        <span className="mt-1 block text-xs text-foreground/55 capitalize">
+                        <span className="mt-1 block text-sm text-foreground/70 capitalize">
                           {exercise.primaryMuscles.join(" · ")}
                           {exercise.equipment && ` · ${exercise.equipment}`}
                         </span>
@@ -251,10 +251,10 @@ export default function BodyMap({ exercises }: BodyMapProps) {
               )}
               {selectedExercise && (
                 <div className="mt-4 border-l-2 border-[#245c43] pl-3">
-                  <p className="m-0 text-xs font-semibold">
+                  <p className="m-0 text-sm font-semibold">
                     Saved instructions
                   </p>
-                  <ol className="mt-2 space-y-2 pl-4 text-xs leading-5 text-foreground/70">
+                  <ol className="mt-2 space-y-2 pl-4 text-sm leading-6 text-foreground/70">
                     {selectedExercise.instructions
                       .slice(0, 4)
                       .map((instruction, index) => (
