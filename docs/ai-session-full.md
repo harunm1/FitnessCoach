@@ -1042,8 +1042,8 @@ The Programs page already described each template's deload variant ("Deload week
 
 **What:** after Groq or Gemini fails with a rate limit, a server error, a timeout or a network drop, the next minute of plan, chat and streamed chat calls ask the other provider first, so users do not each wait out the failing one. An answer clears it; a request error does not trigger it.
 
-**AI use:** an AI assistant read the existing fallback chain, found that fallback on 429, 5xx and timeout already existed and that the missing piece was this memory, and wrote D52, the tests (mocked providers, no network) and the code from my task file. The new tests were run without the code and failed, then passed. A separate reviewer read the diff before the pull request.
+**AI use:** an AI assistant read the existing fallback chain, found that fallback on 429, 5xx and timeout already existed and that the missing piece was this memory, and wrote D52, the tests (mocked providers, no network) and the code from my task file. The wiring tests were run against the old `providers.ts` (3 of 4 failed) and the program-adapt test before its fix (it failed), then all passed. A separate reviewer agent read the diff before the pull request was opened; its findings (wiring tests, a separate memory for program adaptation, wording) were applied.
 
-**Limits, said plainly:** the memory is per server instance; the 30 s timeout was not changed because no latency data was measured.
+**Limits, said plainly:** the memory is per server instance, and one failing request reorders providers for that instance for a minute; the 30 s timeout was not changed because no latency data was measured.
 
 **Tools:** git, gh, Vitest, tsc, ESLint, Prettier, an independent reviewer agent.
