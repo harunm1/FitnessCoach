@@ -1037,3 +1037,13 @@ The Programs page already described each template's deload variant ("Deload week
 **Limits, said plainly:** half the sets is above the 0 to 25 percent volume cut most coaches report; the running rule extrapolates from taper studies; the plan stores no load, so the lighter weight is asked for through effort, while the Programs page still says 60 percent of usual weight. The fatigue rule of D21 is not linked. The migration and its CHECKs ran only in CI, not on a local database.
 
 **Tools:** git, gh, Vitest, tsc, ESLint, Prettier, Prisma (generate, migrate diff), PubMed search, an independent reviewer agent.
+
+## 5 December: short answers on the session page's exercise chat (#142)
+
+**What:** the "Ask the coach" chat on an exercise (body map and workout page) now follows the /coach chat's rules: 2 to 4 sentences under 80 words unless asked, no recovery, rest, warm-up or injury advice nobody asked for, and diet only when asked, with a pointer to a dietitian. The pain rule stays and is named as the one exception. The prompt is labelled `exercise-v2` in code; exercise chat replies are not stored with a version.
+
+**AI use:** an AI assistant found that the /coach prompt already had these rules (#146) and the exercise chat did not, then wrote the tests and the prompt change from my task file. The tests were run first and failed; then they passed. A separate reviewer read the diff before the pull request.
+
+**Limits, said plainly:** the tests check the prompt's wording, not a live model's replies; no model was called.
+
+**Tools:** git, gh, Vitest, tsc, ESLint, Prettier, an independent reviewer agent.
