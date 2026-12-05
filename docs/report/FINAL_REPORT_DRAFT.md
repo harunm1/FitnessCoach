@@ -166,7 +166,6 @@ The [feature evidence audit](FEATURE_AUDIT.md) checks every row against the reco
 
    ![Photo upload form](../img/user-guide-photo-upload.png)
 
-
    ![Your data page with export buttons and past exports](../img/user-guide-photo-saved.png)
 
 7. **Billing (test mode).** When billing is enabled, open `/account`, choose Monthly or Yearly and select **Upgrade to PRO (test)**. Check the recurring amount and interval on Stripe Checkout; use a sandbox card, never a real card. After returning, wait for verified billing status or select **Refresh billing status**. Canceling Checkout does not upgrade access. **Manage billing** opens the customer portal for payment-method changes or cancellation; cancellation at period end retains PRO until the displayed paid deadline. If the account says billing changes are disabled for the demo, checkout is unavailable there.
