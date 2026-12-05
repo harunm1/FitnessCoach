@@ -138,12 +138,11 @@ describe("logRun", () => {
   });
 
   it("sends back what was typed with the reason, and saves nothing", async () => {
-    const result = await logRun(idle, form({ ...RUN, duration: "3.5" }));
+    const result = await logRun(idle, form({ ...RUN, duration: "31" }));
     expect(result).toEqual({
       status: "error",
-      message:
-        "Enter the time as h:mm:ss, mm:ss or whole minutes, for example 0:32:15 or 32.",
-      values: { ...RUN, duration: "3.5" },
+      message: "Enter the time as h:mm:ss, for example 0:32:15.",
+      values: { ...RUN, duration: "31" },
     });
     expect(database.workout.create).not.toHaveBeenCalled();
     expect(revalidatePath).not.toHaveBeenCalled();

@@ -1038,12 +1038,10 @@ The Programs page already described each template's deload variant ("Deload week
 
 **Tools:** git, gh, Vitest, tsc, ESLint, Prettier, Prisma (generate, migrate diff), PubMed search, an independent reviewer agent.
 
-## 5 December: run log time without seconds, clearer pace (#174)
+## 5 December: pace reads "min/km" (part of #174)
 
-**What:** the run log's time box now takes h:mm:ss, mm:ss or whole minutes ("32" is 32 minutes), and paces read "6:00 min/km" or "9:39 min/mi" instead of "6:00 /km" on the progress, history and run screens.
+**What:** paces read "6:00 min/km" or "9:39 min/mi" instead of "6:00 /km" on the progress, history and run screens and in the run-saved message.
 
-**AI use:** an AI assistant changed the parser, the label, the error message and the two pace formatters, and updated the tests that held the old wording. The new tests were run against the old code first (18 failed), then passed. A separate reviewer checked the diff before the pull request was merged.
-
-**Limits:** a decimal like "32.5" minutes is still refused, with the message naming the formats that work.
+**AI use:** an AI assistant changed the two pace formatters and the tests that held the old wording; the updated tests failed against the old formatters, then passed. A separate reviewer agent read the first version of the change; it found that whole minutes ("32") could not be typed, because the time box formats every digit as h:mm:ss as you type. That box is a teammate's work, so the optional-seconds half of #174 was taken out of this change and left open for its owner.
 
 **Tools:** git, gh, Vitest, tsc, ESLint, Prettier, an independent reviewer agent.

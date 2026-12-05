@@ -80,7 +80,7 @@ export default function RunForm({
         />
       </div>
       <div className="grid gap-1">
-        <Label htmlFor="run-time">Time (h:mm:ss, mm:ss or minutes)</Label>
+        <Label htmlFor="run-time">Time (h:mm:ss)</Label>
         <Input
           id="run-time"
           name="duration"
