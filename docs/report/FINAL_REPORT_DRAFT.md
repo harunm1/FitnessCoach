@@ -126,9 +126,9 @@ The [feature evidence audit](FEATURE_AUDIT.md) checks every row against the reco
 
 **Joint-aware substitutions and pain traffic light.** Quiz injury notes are checked for supported joints. Plan generation avoids mapped exercises that involve a reported joint, substituting a same-pattern option when available. During workouts, users can report pain or soreness; scores of 0–2 are "repeat," 3–5 "hold," and 6–10 "stop." A stop-range score is saved and blocks further sets for that exercise. This connects user-reported context to plan choices and session feedback. Limitation: joint mappings are curated and pain thresholds are conservative, not a medical assessment.
 
-**Progress page.** The Progress page shows two weekly streaks (weeks with any workout, and weeks that met the plan's goal), a calendar of finished workouts where tapping a day opens its sets and runs, and a body map with a list of the muscles trained that month. Everything is read on the server from the user's own workouts in PostgreSQL, using Toronto time for dates. A Server Component reads the data straight from PostgreSQL and renders the page, which connects the frontend, server and database. Limitation: it loads a year of finished workouts on every visit, which is fine at our size but would need a lighter query for heavy users.
+**Progress page.** The Progress page shows two weekly streaks (any workout, and the plan's weekly goal), a calendar of finished workouts where a day opens its sets and runs, and a body map of the muscles trained that month. A Server Component reads the user's workouts from PostgreSQL in Toronto time and renders the page, connecting the frontend, server and database. Limitation: it loads a year of workouts on every visit.
 
-**Progress photos.** Users upload a progress or form photo, or take one with the phone camera, with an optional weight and note, and an exercise for form photos. The browser shrinks large photos, then a Server Action resizes them with sharp and removes GPS and other metadata before saving the file to a private Cloudflare R2 bucket. PostgreSQL stores only the file key with the photo's record, meeting the cloud storage requirement. Photos are shown through signed links that expire after 5 minutes, and downloads through links that last 60 seconds. Limitation: each account can keep up to 1,000 photos.
+**Progress photos.** Users upload or take a progress or form photo with an optional weight and note. The browser shrinks it, then a Server Action resizes it with sharp, removes GPS and other metadata, and saves it to a private Cloudflare R2 bucket; PostgreSQL keeps only the file key, meeting the cloud storage requirement. Photos are shown through signed links that expire after 5 minutes. Limitation: up to 1,000 photos per account.
 
 **Body weight and exports** (built by Nabeegh under #16, D24, D33 and D34). The Progress page logs body weight, one entry per day, and charts the last year. On Your data, users export their workout history or coach conversations as CSV, or make a monthly report as PDF; each file is made on the server, stored in R2 and recorded in a `DataExport` row, and downloads go through a signed link that lasts 60 seconds, after an ownership check. Limitation: a weight entry can only be replaced, not deleted, and the report covers only the current month.
 
@@ -166,23 +166,19 @@ Screenshots go in `docs/img/` and are linked here. Nabeegh writes the coach part
 
 5. **Ask the coach.** Open Coach (trial, pro or admin accounts), type a question about your plan, or tap a muscle on the body map in the session screen. The reply streams in; if the coach cannot answer safely, a fixed message appears instead and nothing is lost. Free accounts see a message that the coach needs the trial. Screenshot: [TODO: Nabeegh].
 
-6. **Progress and photos.** Open **Progress** from the nav bar. The top shows your weekly streaks and a calendar of finished workouts; tap a day to see its sets and runs. Below it, the body map and list show which muscles you trained this month. Runs you log (step 4) appear under **Latest runs** with their pace. To log your weight, choose the day, enter your weight and choose **Save weight**; the chart updates. Open **Photos**, choose **Progress photo** or **Form photo** (a form photo can name its exercise), then **Take photo** or **Choose File**, add an optional weight and note, and choose **Upload photo**. Tap a photo to see it full size or download it. To export your data, open **Account**, then **Open Your data**, and choose a CSV export or **Make the monthly report (PDF)**; it appears under **Your exports** with a **Download** link. Photos and exports are stored privately in R2, and only their keys are saved in the database.
+6. **Progress and photos.** Open **Progress**: the top shows your weekly streaks and a calendar of finished workouts (tap a day for its sets and runs), then the muscles you trained this month. Log your weight with **Save weight**. On **Photos**, choose **Progress photo** or **Form photo**, then **Take photo** or **Choose File**, and **Upload photo**. To export, open **Account**, then **Open Your data**, and choose a CSV export or **Make the monthly report (PDF)**; files appear under **Your exports** with a **Download** link.
 
-   ![Weekly streaks and the workout calendar with one day opened](../img/user-guide-progress.png)
+   ![Weekly streaks and the workout calendar with one day opened](docs/img/user-guide-progress.png)
 
-   ![Muscles worked this month on the body map](../img/user-guide-progress-bodymap.png)
+   ![Body weight form and chart](docs/img/user-guide-weight.png)
 
-   ![How many workouts trained each muscle this month](../img/user-guide-progress-muscles.png)
+   ![Photo upload form](docs/img/user-guide-photo-upload.png)
 
-   ![Log a run form and the latest runs with pace](../img/user-guide-runs.png)
+   ![A saved form photo (AI-generated image)](docs/img/user-guide-photo-saved.png)
 
-   ![Body weight form and chart](../img/user-guide-weight.png)
+   _The photo shown is AI-generated._
 
-   ![Photo upload form](../img/user-guide-photo-upload.png)
-
-   ![A saved form photo](../img/user-guide-photo-saved.png)
-
-   ![Your data page with export buttons and past exports](../img/user-guide-exports.png)
+   ![Your data page with export buttons and past exports](docs/img/user-guide-exports.png)
 
 7. **Billing (test mode).** When billing is enabled, open `/account`, choose Monthly or Yearly and select **Upgrade to PRO (test)**. Check the recurring amount and interval on Stripe Checkout; use a sandbox card, never a real card. After returning, wait for verified billing status or select **Refresh billing status**. Canceling Checkout does not upgrade access. **Manage billing** opens the customer portal for payment-method changes or cancellation; cancellation at period end retains PRO until the displayed paid deadline. If the account says billing changes are disabled for the demo, checkout is unavailable there.
 
@@ -253,7 +249,7 @@ Merged pull requests by author on 22 November 2026 (`gh pr list --state merged`)
 
 **Mohammad.** Built today's workout flow (#39), interactive body map (#70), curated exercise library and exercise cues (#102), and a coach-chat tie-break fix (#115); wrote the proposal motivation (#31). Developed the joint-aware substitution and pain traffic-light work in PRs #121 and #122. Set up the production Vercel deployment and its Neon database integration (D19), including environment configuration for production and preview deployments. Configured Resend for verification-email delivery through Nodemailer. Together, this work covers workout interactions, injury-aware plan/session feedback, and the infrastructure and email service needed to run the app.
 
-**Farnaz.** I built progress tracking and cloud storage (#16). PR #109 added private photo storage on Cloudflare R2: uploads resized and stripped of metadata with sharp, signed viewing links, and deletion that removes the file before the row. PR #110 added profile photos with a framing editor and protection against two tabs overwriting each other. PR #113 followed up on review with the upload size limit and a browser test proving large photos are shrunk. PR #114 added the Progress page: weekly streaks, a workout calendar, a muscle map and the latest photos. PR #120 added the shared nav bar, one light and dark theme across the app, and the session body map redrawn on the progress page's diagram. I also researched the nearby-gyms idea (#25) and recommended leaving it as future work.
+**Farnaz.** Built progress tracking and cloud storage (#16). PR #109 added private photo storage on Cloudflare R2: uploads resized and stripped of metadata with sharp, signed viewing links, and deletion that removes the file before the row. PR #110 added profile photos with a framing editor and protection against two tabs overwriting each other. PR #113 followed up on review with the upload size limit and a browser test proving large photos are shrunk. PR #114 added the Progress page: weekly streaks, a workout calendar, a muscle map and the latest photos. PR #120 added the shared nav bar, one light and dark theme across the app, and the session body map redrawn on the progress page's diagram. Also researched the nearby-gyms idea (#25) and recommended leaving it as future work.
 
 ## 11. Lessons Learned and Concluding Remarks
 
