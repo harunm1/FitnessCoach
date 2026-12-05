@@ -2,19 +2,21 @@
 "use client";
 
 import { RouteErrorPanel } from "@/components/errors/RouteErrorPanel";
+import { errorDigest } from "@/lib/errors/requestErrorLog";
 
 type AccountErrorProps = {
-  // Server errors arrive with a generic message in production, so it is never shown.
+  // Only its digest is shown; the message is never shown (generic in production anyway).
   error: unknown;
   // Next.js 16.3+: re-fetches and re-renders the segment; reset() would not re-fetch.
   retry: () => void;
 };
 
-export default function AccountError({ retry }: AccountErrorProps) {
+export default function AccountError({ error, retry }: AccountErrorProps) {
   return (
     <RouteErrorPanel
+      digest={errorDigest(error)}
       heading="Your account page did not load"
-      message="Your settings are unchanged. Try again in a moment."
+      message="Your saved settings are kept. Try again in a moment."
       retry={retry}
       testId="account-error"
     />

@@ -55,6 +55,23 @@ describe.each(routes)("%s error.tsx", (_route, Component, testId, heading) => {
     expect(html).not.toContain(RAW);
   });
 
+  it("shows the server error id so a report can be matched to the log", () => {
+    const html = renderToStaticMarkup(
+      <Component
+        error={Object.assign(new Error(RAW), { digest: "3141592" })}
+        retry={() => {}}
+      />,
+    );
+    expect(html).toContain("Error id: 3141592");
+  });
+
+  it("shows no error id when the error has none", () => {
+    const html = renderToStaticMarkup(
+      <Component error={new Error(RAW)} retry={() => {}} />,
+    );
+    expect(html).not.toContain("Error id");
+  });
+
   it("calls retry once when Try again is pressed", () => {
     const retry = vi.fn();
     const button = findTryAgain(Component({ error: new Error("x"), retry }));
@@ -74,6 +91,16 @@ describe("global-error.tsx", () => {
     expect(html).toContain("<body");
     expect(html).toContain('data-testid="global-error"');
     expect(html).not.toContain(RAW);
+  });
+
+  it("shows the server error id", () => {
+    const html = renderToStaticMarkup(
+      <GlobalError
+        error={Object.assign(new Error(RAW), { digest: "2718" })}
+        retry={() => {}}
+      />,
+    );
+    expect(html).toContain("Error id: 2718");
   });
 
   it("calls retry once when Try again is pressed", () => {

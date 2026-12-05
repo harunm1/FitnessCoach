@@ -5,6 +5,8 @@ type RouteErrorPanelProps = {
   testId: string;
   heading: string;
   message: string;
+  // Server error id (Next.js digest); also in the server log line, so a report can be matched.
+  digest: string | null;
   retry: () => void;
 };
 
@@ -12,6 +14,7 @@ export function RouteErrorPanel({
   testId,
   heading,
   message,
+  digest,
   retry,
 }: RouteErrorPanelProps) {
   return (
@@ -21,6 +24,11 @@ export function RouteErrorPanel({
         <p className="mt-3 text-sm leading-6 text-foreground/70" role="alert">
           {message}
         </p>
+        {digest ? (
+          <p className="mt-2 font-mono text-xs text-foreground/70">
+            Error id: {digest}
+          </p>
+        ) : null}
         <button
           className="mt-6 min-h-12 bg-foreground px-5 text-sm font-semibold text-background transition-opacity hover:opacity-80"
           onClick={() => retry()}

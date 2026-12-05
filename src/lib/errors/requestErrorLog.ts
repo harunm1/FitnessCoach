@@ -12,7 +12,8 @@ export type RequestErrorLog = {
   digest: string | null;
 };
 
-function digestOf(error: unknown): string | null {
+// The digest Next.js puts on a server error, or null; shared by the log line and the error screens.
+export function errorDigest(error: unknown): string | null {
   if (typeof error !== "object" || error === null) return null;
   const digest = (error as { digest?: unknown }).digest;
   return typeof digest === "string" ? digest : null;
@@ -28,6 +29,6 @@ export function requestErrorLog(
     route: context.routePath,
     routeType: context.routeType,
     method: request.method,
-    digest: digestOf(error),
+    digest: errorDigest(error),
   };
 }
