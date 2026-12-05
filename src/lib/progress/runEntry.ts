@@ -31,7 +31,8 @@ function paceText(secPerKm: number, unit: DistanceUnit) {
   const seconds = unit === "MI" ? secPerKm * KM_PER_MI : secPerKm;
   return `${clock(seconds)} per ${distanceLabel(unit)}`;
 }
-const TIME_MESSAGE = "Enter the time as h:mm:ss, for example 0:32:15.";
+const TIME_MESSAGE =
+  "Enter the time as h:mm:ss, mm:ss or whole minutes, for example 0:32:15 or 32.";
 const DATE_MESSAGE = "Choose the day you ran.";
 const EFFORT_MESSAGE = `Effort is a whole number from ${MIN_EFFORT} to ${MAX_EFFORT}.`;
 
@@ -57,6 +58,9 @@ const HMS = /^(\d{1,2}):([0-5]\d):([0-5]\d)$/;
 // "mm:ss", minutes up to three digits, seconds 00 to 59:
 // "32:15" and "125:00" match; "32" and "32:60" do not.
 const MS = /^(\d{1,3}):([0-5]\d)$/;
+// Whole minutes, up to three digits, so seconds are optional (#174):
+// "32" and "90" match; "3.5" and "1000" do not.
+const MINUTES = /^(\d{1,3})$/;
 
 // The run's time in seconds, or null when the text is not a clock time.
 export function parseDuration(text: string): number | null {
@@ -71,6 +75,8 @@ export function parseDuration(text: string): number | null {
     const [, minutes, seconds] = short.map(Number);
     return minutes * SECONDS_PER_MINUTE + seconds;
   }
+  const whole = MINUTES.exec(trimmed);
+  if (whole) return Number(whole[1]) * SECONDS_PER_MINUTE;
   return null;
 }
 

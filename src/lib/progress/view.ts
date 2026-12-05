@@ -90,10 +90,10 @@ export function duration(seconds: number): string {
   return `${hours}:${rest}`;
 }
 
-// "6:24 /km", or null when the run has no usable distance or time.
+// "6:24 min/km", or null when the run has no usable distance or time.
 export function pace(distanceKm: number | null, seconds: number | null) {
   if (!distanceKm || !seconds || distanceKm <= 0) return null;
-  return `${clock(seconds / distanceKm)} /km`;
+  return `${clock(seconds / distanceKm)} min/km`;
 }
 
 export type ExerciseGroup = { name: string; sets: ProgressSet[] };
