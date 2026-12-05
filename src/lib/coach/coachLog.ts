@@ -77,7 +77,8 @@ export function okOutcome(
   attempt: number,
   events: ProviderEvent[],
 ): CoachOutcome {
-  if (events.some((e) => e.action === "fallback")) return "switched";
+  if (events.some((e) => e.action === "fallback" || e.action === "skipped"))
+    return "switched";
   if (attempt > 1 || events.some((e) => e.action === "retry")) return "retried";
   return "ok";
 }
