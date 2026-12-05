@@ -38,8 +38,16 @@ vi.mock("@/components/session/CheckInPanel", () => ({
   default: () => <p>How do you feel today?</p>,
 }));
 vi.mock("@/components/session/ExerciseCard", () => ({
-  default: ({ exerciseName }: { exerciseName: string }) => (
-    <p>log {exerciseName}</p>
+  default: ({
+    exerciseName,
+    plannedSets,
+  }: {
+    exerciseName: string;
+    plannedSets: number;
+  }) => (
+    <p>
+      log {exerciseName} in {plannedSets} sets
+    </p>
   ),
 }));
 vi.mock("@/components/session/WorkoutBar", () => ({
@@ -49,14 +57,26 @@ vi.mock("@/components/session/WorkoutBar", () => ({
     </div>
   ),
 }));
+vi.mock("@/app/session/deloadActions", () => ({ skipDeloadWeek: vi.fn() }));
 import WorkoutPage from "./page";
+
+// A plan started on Monday 2 November 2026: a workout started on 7 December is in its
+// week 6, a deload week at the default cadence (D50); 26 November is week 4.
+const PLAN_START = new Date("2026-11-02T17:00:00Z");
+const IN_DELOAD_WEEK = new Date("2026-12-07T17:00:00Z");
 
 const workout = {
   id: 42,
   startedAt: new Date("2026-11-26T14:00:00Z"),
   activeBankedSeconds: 0,
   activeSince: new Date("2026-11-26T14:00:00Z"),
-  plan: { name: "Starter plan" },
+  plan: {
+    name: "Starter plan",
+    createdAt: PLAN_START,
+    deloadFrom: null,
+    deloadEveryWeeks: null,
+    deloadSkippedWeek: null,
+  },
   planDay: {
     name: "Push day",
     dayIndex: 0,
@@ -123,5 +143,25 @@ describe("/session/[id]", () => {
   it("never queries for an address that is not a whole number", async () => {
     await expect(render("abc")).rejects.toThrow("redirect:/session");
     expect(loadOpenWorkout).not.toHaveBeenCalled();
+  });
+});
+
+describe("/session/[id] in a deload week (D50)", () => {
+  it("labels the week and plans half the sets for a workout started in it", async () => {
+    loadOpenWorkout.mockResolvedValue({
+      ...workout,
+      startedAt: IN_DELOAD_WEEK,
+    });
+    const html = await render("42");
+    expect(html).toContain("Deload week");
+    expect(html).toContain("2 × 8");
+    expect(html).toContain("log Bench press in 2 sets");
+  });
+
+  it("keeps the plan's sets for a workout started in an ordinary week", async () => {
+    loadOpenWorkout.mockResolvedValue(workout);
+    const html = await render("42");
+    expect(html).not.toContain("Deload week");
+    expect(html).toContain("log Bench press in 3 sets");
   });
 });

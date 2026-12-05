@@ -19,6 +19,9 @@ import { AccountTheme } from "@/components/auth/account-theme";
 import { AppNav } from "@/components/nav/AppNav";
 import theme from "@/components/theme/app-theme.module.css";
 import { loadAvatarUrl } from "@/lib/photos/avatar";
+import DeloadBanner from "@/components/session/DeloadBanner";
+import { deloadStatus } from "@/lib/plans/deloadSchedule";
+import { deloadSets } from "@/lib/plans/deloadWeek";
 
 export const dynamic = "force-dynamic";
 
@@ -41,6 +44,13 @@ export default async function WorkoutPage({
   if (!workout?.planDay) redirect(SESSION_LANDING);
 
   const day = workout.planDay;
+  // Deload weeks (D50): judged by when the workout started, so a workout begun in a
+  // deload week keeps its lighter sets if it runs past midnight into the next week.
+  const deload = workout.plan
+    ? deloadStatus(workout.plan, workout.startedAt)
+    : null;
+  const plannedSets = (sets: number) =>
+    deload?.isDeload ? deloadSets(sets) : sets;
   const units = await loadUnitPrefs(user.id);
   const avatarUrl = await loadAvatarUrl(user.id);
   const workingWeights = await loadWorkingWeightsFor(
@@ -98,6 +108,7 @@ export default async function WorkoutPage({
           </div>
         </div>
 
+        {deload && <DeloadBanner status={deload} />}
         <SessionSync userId={user.id} />
         <CheckInPanel workoutId={workout.id} />
 
@@ -117,7 +128,7 @@ export default async function WorkoutPage({
                       </h2>
                     </div>
                     <p className="m-0 shrink-0 text-sm text-foreground/70">
-                      {slot.sets} × {slot.reps}
+                      {plannedSets(slot.sets)} × {slot.reps}
                       <span className="ml-2 text-xs text-foreground/50">
                         {slot.restSeconds}s rest
                       </span>
@@ -153,7 +164,7 @@ export default async function WorkoutPage({
                           ? latestLoggedAt(sets).toISOString()
                           : null
                       }
-                      plannedSets={slot.sets}
+                      plannedSets={plannedSets(slot.sets)}
                       restSeconds={slot.restSeconds}
                       serverNowIso={renderedAtIso}
                       serverSets={sets.map((set) => ({

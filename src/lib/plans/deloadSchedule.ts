@@ -68,3 +68,10 @@ export function deloadStatus(plan: DeloadSchedule, now: Date): DeloadStatus {
       : (everyWeeks - (week % everyWeeks)) % everyWeeks,
   };
 }
+
+// The week a "Skip this deload" press records: the current week while it is an unskipped
+// deload week, otherwise null (nothing to skip).
+export function skippableWeek(plan: DeloadSchedule, now: Date): number | null {
+  const status = deloadStatus(plan, now);
+  return status.isDeload ? status.week : null;
+}

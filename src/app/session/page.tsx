@@ -14,6 +14,11 @@ import { AccountTheme } from "@/components/auth/account-theme";
 import { AppNav } from "@/components/nav/AppNav";
 import theme from "@/components/theme/app-theme.module.css";
 import { loadAvatarUrl } from "@/lib/photos/avatar";
+import DeloadBanner from "@/components/session/DeloadBanner";
+import { deloadStatus } from "@/lib/plans/deloadSchedule";
+import { deloadRunKm, deloadSets } from "@/lib/plans/deloadWeek";
+import { formatDistance } from "@/lib/units/convert";
+import { loadUnitPrefs } from "@/lib/units/prefs";
 
 export const dynamic = "force-dynamic";
 
@@ -36,6 +41,7 @@ export default async function SessionPage() {
       days: {
         orderBy: { dayIndex: "asc" },
         include: {
+          run: true,
           exercises: {
             orderBy: { order: "asc" },
             include: {
@@ -114,6 +120,11 @@ export default async function SessionPage() {
     nextDayIndex === null ? undefined : plan?.days[nextDayIndex];
 
   const avatarUrl = await avatar;
+  // Deload weeks (D50): the stored plan is unchanged; the lighter week is derived here.
+  const deload = plan ? deloadStatus(plan, new Date()) : null;
+  const lighter = deload?.isDeload === true;
+  const run = sessionDay?.run ?? null;
+  const units = run ? await loadUnitPrefs(user.id) : null;
 
   return (
     <AccountTheme
@@ -151,6 +162,20 @@ export default async function SessionPage() {
                   : ""}
               </p>
             </div>
+
+            {deload && <DeloadBanner status={deload} />}
+
+            {run && units && (
+              <p className="mb-6 text-sm text-foreground/70">
+                Run:{" "}
+                {formatDistance(
+                  lighter
+                    ? deloadRunKm(Number(run.distanceKm))
+                    : Number(run.distanceKm),
+                  units.distanceUnit,
+                )}
+              </p>
+            )}
 
             {finishedWorkout?.finishedAt && (
               <div className="mb-6 border-l-2 border-foreground/30 px-3 py-2">
@@ -190,7 +215,8 @@ export default async function SessionPage() {
                       </p>
                     </div>
                     <p className="m-0 text-sm text-foreground/70 sm:text-right">
-                      {slot.sets} sets × {slot.reps} reps
+                      {lighter ? deloadSets(slot.sets) : slot.sets} sets ×{" "}
+                      {slot.reps} reps
                     </p>
                   </li>
                 ))}

@@ -4,6 +4,7 @@ import {
   DEFAULT_DELOAD_EVERY_WEEKS,
   deloadStatus,
   planWeekNumber,
+  skippableWeek,
   type DeloadSchedule,
 } from "./deloadSchedule";
 
@@ -130,5 +131,21 @@ describe("deloadStatus", () => {
       everyWeeks: SIX_WEEKS,
       isDeload: true,
     });
+  });
+});
+
+describe("skippableWeek", () => {
+  it("names the deload week the user is in, so the skip records that week", () => {
+    expect(skippableWeek(schedule(), day("2026-12-07"))).toBe(WEEK_SIX);
+  });
+
+  it("gives nothing outside a deload week or once it is skipped", () => {
+    expect(skippableWeek(schedule(), day("2026-12-14"))).toBeNull();
+    expect(
+      skippableWeek(
+        schedule({ deloadSkippedWeek: WEEK_SIX }),
+        day("2026-12-07"),
+      ),
+    ).toBeNull();
   });
 });
