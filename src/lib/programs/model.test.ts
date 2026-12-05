@@ -1,6 +1,6 @@
 // Which model adapts a program (D38): the coach's providers, or a fixed reply for the
 // browser test. The fixed reply is never used on Vercel.
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { sharedProviderHealth } from "@/lib/coach/providerHealth";
 import { programModel } from "./model";
 
@@ -31,6 +31,9 @@ describe("programModel", () => {
 // failure there must not cool Groq down for the plan and chat calls that share the
 // coach's provider memory.
 describe("programModel and the shared provider memory", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
   it("does not mark Groq as cooling for other calls when an adapt call fails", async () => {
     vi.stubGlobal(
       "fetch",
@@ -40,6 +43,5 @@ describe("programModel and the shared provider memory", () => {
     const model = programModel({ GROQ_API_KEY: "k", GEMINI_API_KEY: "k" });
     await expect(model("prompt")).rejects.toThrow();
     expect(sharedProviderHealth.cooling("Groq")).toBe(false);
-    vi.unstubAllGlobals();
   });
 });
