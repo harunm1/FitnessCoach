@@ -95,7 +95,7 @@ describe("exercise chat prompt: short answers, no unrequested notices (#142)", (
 
   it("forbids recovery, rest, warm-up and injury advice the user did not ask about", () => {
     expect(system).toContain(
-      "Never add recovery, rest, warm-up or injury advice the user did not ask about.",
+      "Never add recovery, rest, warm-up or injury advice the user did not ask about, apart from the stop-and-consult line for a pain report.",
     );
   });
 
@@ -115,7 +115,7 @@ describe("exercise chat prompt: short answers, no unrequested notices (#142)", (
     expect(system).not.toContain("supportive");
   });
 
-  it("is versioned so a logged reply can be traced to its prompt", () => {
+  it("names its version in code (exercise chat replies are not logged with a version)", () => {
     expect(EXERCISE_CHAT_PROMPT_VERSION).toBe("exercise-v2");
   });
 });

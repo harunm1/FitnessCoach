@@ -1040,7 +1040,7 @@ The Programs page already described each template's deload variant ("Deload week
 
 ## 5 December: short answers on the session page's exercise chat (#142)
 
-**What:** the "Ask the coach" chat on an exercise (body map and workout page) now follows the /coach chat's rules: 2 to 4 sentences under 80 words unless asked, no recovery, rest, warm-up or injury advice nobody asked for, and diet only when asked, with a pointer to a dietitian. The pain rule stays. Prompt version `exercise-v2`.
+**What:** the "Ask the coach" chat on an exercise (body map and workout page) now follows the /coach chat's rules: 2 to 4 sentences under 80 words unless asked, no recovery, rest, warm-up or injury advice nobody asked for, and diet only when asked, with a pointer to a dietitian. The pain rule stays and is named as the one exception. The prompt is labelled `exercise-v2` in code; exercise chat replies are not stored with a version.
 
 **AI use:** an AI assistant found that the /coach prompt already had these rules (#146) and the exercise chat did not, then wrote the tests and the prompt change from my task file. The tests were run first and failed; then they passed. A separate reviewer read the diff before the pull request.
 
