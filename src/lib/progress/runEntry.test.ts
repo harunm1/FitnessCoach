@@ -23,10 +23,17 @@ describe("parseDuration", () => {
     expect(parseDuration(" 45:00 ")).toBe(2700);
   });
 
+  // #174: seconds are optional; a bare number is whole minutes.
+  it("reads whole minutes", () => {
+    expect(parseDuration("32")).toBe(1920);
+    expect(parseDuration(" 90 ")).toBe(5400);
+  });
+
   it("refuses anything that is not a clock time", () => {
     for (const text of [
       "",
-      "31",
+      "3.5",
+      "1000",
       "0:61:00",
       "0:30:60",
       "1:2:3",
@@ -84,8 +91,9 @@ describe("parseRunEntry", () => {
   });
 
   it("refuses a time that is not h:mm:ss, zero, or over 24 hours", () => {
-    const text = "Enter the time as h:mm:ss, for example 0:32:15.";
-    expect(message({ duration: "32" })).toBe(text);
+    const text =
+      "Enter the time as h:mm:ss, mm:ss or whole minutes, for example 0:32:15 or 32.";
+    expect(message({ duration: "3.5" })).toBe(text);
     expect(message({ duration: "0:00:00" })).toBe(
       "Enter a time longer than zero.",
     );

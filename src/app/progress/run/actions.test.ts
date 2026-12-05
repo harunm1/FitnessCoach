@@ -66,7 +66,7 @@ describe("logRun", () => {
       status: "saved",
       date: "2026-11-23",
       distanceKm: 5.2,
-      pace: "6:00 /km",
+      pace: "6:00 min/km",
       planDayName: null,
     });
     const startedAt = new Date("2026-11-23T17:00:00Z");
@@ -138,11 +138,12 @@ describe("logRun", () => {
   });
 
   it("sends back what was typed with the reason, and saves nothing", async () => {
-    const result = await logRun(idle, form({ ...RUN, duration: "31" }));
+    const result = await logRun(idle, form({ ...RUN, duration: "3.5" }));
     expect(result).toEqual({
       status: "error",
-      message: "Enter the time as h:mm:ss, for example 0:32:15.",
-      values: { ...RUN, duration: "31" },
+      message:
+        "Enter the time as h:mm:ss, mm:ss or whole minutes, for example 0:32:15 or 32.",
+      values: { ...RUN, duration: "3.5" },
     });
     expect(database.workout.create).not.toHaveBeenCalled();
     expect(revalidatePath).not.toHaveBeenCalled();
@@ -203,7 +204,7 @@ describe("logRun units", () => {
     expect(result).toMatchObject({
       status: "saved",
       distanceKm: 4.99,
-      pace: "9:41 /mi",
+      pace: "9:41 min/mi",
     });
     expect(database.workout.create.mock.calls[0][0].data.distanceKm).toBe(4.99);
   });

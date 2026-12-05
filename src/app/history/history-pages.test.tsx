@@ -161,7 +161,7 @@ describe("/history/[workoutId]", () => {
     expect(html).toMatch(/<td[^>]*>132\.5<\/td><td[^>]*>10<\/td>/);
     expect(html).toMatch(/<td[^>]*>138<\/td><td[^>]*>8<\/td><td[^>]*>9<\/td>/);
     expect(html).toContain("3.11 mi in 30:00");
-    expect(html).toContain("9:39 /mi");
+    expect(html).toContain("9:39 min/mi");
     expect(html).not.toContain(" kg");
     expect(html).not.toContain(" km");
   });
@@ -179,7 +179,7 @@ describe("/history/[workoutId]", () => {
     );
     expect(html).toContain("5 km");
     expect(html).toContain("30:00");
-    expect(html).toContain("6:00 /km");
+    expect(html).toContain("6:00 min/km");
     expect(html).toContain("RPE 7");
     expect(html).toContain("Felt strong");
     expect(html).toContain(

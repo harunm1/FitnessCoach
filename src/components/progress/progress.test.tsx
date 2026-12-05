@@ -150,7 +150,7 @@ describe("DayDetails", () => {
     expect(html).toContain("12:00 PM · 50 min");
     expect(html).toContain("12 reps");
     expect(html).not.toContain("× null");
-    expect(html).toContain("Run: 5 km in 30:00 · 6:00 /km");
+    expect(html).toContain("Run: 5 km in 30:00 · 6:00 min/km");
   });
 
   it("links each workout to its own page in the history", () => {
