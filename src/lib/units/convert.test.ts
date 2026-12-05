@@ -87,8 +87,8 @@ describe("formatting", () => {
   });
 
   it("writes a pace per kilometre or per mile", () => {
-    expect(formatPace(5, 1800, "KM")).toBe("6:00 /km");
-    expect(formatPace(5, 1800, "MI")).toBe("9:39 /mi"); // 360 s per km x 1.609344
+    expect(formatPace(5, 1800, "KM")).toBe("6:00 min/km");
+    expect(formatPace(5, 1800, "MI")).toBe("9:39 min/mi"); // 360 s per km x 1.609344
     expect(formatPace(0, 1800, "KM")).toBeNull();
     expect(formatPace(5, null, "MI")).toBeNull();
   });

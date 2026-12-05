@@ -66,7 +66,7 @@ describe("logRun", () => {
       status: "saved",
       date: "2026-11-23",
       distanceKm: 5.2,
-      pace: "6:00 /km",
+      pace: "6:00 min/km",
       planDayName: null,
     });
     const startedAt = new Date("2026-11-23T17:00:00Z");
@@ -203,7 +203,7 @@ describe("logRun units", () => {
     expect(result).toMatchObject({
       status: "saved",
       distanceKm: 4.99,
-      pace: "9:41 /mi",
+      pace: "9:41 min/mi",
     });
     expect(database.workout.create.mock.calls[0][0].data.distanceKm).toBe(4.99);
   });

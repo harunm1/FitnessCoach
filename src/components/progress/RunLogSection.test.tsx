@@ -56,7 +56,7 @@ describe("RunLogSection", () => {
     const html = render();
     expect(html).toContain("5.2 km");
     expect(html).toContain("31:12");
-    expect(html).toContain("6:00 /km");
+    expect(html).toContain("6:00 min/km");
     expect(html).toContain("effort 6/10");
     expect(html).toContain("Nov 23, 2026");
     expect(html).toContain("Easy run");

@@ -20,7 +20,7 @@ export type DayWorkout = {
   imported?: boolean; // read from another app's export, not logged in the app (#131)
 };
 
-// " · 6:00 /km", or nothing when the run has no usable pace.
+// " · 6:00 min/km", or nothing when the run has no usable pace.
 function paceSuffix(run: NonNullable<DayWorkout["run"]>, unit: DistanceUnit) {
   const pace = formatPace(run.distanceKm, run.seconds, unit);
   return pace === null ? "" : ` · ${pace}`;

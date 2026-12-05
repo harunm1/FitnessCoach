@@ -159,14 +159,14 @@ describe("RunForm", () => {
       status: "saved",
       date: "2026-11-23",
       distanceKm: 5.2,
-      pace: "6:00 /km",
+      pace: "6:00 min/km",
       planDayName: "Easy run",
     });
     render(<RunForm today="2026-11-24" />);
     await submit("0:31:12");
 
     expect(screen.getByRole("status").textContent).toBe(
-      "Saved your 5.2 km run for Nov 23, 2026 at 6:00 /km. It counts as your plan's Easy run.",
+      "Saved your 5.2 km run for Nov 23, 2026 at 6:00 min/km. It counts as your plan's Easy run.",
     );
     expect(screen.getByRole("alert").textContent).toBe("");
     expect(

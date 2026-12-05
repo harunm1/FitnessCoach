@@ -98,7 +98,7 @@ describe("runs logged by hand on PostgreSQL", () => {
     requireUser.mockResolvedValue({ id: user.id });
 
     const result = await logRun(idle, form(RUN));
-    expect(result).toMatchObject({ status: "saved", pace: "6:00 /km" });
+    expect(result).toMatchObject({ status: "saved", pace: "6:00 min/km" });
 
     const saved = await db.workout.findFirstOrThrow({
       where: { userId: user.id },

@@ -116,7 +116,7 @@ export function formatDistance(km: number, unit: DistanceUnit): string {
   return `${fromKm(km, unit)} ${distanceLabel(unit)}`;
 }
 
-// "6:00 /km" or "9:39 /mi", or null when the run has no usable distance or time.
+// "6:00 min/km" or "9:39 min/mi", or null when the run has no usable distance or time.
 export function formatPace(
   distanceKm: number | null,
   seconds: number | null,
@@ -128,7 +128,7 @@ export function formatPace(
   const total = Math.round(perUnit);
   const minutes = Math.floor(total / SECONDS_PER_MINUTE);
   const rest = String(total % SECONDS_PER_MINUTE).padStart(SECOND_DIGITS, "0");
-  return `${minutes}:${rest} /${distanceLabel(unit)}`;
+  return `${minutes}:${rest} min/${distanceLabel(unit)}`;
 }
 
 // A unit that came from a form or the database: only the exact values count, so a stray

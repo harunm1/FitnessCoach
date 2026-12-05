@@ -101,7 +101,7 @@ describe("durations and pace", () => {
 
   it("formats a clock and a pace", () => {
     expect(clock(1925)).toBe("32:05");
-    expect(pace(5, 1920)).toBe("6:24 /km");
+    expect(pace(5, 1920)).toBe("6:24 min/km");
     expect(pace(null, 1920)).toBeNull();
   });
 
@@ -110,9 +110,9 @@ describe("durations and pace", () => {
     expect(clock(59.5)).toBe("1:00");
     expect(clock(359.4)).toBe("5:59");
     // 30:00 over 5.01 km is 359.28 s per km.
-    expect(pace(5.01, 1800)).toBe("5:59 /km");
-    // 30:00 over 5.005 km is 359.64 s per km, which used to show "5:60 /km".
-    expect(pace(5.005, 1800)).toBe("6:00 /km");
+    expect(pace(5.01, 1800)).toBe("5:59 min/km");
+    // 30:00 over 5.005 km is 359.64 s per km, which used to show "5:60 min/km".
+    expect(pace(5.005, 1800)).toBe("6:00 min/km");
   });
 });
 

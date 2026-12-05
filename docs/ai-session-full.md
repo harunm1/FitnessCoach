@@ -1037,3 +1037,11 @@ The Programs page already described each template's deload variant ("Deload week
 **Limits, said plainly:** half the sets is above the 0 to 25 percent volume cut most coaches report; the running rule extrapolates from taper studies; the plan stores no load, so the lighter weight is asked for through effort, while the Programs page still says 60 percent of usual weight. The fatigue rule of D21 is not linked. The migration and its CHECKs ran only in CI, not on a local database.
 
 **Tools:** git, gh, Vitest, tsc, ESLint, Prettier, Prisma (generate, migrate diff), PubMed search, an independent reviewer agent.
+
+## 5 December: pace reads "min/km" (part of #174)
+
+**What:** paces read "6:00 min/km" or "9:39 min/mi" instead of "6:00 /km" on the progress, history and run screens and in the run-saved message.
+
+**AI use:** an AI assistant changed the two pace formatters and the tests that held the old wording; the updated tests failed against the old formatters, then passed. A separate reviewer agent read the first version of the change; it found that whole minutes ("32") could not be typed, because the time box formats every digit as h:mm:ss as you type. That box is a teammate's work, so the optional-seconds half of #174 was taken out of this change and left open for its owner.
+
+**Tools:** git, gh, Vitest, tsc, ESLint, Prettier, an independent reviewer agent.

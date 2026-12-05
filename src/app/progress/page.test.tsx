@@ -368,7 +368,7 @@ describe("progress page", () => {
     expect(html).toContain("Log a run");
     expect(html).toContain('name="duration"');
     expect(html).toContain("5.2 km");
-    expect(html).toContain("6:00 /km");
+    expect(html).toContain("6:00 min/km");
     expect(html).toContain("Easy loop");
   });
 
@@ -400,7 +400,7 @@ describe("progress page", () => {
     const html = await render();
     expect(html).toContain("Latest: 180 lb on Nov 10, 2026");
     expect(html).toContain("3.23 mi");
-    expect(html).toContain("9:39 /mi");
+    expect(html).toContain("9:39 min/mi");
     expect(html).toContain("Weight (lb)");
     expect(html).toContain("Distance (mi)");
     expect(html).not.toContain("81.65 kg");
