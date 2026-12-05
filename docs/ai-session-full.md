@@ -1037,3 +1037,13 @@ The Programs page already described each template's deload variant ("Deload week
 **Limits, said plainly:** half the sets is above the 0 to 25 percent volume cut most coaches report; the running rule extrapolates from taper studies; the plan stores no load, so the lighter weight is asked for through effort, while the Programs page still says 60 percent of usual weight. The fatigue rule of D21 is not linked. The migration and its CHECKs ran only in CI, not on a local database.
 
 **Tools:** git, gh, Vitest, tsc, ESLint, Prettier, Prisma (generate, migrate diff), PubMed search, an independent reviewer agent.
+
+## 5 December: Explore by muscle readability on /session (#228)
+
+His report of 5 December said the Explore by muscle panel was too small to read. I measured before changing anything: 10 px labels, 12 to 14 px panel text, and three colour pairs under the WCAG AA ratio of 4.5:1 (grey text about 3.7:1, white on the selected muscle's orange about 3.0:1, the green Coach panel label about 2.3:1 on the dark card).
+
+**AI use:** an AI assistant wrote a small contrast helper and tests first, which failed on main (7 failures), then changed only BodyMap.tsx: panel text to the page's body size, labels to the 14 px floor, faded text to 70 percent, the selected fill to the darker orange already used for its border, and the label colour to the theme's accent. A separate reviewer with no sight of the work found one more failure, the empty-state sentence at 4.37:1 in light mode, which the tests missed because they always picked a muscle first; a test for the empty and no-match panels was added and failed before the fix. The same reviewer, on the updated branch, found the coach chat inside the panel still at 14 px with one 60 percent hint line (4.37:1); a test that renders the chat with a conversation and an error failed first, then the chat moved to body size and 70 percent.
+
+**Limits, said plainly:** the tests read Tailwind classes, not the browser's computed styles; colours set through CSS variables were checked by hand (7.82:1 light, 10.07:1 dark). Other pages still use 10 px badges.
+
+**Tools:** git, gh, Vitest, tsc, ESLint, Prettier, WCAG 2.2 contrast definition (w3.org, read 5 Dec), an independent reviewer agent.
