@@ -1027,3 +1027,13 @@ A teammate's report of 26 November listed two things before the demo freeze: the
 **Import menus:** I did not fix first. I read what the History and Import pages do, found no menu on a History row (rows are links), and found the per-exercise select lists on the Import preview. A browser test that signs in, uploads the Hevy fixture and measures each menu failed at 375 px (a menu ended 660 px from the left edge) and passed at 1280 px; History rows were correct at both. The fix is a few layout classes, and the same test passes after it.
 
 **AI use:** an AI assistant wrote the tests and code from my task file, read the existing session, History and Import code, and ran the checks. A separate reviewer with no sight of the work read the full diff before each pull request. **Limits:** the report said "row menus" and I found only the Import selects; if the teammate meant something else I could not reproduce it. `window.confirm` is an unstyled browser box. **Tools:** git, gh, Vitest, Playwright, tsc, ESLint, Prettier, Prisma, a scratch PostgreSQL, MDN (CSS grid), an independent reviewer agent.
+
+## 5 December: Explore by muscle readability on /session (#228)
+
+His report of 5 December said the Explore by muscle panel was too small to read. I measured before changing anything: 10 px labels, 12 to 14 px panel text, and three colour pairs under the WCAG AA ratio of 4.5:1 (grey text about 3.7:1, white on the selected muscle's orange about 3.0:1, the green Coach panel label about 2.3:1 on the dark card).
+
+**AI use:** an AI assistant wrote a small contrast helper and tests first, which failed on main (7 failures), then changed only BodyMap.tsx: panel text to the page's body size, labels to the 14 px floor, faded text to 70 percent, the selected fill to the darker orange already used for its border, and the label colour to the theme's accent. A separate reviewer with no sight of the work found one more failure, the empty-state sentence at 4.37:1 in light mode, which the tests missed because they always picked a muscle first; a test for the empty and no-match panels was added and failed before the fix.
+
+**Limits, said plainly:** the tests read Tailwind classes, not the browser's computed styles; colours set through CSS variables were checked by hand (7.82:1 light, 10.07:1 dark). Other pages still use 10 px badges.
+
+**Tools:** git, gh, Vitest, tsc, ESLint, Prettier, WCAG 2.2 contrast definition (w3.org, read 5 Dec), an independent reviewer agent.
