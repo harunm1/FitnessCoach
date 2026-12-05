@@ -1037,3 +1037,13 @@ The Programs page already described each template's deload variant ("Deload week
 **Limits, said plainly:** half the sets is above the 0 to 25 percent volume cut most coaches report; the running rule extrapolates from taper studies; the plan stores no load, so the lighter weight is asked for through effort, while the Programs page still says 60 percent of usual weight. The fatigue rule of D21 is not linked. The migration and its CHECKs ran only in CI, not on a local database.
 
 **Tools:** git, gh, Vitest, tsc, ESLint, Prettier, Prisma (generate, migrate diff), PubMed search, an independent reviewer agent.
+
+## 5 December: error states on every main route, a root fallback and an app 404 (D51, #221)
+
+**What:** `/progress`, `/session`, `/history` and `/account` now have their own error state with Try again; a failing root layout shows `global-error.tsx`; unknown pages and missing workouts show an app-styled 404; every server error writes one log line with its route and digest and nothing personal.
+
+**AI use:** an AI assistant wrote D51, the tests and the code from my task file and ran the checks. The tests were written first and failed because the modules did not exist; then they passed. A separate reviewer with no sight of the work read the diff before the pull request.
+
+**Limits, said plainly:** client-side errors are not logged; Try again does not keep form input; the forced-failure Playwright test from the issue is not written.
+
+**Tools:** git, gh, Vitest, tsc, ESLint, Prettier, the bundled Next.js docs, an independent reviewer agent.
