@@ -54,3 +54,14 @@ describe("programToPlanData", () => {
     expect(days.map((d) => d.weekdays)).toEqual([["MON"], ["WED"], ["FRI"]]);
   });
 });
+
+describe("programToPlanData and deload weeks (D50)", () => {
+  it("stores the template's own deload cadence on the plan", () => {
+    const data = programToPlanData(
+      "user-1",
+      template,
+      templateToPlan(template),
+    );
+    expect(data.deloadEveryWeeks).toBe(template.deloadEveryWeeks);
+  });
+});

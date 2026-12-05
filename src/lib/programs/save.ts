@@ -18,6 +18,8 @@ export function programToPlanData(
     active: true,
     templateId: template.id,
     templateVersion: template.version,
+    // The template's own deload cadence (D38, D50); the schedule counts from today.
+    deloadEveryWeeks: template.deloadEveryWeeks,
     days: {
       create: plan.days.map((day, dayIndex) => ({
         dayIndex,

@@ -36,6 +36,9 @@ export type VerifyProfile = {
   reportedJoints?: Joint[];
   // The user's experience (#139). The starter plan uses it; the verifier does not.
   level?: "BEGINNER" | "INTERMEDIATE" | "EXPERT";
+  // The user's current deload cadence in weeks (D50). When set, a plan may bring the
+  // deload sooner but not push it back. Optional, so callers without a plan check nothing.
+  scheduledDeloadEveryWeeks?: number;
 };
 
 export type VerifyResult =
@@ -81,6 +84,17 @@ export function verifyPlan(
   if (plan.days.length !== profile.daysPerWeek) {
     problems.push(
       `plan has ${plan.days.length} days; the user asked for ${profile.daysPerWeek}`,
+    );
+  }
+
+  const scheduled = profile.scheduledDeloadEveryWeeks;
+  if (
+    scheduled !== undefined &&
+    plan.deloadEveryWeeks !== undefined &&
+    plan.deloadEveryWeeks > scheduled
+  ) {
+    problems.push(
+      `plan has a deload every ${plan.deloadEveryWeeks} weeks; the user's deload comes every ${scheduled} weeks and cannot be pushed back`,
     );
   }
 
