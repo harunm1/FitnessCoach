@@ -3,7 +3,7 @@
 // light and the dark theme. Renders nothing in an ordinary week.
 import { skipDeloadWeek } from "@/app/session/deloadActions";
 import type { DeloadStatus } from "@/lib/plans/deloadSchedule";
-import { DELOAD_REASON } from "@/lib/plans/deloadWeek";
+import { DELOAD_EFFORT_CUE, DELOAD_REASON } from "@/lib/plans/deloadWeek";
 
 export default function DeloadBanner({ status }: { status: DeloadStatus }) {
   if (status.skipped) {
@@ -25,6 +25,9 @@ export default function DeloadBanner({ status }: { status: DeloadStatus }) {
       </h2>
       <p className="mt-1 mb-0 text-sm leading-6 text-foreground/80">
         {DELOAD_REASON}
+      </p>
+      <p className="mt-1 mb-0 text-sm text-foreground/70">
+        {DELOAD_EFFORT_CUE}
       </p>
       <form action={skipDeloadWeek} className="mt-3">
         <button

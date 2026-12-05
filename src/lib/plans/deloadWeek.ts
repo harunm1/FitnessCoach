@@ -10,6 +10,12 @@ import { halveSets } from "@/lib/programs/deload";
 // failure, against 6 to 9 normally. The plan stores no load, so the lighter weight is
 // asked for through effort.
 export const DELOAD_EFFORT_RPE_MAX = 7;
+// RPE 10 is a set taken to failure, so RPE 7 leaves about 3 reps in reserve.
+const RPE_AT_FAILURE = 10;
+const DELOAD_REPS_IN_RESERVE = RPE_AT_FAILURE - DELOAD_EFFORT_RPE_MAX;
+
+// How the lighter effort is asked for, shown under the reason (D50).
+export const DELOAD_EFFORT_CUE = `Use a weight that leaves about ${DELOAD_REPS_IN_RESERVE} reps in the tank on every set.`;
 
 // The one sentence the plan view shows on why (D50).
 export const DELOAD_REASON =

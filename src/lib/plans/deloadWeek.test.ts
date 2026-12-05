@@ -8,6 +8,7 @@ import type { PlanInput } from "@/lib/coach/schema";
 import type { CategorisedExercise } from "@/lib/coach/verify";
 import { getTemplate } from "@/lib/programs/templates";
 import {
+  DELOAD_EFFORT_CUE,
   DELOAD_EFFORT_RPE_MAX,
   DELOAD_REASON,
   deloadDays,
@@ -32,6 +33,7 @@ const THREE_DAYS = 3;
 const TWENTY_KM = 20;
 const EASY_PACE = 360;
 const REST_SECONDS = 90;
+const REPS_IN_RESERVE = 3;
 
 const MUSCLES = [
   "quadriceps",
@@ -106,6 +108,10 @@ describe("deloadRunKm", () => {
 });
 
 describe("the deload effort target", () => {
+  it("tells the user to stop about 3 reps short of failure (RPE 7)", () => {
+    expect(DELOAD_EFFORT_CUE).toContain(`${REPS_IN_RESERVE} reps`);
+  });
+
   it("sits inside the coach's 6 to 9 range, below its top", () => {
     expect(DELOAD_EFFORT_RPE_MAX).toBeGreaterThanOrEqual(LOWEST_TARGET_RPE);
     expect(DELOAD_EFFORT_RPE_MAX).toBeLessThan(TOP_TARGET_RPE);

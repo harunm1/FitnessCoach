@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const skipDeloadWeek = vi.hoisted(() => vi.fn());
 vi.mock("@/app/session/deloadActions", () => ({ skipDeloadWeek }));
-import { DELOAD_REASON } from "@/lib/plans/deloadWeek";
+import { DELOAD_EFFORT_CUE, DELOAD_REASON } from "@/lib/plans/deloadWeek";
 import DeloadBanner from "./DeloadBanner";
 
 const WEEK_SIX = 6;
@@ -32,6 +32,7 @@ describe("DeloadBanner", () => {
     render(<DeloadBanner status={status({})} />);
     expect(screen.getByRole("heading", { name: "Deload week" })).toBeTruthy();
     expect(screen.getByText(DELOAD_REASON)).toBeTruthy();
+    expect(screen.getByText(DELOAD_EFFORT_CUE)).toBeTruthy();
     expect(
       screen.getByRole("button", { name: "Skip this deload" }),
     ).toBeTruthy();
