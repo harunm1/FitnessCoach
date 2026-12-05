@@ -20,7 +20,7 @@ import { AppNav } from "@/components/nav/AppNav";
 import theme from "@/components/theme/app-theme.module.css";
 import { loadAvatarUrl } from "@/lib/photos/avatar";
 import DeloadBanner from "@/components/session/DeloadBanner";
-import { deloadStatus } from "@/lib/plans/deloadSchedule";
+import { deloadStatus, skippableWeek } from "@/lib/plans/deloadSchedule";
 import { deloadSets } from "@/lib/plans/deloadWeek";
 
 export const dynamic = "force-dynamic";
@@ -108,7 +108,12 @@ export default async function WorkoutPage({
           </div>
         </div>
 
-        {deload && <DeloadBanner status={deload} />}
+        {deload && workout.plan && (
+          <DeloadBanner
+            status={deload}
+            canSkip={skippableWeek(workout.plan, new Date()) !== null}
+          />
+        )}
         <SessionSync userId={user.id} />
         <CheckInPanel workoutId={workout.id} />
 

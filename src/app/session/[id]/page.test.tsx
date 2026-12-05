@@ -64,6 +64,7 @@ import WorkoutPage from "./page";
 // week 6, a deload week at the default cadence (D50); 26 November is week 4.
 const PLAN_START = new Date("2026-11-02T17:00:00Z");
 const IN_DELOAD_WEEK = new Date("2026-12-07T17:00:00Z");
+const WEEK_AFTER = new Date("2026-12-14T17:00:00Z");
 
 const workout = {
   id: 42,
@@ -156,6 +157,26 @@ describe("/session/[id] in a deload week (D50)", () => {
     expect(html).toContain("Deload week");
     expect(html).toContain("2 × 8");
     expect(html).toContain("log Bench press in 2 sets");
+  });
+
+  it("offers the skip only while the deload week is still the current week", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      loadOpenWorkout.mockResolvedValue({
+        ...workout,
+        startedAt: IN_DELOAD_WEEK,
+      });
+      vi.setSystemTime(IN_DELOAD_WEEK);
+      expect(await render("42")).toContain("Skip this deload");
+      // Reopened a week later: the workout keeps its lighter sets, but a skip
+      // would record nothing, so the button is not offered.
+      vi.setSystemTime(WEEK_AFTER);
+      const html = await render("42");
+      expect(html).toContain("Deload week");
+      expect(html).not.toContain("Skip this deload");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("keeps the plan's sets for a workout started in an ordinary week", async () => {

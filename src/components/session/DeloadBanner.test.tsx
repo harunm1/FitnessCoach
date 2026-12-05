@@ -54,6 +54,12 @@ describe("DeloadBanner", () => {
     expect(screen.queryByRole("button")).toBeNull();
   });
 
+  it("leaves out the skip button when the caller says the week can no longer be skipped", () => {
+    render(<DeloadBanner status={status({})} canSkip={false} />);
+    expect(screen.getByRole("heading", { name: "Deload week" })).toBeTruthy();
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
   it("shows nothing in an ordinary week", () => {
     const { container } = render(
       <DeloadBanner

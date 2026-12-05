@@ -5,7 +5,15 @@ import { skipDeloadWeek } from "@/app/session/deloadActions";
 import type { DeloadStatus } from "@/lib/plans/deloadSchedule";
 import { DELOAD_EFFORT_CUE, DELOAD_REASON } from "@/lib/plans/deloadWeek";
 
-export default function DeloadBanner({ status }: { status: DeloadStatus }) {
+// canSkip is false when the week shown is no longer the current deload week (a workout
+// started in it and reopened later), where a skip would record nothing.
+export default function DeloadBanner({
+  status,
+  canSkip = true,
+}: {
+  status: DeloadStatus;
+  canSkip?: boolean;
+}) {
   if (status.skipped) {
     return (
       <p className="mb-6 border-l-2 border-foreground/30 px-3 py-2 text-sm text-foreground/70">
@@ -29,14 +37,16 @@ export default function DeloadBanner({ status }: { status: DeloadStatus }) {
       <p className="mt-1 mb-0 text-sm text-foreground/70">
         {DELOAD_EFFORT_CUE}
       </p>
-      <form action={skipDeloadWeek} className="mt-3">
-        <button
-          className="min-h-11 text-sm underline underline-offset-4"
-          type="submit"
-        >
-          Skip this deload
-        </button>
-      </form>
+      {canSkip && (
+        <form action={skipDeloadWeek} className="mt-3">
+          <button
+            className="min-h-11 text-sm underline underline-offset-4"
+            type="submit"
+          >
+            Skip this deload
+          </button>
+        </form>
+      )}
     </section>
   );
 }
