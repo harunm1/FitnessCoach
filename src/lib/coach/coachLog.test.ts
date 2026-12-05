@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  okOutcome,
   PLAN_PROMPT_VERSION,
   providerEventCollector,
   writeRecord,
@@ -350,5 +351,15 @@ describe("coach log token counts and guardrail verdict", () => {
       },
     );
     expect(records.map((r) => r.guardrailVerdict)).toEqual(["ALLOW", "ALLOW"]);
+  });
+});
+
+// #222, D52: a call that went straight to the other provider because the lead was cooling
+// down was served by the fallback, so it is recorded as switched like a fallback.
+describe("okOutcome after a skipped provider", () => {
+  it("reports switched", () => {
+    expect(okOutcome(1, [{ provider: "Groq", action: "skipped" }])).toBe(
+      "switched",
+    );
   });
 });
