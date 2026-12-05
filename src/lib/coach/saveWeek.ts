@@ -5,6 +5,7 @@
 // and two saveWeek calls run in turn. The Plan_one_active_per_user index holds the
 // one-active-plan rule against every other writer (#76).
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
+import { carriedDeload } from "@/lib/plans/deloadCarry";
 import type { WeekDay } from "./hybridWeek";
 
 export type PlanSourceName = "COACH" | "DEFAULT";
@@ -101,9 +102,12 @@ export async function savePlanData(
   userId: string,
   data: Prisma.PlanUncheckedCreateInput,
   beforeSave?: (tx: Prisma.TransactionClient) => Promise<void>,
+  // Columns read from the old active plan inside the transaction, after the lock and
+  // before it is deactivated (the coach re-plan's deload schedule, D50).
+  fromOldPlan?: FromOldPlan,
 ): Promise<{ planId: number }> {
   try {
-    return await savePlanOnce(prisma, userId, data, beforeSave);
+    return await savePlanOnce(prisma, userId, data, beforeSave, fromOldPlan);
   } catch (error) {
     if (!wasAborted(error)) throw error;
     console.warn("saveWeek: retrying once after Postgres aborted it", {
@@ -111,8 +115,41 @@ export async function savePlanData(
       error,
     });
     // beforeSave runs again: the aborted transaction rolled back whatever it wrote.
-    return savePlanOnce(prisma, userId, data, beforeSave);
+    return savePlanOnce(prisma, userId, data, beforeSave, fromOldPlan);
   }
+}
+
+type FromOldPlan = (
+  tx: Prisma.TransactionClient,
+) => Promise<Partial<Prisma.PlanUncheckedCreateInput>>;
+
+// A coach plan from "Personalize with the coach" (D50): saved like any week, but it
+// keeps the old plan's deload schedule, so re-planning cannot restart the week count,
+// and a cadence in the reply may only bring the deload sooner.
+export async function saveCoachWeek(
+  prisma: PrismaClient,
+  userId: string,
+  week: { name: string; days: WeekDay[]; deloadEveryWeeks?: number },
+): Promise<{ planId: number }> {
+  return savePlanData(
+    prisma,
+    userId,
+    weekToPlanData(userId, week, "COACH"),
+    undefined,
+    async (tx) => {
+      const previous = await tx.plan.findFirst({
+        where: { userId, active: true },
+        orderBy: { createdAt: "desc" },
+        select: {
+          createdAt: true,
+          deloadFrom: true,
+          deloadEveryWeeks: true,
+          deloadSkippedWeek: true,
+        },
+      });
+      return carriedDeload(previous, week.deloadEveryWeeks);
+    },
+  );
 }
 
 async function savePlanOnce(
@@ -120,6 +157,7 @@ async function savePlanOnce(
   userId: string,
   data: Prisma.PlanUncheckedCreateInput,
   beforeSave?: (tx: Prisma.TransactionClient) => Promise<void>,
+  fromOldPlan?: FromOldPlan,
 ): Promise<{ planId: number }> {
   const plan = await prisma.$transaction(async (tx) => {
     // Lock the user's row first: under Postgres's default READ COMMITTED, two
@@ -127,12 +165,13 @@ async function savePlanOnce(
     // the old plan and both insert an active one. With the lock they run in turn.
     await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`;
     await beforeSave?.(tx);
+    const carried = (await fromOldPlan?.(tx)) ?? {};
     await tx.plan.updateMany({
       where: { userId, active: true },
       data: { active: false },
     });
     return tx.plan.create({
-      data,
+      data: { ...data, ...carried },
       select: { id: true },
     });
   });

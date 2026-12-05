@@ -120,7 +120,11 @@ describe("verifyPlan and the scheduled deload", () => {
   });
 
   it("checks nothing about deloads for a caller with no schedule", () => {
-    const { scheduledDeloadEveryWeeks: _omit, ...noSchedule } = profile;
+    const noSchedule: VerifyProfile = {
+      daysPerWeek: profile.daysPerWeek,
+      equipment: [],
+      avoidMuscles: [],
+    };
     expect(
       verifyPlan(reply({ deloadEveryWeeks: EIGHT_WEEKS }), noSchedule, library)
         .ok,
