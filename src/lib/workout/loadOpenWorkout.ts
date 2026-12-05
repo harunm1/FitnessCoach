@@ -21,7 +21,16 @@ export async function loadOpenWorkout(
       startedAt: true,
       activeBankedSeconds: true,
       activeSince: true,
-      plan: { select: { name: true } },
+      plan: {
+        select: {
+          name: true,
+          // The deload schedule (D50), so the page can show the lighter week.
+          createdAt: true,
+          deloadFrom: true,
+          deloadEveryWeeks: true,
+          deloadSkippedWeek: true,
+        },
+      },
       planDay: {
         select: {
           name: true,

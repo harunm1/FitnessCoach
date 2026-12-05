@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { requireUser, redirect, prisma } = vi.hoisted(() => ({
   requireUser: vi.fn(),
@@ -29,11 +29,31 @@ vi.mock("@/components/BodyMap", () => ({
   default: () => <h2>Explore by muscle</h2>,
 }));
 vi.mock("./actions", () => ({ startOrResumeWorkout: vi.fn() }));
+vi.mock("./deloadActions", () => ({ skipDeloadWeek: vi.fn() }));
+vi.mock("@/lib/units/prefs", () => ({
+  loadUnitPrefs: vi.fn().mockResolvedValue({
+    weightUnit: "kg",
+    distanceUnit: "km",
+  }),
+}));
 import SessionPage from "./page";
+
+// A plan started on Monday 2 November 2026: 7 December is in its week 6, its first
+// deload week at the default cadence (D50); 14 December is an ordinary week.
+const PLAN_START = new Date("2026-11-02T17:00:00Z");
+const IN_DELOAD_WEEK = new Date("2026-12-07T17:00:00Z");
+const IN_ORDINARY_WEEK = new Date("2026-12-14T17:00:00Z");
+const RUN_KM = 8;
+const SKIPPED_WEEK = 6;
+const RUN_DAY_ID = 10;
 
 const plan = {
   id: 5,
   name: "Starter plan",
+  createdAt: PLAN_START,
+  deloadFrom: null,
+  deloadEveryWeeks: null,
+  deloadSkippedWeek: null,
   days: [
     {
       id: 9,
@@ -93,5 +113,64 @@ describe("/session (landing)", () => {
     expect(html).toContain("Log a run");
     expect(html).not.toContain("Finish workout");
     expect(html).not.toContain("Running distance");
+  });
+});
+
+describe("/session in a deload week (D50)", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    prisma.workout.findFirst.mockResolvedValue(null);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("labels the week, says why and shows half the sets", async () => {
+    vi.setSystemTime(IN_DELOAD_WEEK);
+    const html = renderToStaticMarkup(await SessionPage());
+    expect(html).toContain("Deload week");
+    expect(html).toContain("A lighter week");
+    expect(html).toContain("Skip this deload");
+    expect(html).toContain("2 sets × 8 reps");
+    expect(html).not.toContain("3 sets × 8 reps");
+  });
+
+  it("shows the plan's own sets and no label in an ordinary week", async () => {
+    vi.setSystemTime(IN_ORDINARY_WEEK);
+    const html = renderToStaticMarkup(await SessionPage());
+    expect(html).not.toContain("Deload week");
+    expect(html).toContain("3 sets × 8 reps");
+  });
+
+  it("shows the plan's own sets once the user has skipped the deload", async () => {
+    vi.setSystemTime(IN_DELOAD_WEEK);
+    prisma.plan.findFirst.mockResolvedValue({
+      ...plan,
+      deloadSkippedWeek: SKIPPED_WEEK,
+    });
+    const html = renderToStaticMarkup(await SessionPage());
+    expect(html).toContain("3 sets × 8 reps");
+    expect(html).not.toContain("Skip this deload");
+  });
+
+  it("shows a run day's distance, halved in a deload week", async () => {
+    const runPlan = {
+      ...plan,
+      days: [
+        {
+          id: RUN_DAY_ID,
+          dayIndex: 0,
+          name: "Easy run",
+          weekdays: [],
+          exercises: [],
+          run: { type: "EASY", distanceKm: RUN_KM, targetPaceSecPerKm: null },
+        },
+      ],
+    };
+    prisma.plan.findFirst.mockResolvedValue(runPlan);
+    vi.setSystemTime(IN_ORDINARY_WEEK);
+    expect(renderToStaticMarkup(await SessionPage())).toContain("8 km");
+    vi.setSystemTime(IN_DELOAD_WEEK);
+    expect(renderToStaticMarkup(await SessionPage())).toContain("4 km");
   });
 });

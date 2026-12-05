@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({
   claim: vi.fn(),
   generatePlan: vi.fn(),
   coachModel: vi.fn(),
-  saveWeek: vi.fn(),
+  saveCoachWeek: vi.fn(),
   loadInputs: vi.fn(),
   revalidatePath: vi.fn(),
 }));
@@ -26,7 +26,9 @@ vi.mock("@/lib/coach/providers", () => ({ coachModel: mocks.coachModel }));
 vi.mock("@/lib/coach/coachSink", () => ({ prismaCoachSink: () => vi.fn() }));
 const DEMO_PLANS = [{ tag: "cached plan" }];
 vi.mock("@/lib/coach/demoPlans", () => ({ demoPlans: () => DEMO_PLANS }));
-vi.mock("@/lib/coach/saveWeek", () => ({ saveWeek: mocks.saveWeek }));
+vi.mock("@/lib/coach/saveWeek", () => ({
+  saveCoachWeek: mocks.saveCoachWeek,
+}));
 vi.mock("@/lib/coach/personalizeInputs", () => ({
   loadPersonalizeInputs: mocks.loadInputs,
 }));
@@ -54,7 +56,7 @@ beforeEach(() => {
     attempts: 1,
     cached: false,
   });
-  mocks.saveWeek.mockResolvedValue({ planId: 1 });
+  mocks.saveCoachWeek.mockResolvedValue({ planId: 1 });
 });
 
 describe("personalizeWithCoach", () => {
@@ -108,12 +110,12 @@ describe("personalizeWithCoach", () => {
     expect(mocks.claim.mock.invocationCallOrder[0]).toBeLessThan(
       mocks.generatePlan.mock.invocationCallOrder[0],
     );
-    expect(mocks.saveWeek).toHaveBeenCalledWith(
-      { tag: "db" },
-      "owner",
-      { name: "Coach plan", days: [{ kind: "STRENGTH", ...day }] },
-      "COACH",
-    );
+    // Saved through saveCoachWeek, which keeps the old plan's deload schedule (D50).
+    expect(mocks.saveCoachWeek).toHaveBeenCalledWith({ tag: "db" }, "owner", {
+      name: "Coach plan",
+      days: [{ kind: "STRENGTH", ...day }],
+      deloadEveryWeeks: undefined,
+    });
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/session");
   });
 
@@ -129,7 +131,7 @@ describe("personalizeWithCoach", () => {
   it("logs a swallowed failure on the server with the step and the user id", async () => {
     const spy = vi.spyOn(console, "error").mockImplementation(() => {});
     const boom = new Error("db down");
-    mocks.saveWeek.mockRejectedValue(boom);
+    mocks.saveCoachWeek.mockRejectedValue(boom);
     await personalizeWithCoach();
     expect(spy).toHaveBeenCalledWith("personalize: save failed", "owner", boom);
     spy.mockRestore();
@@ -155,6 +157,6 @@ describe("personalizeWithCoach", () => {
       throw new Error("GROQ_API_KEY is not set");
     });
     expect((await personalizeWithCoach()).status).toBe("kept");
-    expect(mocks.saveWeek).not.toHaveBeenCalled();
+    expect(mocks.saveCoachWeek).not.toHaveBeenCalled();
   });
 });

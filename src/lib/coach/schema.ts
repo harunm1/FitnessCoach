@@ -3,6 +3,10 @@
 // structured-output schema (docs/RESEARCH.md, section 3). Validation at the
 // boundary, as in Lecture 4 pp. 17 to 23: the model's reply is external input.
 import { z } from "zod";
+import {
+  DELOAD_EVERY_WEEKS_MAX,
+  DELOAD_EVERY_WEEKS_MIN,
+} from "@/lib/plans/deloadSchedule";
 
 // Coaching ranges. These are decisions, not database constraints, so they live here.
 export const LIMITS = {
@@ -45,6 +49,16 @@ export const planSchema = z.object({
     .array(planDaySchema)
     .min(LIMITS.daysPerWeek.min)
     .max(LIMITS.daysPerWeek.max),
+  // How often the plan has a deload week (D50). Optional: a reply that leaves it out
+  // keeps the user's schedule. A value must be 4 to 8, so a reply cannot turn deloads
+  // off (0, null) or space them out past 8 weeks; the verifier rejects one later than
+  // the user's current cadence.
+  deloadEveryWeeks: z
+    .number()
+    .int()
+    .min(DELOAD_EVERY_WEEKS_MIN)
+    .max(DELOAD_EVERY_WEEKS_MAX)
+    .optional(),
 });
 
 export type PlanExerciseInput = z.infer<typeof planExerciseSchema>;

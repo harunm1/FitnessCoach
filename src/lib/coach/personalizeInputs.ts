@@ -6,11 +6,13 @@
 import type { PrismaClient } from "@/generated/prisma/client";
 import { draftExerciseJointMappings } from "./exerciseJointMappings";
 import { parseReportedJoints, type Joint } from "./jointSubstitutions";
+import { cadenceOf } from "@/lib/plans/deloadSchedule";
 import type { PersonalizeInputs } from "./personalize";
 
 type Database = {
   profile: Pick<PrismaClient["profile"], "findUnique">;
   exercise: Pick<PrismaClient["exercise"], "findMany">;
+  plan: Pick<PrismaClient["plan"], "findFirst">;
 };
 
 export async function loadPersonalizeInputs(
@@ -54,6 +56,12 @@ export async function loadPersonalizeInputs(
   // The quiz passes the joints the user reported as painful (onboarding/actions.ts), and
   // verifyPlan rejects a slot that loads one or has no joint mapping. Same input here.
   const reportedJoints = parseReportedJoints(profile.injuries ?? "");
+  // The verifier rejects a reply that pushes the user's deload back (D50).
+  const activePlan = await database.plan.findFirst({
+    where: { userId, active: true },
+    orderBy: { createdAt: "desc" },
+    select: { deloadEveryWeeks: true },
+  });
   // generatePlan writes strength plans, and the verifier accepts any id in the library
   // it is given, so the coach is offered strength exercises only (the rule the starter
   // plan applies in defaultPlan.ts). Cardio and stretching would otherwise pass and be saved.
@@ -68,6 +76,9 @@ export async function loadPersonalizeInputs(
         injuryText.includes(muscle.toLowerCase()),
       ),
       reportedJoints,
+      ...(activePlan
+        ? { scheduledDeloadEveryWeeks: cadenceOf(activePlan.deloadEveryWeeks) }
+        : {}),
     },
     // With a reported joint, offer only what verifyPlan would accept, so the model is not
     // asked for exercises that are then rejected (an unmapped exercise is rejected too).

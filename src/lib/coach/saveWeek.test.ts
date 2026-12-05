@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { buildHybridWeek, type HybridProfile } from "./hybridWeek";
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
-import { saveWeek, weekToPlanData } from "./saveWeek";
+import { saveCoachWeek, saveWeek, weekToPlanData } from "./saveWeek";
 import type { CategorisedExercise } from "./verify";
 
 const library: CategorisedExercise[] = [
@@ -252,5 +252,113 @@ describe("saveWeek when Postgres aborts it", () => {
 
     expect(beforeSave).toHaveBeenCalledTimes(CALLS_WITH_ONE_RETRY);
     warn.mockRestore();
+  });
+});
+
+describe("saveCoachWeek and the deload schedule (D50)", () => {
+  const PREVIOUS_START = new Date("2026-11-02T17:00:00Z");
+  const PREVIOUS_CREATED = new Date("2026-11-20T17:00:00Z");
+  const EIGHT_WEEKS = 8;
+  const SIX_WEEKS = 6;
+  const SKIPPED_WEEK = 6;
+  const FOUR_WEEKS = 4;
+  const PLAN_ID = 9;
+
+  function fakeCoachPrisma(previous: unknown) {
+    const calls: string[] = [];
+    const tx = {
+      $queryRaw: vi.fn(async () => {
+        calls.push("lock");
+        return [];
+      }),
+      plan: {
+        findFirst: vi.fn(async () => {
+          calls.push("read old plan");
+          return previous;
+        }),
+        updateMany: vi.fn(async () => {
+          calls.push("deactivate");
+          return { count: 1 };
+        }),
+        create: vi.fn(async () => {
+          calls.push("create");
+          return { id: PLAN_ID };
+        }),
+      },
+    };
+    const prisma = {
+      $transaction: vi.fn(async (fn: (t: typeof tx) => unknown) => fn(tx)),
+    };
+    return { prisma: prisma as unknown as PrismaClient, calls, tx };
+  }
+
+  const coachWeek = (deloadEveryWeeks?: number) => ({
+    name: "Coach week",
+    deloadEveryWeeks,
+    days: buildHybridWeek({ ...profile, trainingMode: "GYM" }, library).days,
+  });
+
+  it("reads the old active plan after the lock and before deactivating it", async () => {
+    const { prisma, calls, tx } = fakeCoachPrisma(null);
+    await saveCoachWeek(prisma, "u1", coachWeek());
+    expect(calls).toEqual(["lock", "read old plan", "deactivate", "create"]);
+    expect(tx.plan.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { userId: "u1", active: true } }),
+    );
+  });
+
+  it("carries the old plan's start, cadence and skipped week to the coach plan", async () => {
+    const { prisma, tx } = fakeCoachPrisma({
+      createdAt: PREVIOUS_CREATED,
+      deloadFrom: PREVIOUS_START,
+      deloadEveryWeeks: EIGHT_WEEKS,
+      deloadSkippedWeek: SKIPPED_WEEK,
+    });
+    await saveCoachWeek(prisma, "u1", coachWeek());
+    expect(tx.plan.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          source: "COACH",
+          deloadFrom: PREVIOUS_START,
+          deloadEveryWeeks: EIGHT_WEEKS,
+          deloadSkippedWeek: SKIPPED_WEEK,
+        }),
+      }),
+    );
+  });
+
+  it("takes a sooner cadence from the coach but never a later one", async () => {
+    const old = {
+      createdAt: PREVIOUS_CREATED,
+      deloadFrom: null,
+      deloadEveryWeeks: null,
+      deloadSkippedWeek: null,
+    };
+    const sooner = fakeCoachPrisma(old);
+    await saveCoachWeek(sooner.prisma, "u1", coachWeek(FOUR_WEEKS));
+    expect(sooner.tx.plan.create.mock.calls[0]).toEqual([
+      expect.objectContaining({
+        data: expect.objectContaining({
+          deloadFrom: PREVIOUS_CREATED,
+          deloadEveryWeeks: FOUR_WEEKS,
+        }),
+      }),
+    ]);
+    const later = fakeCoachPrisma(old);
+    await saveCoachWeek(later.prisma, "u1", coachWeek(EIGHT_WEEKS));
+    expect(later.tx.plan.create.mock.calls[0]).toEqual([
+      expect.objectContaining({
+        data: expect.objectContaining({ deloadEveryWeeks: SIX_WEEKS }),
+      }),
+    ]);
+  });
+
+  it("starts a fresh count when the user had no plan", async () => {
+    const { prisma, tx } = fakeCoachPrisma(null);
+    await saveCoachWeek(prisma, "u1", coachWeek());
+    const [[{ data }]] = tx.plan.create.mock.calls as unknown as [
+      [{ data: Record<string, unknown> }],
+    ];
+    expect(data.deloadFrom).toBeUndefined();
   });
 });
