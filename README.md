@@ -1,48 +1,12 @@
 # FitnessCoach
 
-A web app that turns a short quiz into a weekly gym, running or hybrid plan the user can trust, with an AI coach that explains each exercise and answers questions about the user's own plan.
+A web app that turns a short quiz into a weekly gym, running or hybrid plan, with an AI coach whose output code verifies before the user sees it. ECE1724 Advanced Web Development, University of Toronto, Fall 2026, team 18. Live at https://fitness-coach-psi-olive.vercel.app
 
-Team project for ECE1724 Advanced Web Development, University of Toronto, Fall 2026.
+## Video Demo
 
-Presentation (Google Slides): https://docs.google.com/presentation/d/1qStAGGqVM_kv_KNh8ksFTns8zuOtFmZUXxy1Mu5-WK8/edit
+The video demo can be accessed via [this link](https://drive.google.com/file/d/1CufkvrB7_6prBmX5YGTl7x68Zj4Z90YT/view?usp=sharing).
 
-## Status
-
-As of 10 November 2026, checked against `main`, the open pull requests and the project board.
-
-**Merged on main.** The proposal (#13). The Next.js skeleton, the Prisma schema for strength and running, the seeded exercise library and CI, which replays recorded coach replies. The coach's plan generation with the verifier, Groq-to-Gemini fallback, rule-based running and hybrid weeks, saving a week as the active plan, per-call logging in code (the table that stores it, #52, is not built), and guardrails for pain, diagnosis and off-topic requests (#48). Sign-in, access tiers and Stripe test mode (#67, #68), and the session screen, body map and signed-in quiz and sessions (#39, #70, #83).
-
-**In review (open pull requests).** Coach chat (#53), streamed replies (#56), the deployed preview (#61), the strength-only starter plan (#73), the root error state (#74), shadcn/ui (#77), query indexes (#78), integration tests for the core path (#81), guardrail false positives (#100), the progress streak and muscle logic (#82), the eval repeat runner (#87), the "Why this plan" panel (#88), quiz run days (#97), model-call record fields (#98) and demo mode with cached coach plans (#99). Drafts: schema constraints (#89) and the coach chat screen (#96).
-
-**Next (board columns Ready and In progress).** Ready: the curated exercise library (#8), logging and chat that survive a dropped connection (#42), the coach-call table (#52), "Personalize with the coach" (#58) and the body-map follow-up questions (#60). In progress: progress and photos (#16), the hybrid week (#46), the per-user coach limit (#51), the chat screen (#63), an RPE target per exercise (#65), integration tests for the core path (#79) and quiz run days (#85). Core path working end to end by Sunday 15 November; demo-feature freeze Monday 23 November; final report Sunday 6 December.
-
-Architecture and decisions: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Plan and dates: [docs/PLAN.md](docs/PLAN.md). Research behind the choices: [docs/RESEARCH.md](docs/RESEARCH.md). Coach evaluation, Groq against Gemini: [docs/COACH_EVAL.md](docs/COACH_EVAL.md). Meeting notes: [docs/meetings/](docs/meetings/). Design reviews: [docs/design-reviews/](docs/design-reviews/). Paper notes, one per paper we cite: [docs/papers/](docs/papers/README.md).
-
-## Who does what
-
-| Area                                                     | Owner    | Issue |
-| -------------------------------------------------------- | -------- | ----- |
-| Foundation: schema, seed, CI (done)                      | Nabeegh  | #2    |
-| AI coach, including running plans                        | Nabeegh  | #11   |
-| Quiz, body map, today's session (done)                   | Mohammad | #15   |
-| Exercise library (curated, with cues)                    | Mohammad | #8    |
-| Progress and photos (cloud upload and download)          | Farnaz   | #16   |
-| Accounts: sign-in, access tiers, Stripe test mode (done) | Shubham  | #14   |
-| Proposal (one Markdown file, every member submits)       | Everyone | #13   |
-
-**Demo path:** sign-in, quiz, plan, logged workout, one coach exchange. Everything else adds to it and must not break it. Stripe test mode is on `main` (#68) but off the demo path.
-
-**Scope:** lifting, strength training and running. The coach gives no nutrition advice (diet, calories, supplements or meals); a nutrition question gets a short out-of-scope reply that points to a registered dietitian (8 November [design review](docs/design-reviews/2026-11-08-review.md), decision 5; the reply is in code on `main`, #48).
-
-## Joint-aware Plan Limits
-
-Joint-aware starter plans currently use only the 30 curated exercise joint mappings
-when joint pain is reported. This conservative restriction can produce repeated
-days or no suitable plan when compatible movements are scarce. Unmapped lifts and
-warm-ups are omitted; substitution reasons describe actual same-pattern replacements,
-not every omitted movement. These mappings are not a medical assessment.
-
-## Team
+## 1. Team Information
 
 | Name              | Student number | Email                              | GitHub                                                 |
 | ----------------- | -------------- | ---------------------------------- | ------------------------------------------------------ |
@@ -51,265 +15,194 @@ not every omitted movement. These mappings are not a medical assessment.
 | Shubham Panchal   | 1012431067     | s.panchal@mail.utoronto.ca         | [@shubham2110-lab](https://github.com/shubham2110-lab) |
 | Nabeegh Khan      | 1001388152     | nabeegh.khan@mail.utoronto.ca      | [@nabeegh-khan](https://github.com/nabeegh-khan)       |
 
-## Stack
+[TODO: Nabeegh: each member confirms the email above is active.]
 
-| Layer    | Choice                                                                             |
-| -------- | ---------------------------------------------------------------------------------- |
-| App      | Next.js App Router, TypeScript (Server Components, Server Actions, route handlers) |
-| UI       | Tailwind CSS, shadcn/ui, mobile-first                                              |
-| Data     | PostgreSQL with Prisma                                                             |
-| Files    | Private S3-compatible bucket (D3, #16)                                             |
-| Auth     | Better Auth                                                                        |
-| AI       | Groq first, Gemini as fallback, rule-based plan if both fail (D4, D6)              |
-| Payments | Stripe in test mode, a stretch off the demo path (#14)                             |
+## 2. Motivation
 
-## Repository layout
+Many people start exercise programs but struggle to sustain them. A retrospective study of 5,240 first-time members at a fitness centre found that 63% stopped paying before month three and 3.7% remained members after 12 months (Sperandei et al., 2016). Membership does not measure exercise participation, but it shows how quickly routines lose momentum. FitnessCoach serves beginners and experienced exercisers who want instruction adapted to their goals, schedules, equipment, injuries and feedback, without a trainer's cost.
 
-```
-src/app/          pages, Server Actions and route handlers (account, onboarding, session, auth pages, api/auth, api/stripe)
-src/components/   shared components (quiz form, body map, set logging, rest timer, coach chat)
-src/lib/coach/    plan generation, verifier, rule-based fallback, guardrails; providers.ts is the only module that calls a coach model API, apart from the safety model check, which holds its own URL and is not called on main yet (D15)
-src/lib/          database client, auth, billing, body map, onboarding and workout logic
-prisma/           schema, migrations and seed
-tests/            integration (PostgreSQL) and browser (Playwright) tests
-eval/             coach evaluation runner and recorded results
-scripts/          admin and test-database helpers
-docs/             architecture, plan, research, coach evaluation, meetings, proposal section drafts
-ece1724_group18_project_proposal.md   final proposal (submitted on Quercus)
-```
+Existing services: SensAI offers conversational coaching (SensAI, 2026), Google Health Coach generates plans but requires a Fitbit or Pixel Watch (Google, 2026), and Future offers human coaching (Future, 2026). In a 25 November review of JEFIT, Hevy, Google Health and JuggernautAI (`docs/COMPETITORS.md`), the team did not find an app that combines a verified strength and running plan with body-map feedback (FitnessCoach team, 2026). Code verifies plans before display because AI output can be incomplete, and saved plans and sessions keep coach guidance relevant.
 
-## Local Development
+## 3. Objectives
 
-Start with the [complete local setup guide](docs/LOCAL_DEVELOPMENT.md) for Node 22,
-PostgreSQL, authentication secrets, Mailpit, Stripe and the separate terminals.
-The [acceptance checklist](docs/ACCOUNTS_TESTING.md) documents expected results for
-all three accounts milestones. The commands below are a database/app overview;
-configure authentication and mail before testing signup.
+A short quiz gives users a weekly gym, running or hybrid plan tailored to their goals, equipment, schedule and injuries. They log sessions and can ask the coach about their saved plan. The technical objective is trustworthy, resilient coaching: code verifies every plan before display, and service failures must not lose user data or leave the screen empty. Five objectives were evaluated:
 
-Prerequisites: Node.js 22 (22.13 or newer; `engines` in `package.json` is `^22.13.0`, the line CI and the hosted build use), npm, and Docker Desktop with Docker Compose available.
-Start Docker Desktop before running the Docker commands. When using WSL, enable
-Docker Desktop integration for your distribution.
+1. Complete the core path (quiz, plan, logged set, coach exchange) under integration and Playwright tests.
+2. Run every coach-generated or rule-generated plan through one verifier before display (`src/lib/coach/verify.ts`).
+3. Keep the app usable through retry, a second provider and rule-based plans when providers fail (D6).
+4. Enforce each user's access tier on the server for every request (`src/lib/auth/access-policy.ts`).
+5. Build and test every pull request in CI (`.github/workflows/ci.yml`).
 
-Install dependencies and copy the environment template **only for a fresh setup**
-(preserve an existing `.env`):
+## 4. Technical Stack and Architecture
 
-```bash
-npm install
-cp .env.example .env
-```
+| Layer    | Choice                                                       | Why (decisions in `docs/ARCHITECTURE.md`)                                               |
+| -------- | ------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| App      | Next.js 16 App Router, TypeScript, option A (full stack)     | One codebase; Server Components read, Server Actions write (D1)                         |
+| UI       | Tailwind CSS 4, shadcn/ui on Base UI                         | Component library with the app's own theme (D20)                                        |
+| Data     | PostgreSQL 16 with Prisma 7, 23 models                       | Relational plans, workouts and logs; migrations in `prisma/migrations` (D2)             |
+| Files    | Private Cloudflare R2 bucket (S3-compatible)                 | Only the key is stored in `ProgressPhoto`; files are read through short-lived URLs (D3) |
+| Auth     | Better Auth, four access tiers                               | Verified email sign-in; tier checked on the server                                      |
+| AI       | Groq first, Gemini as fallback, rule-based plan if both fail | Chosen by a fixed-profile evaluation (D4, D6, `docs/COACH_EVAL.md`)                     |
+| Payments | Stripe test mode                                             | Subscriptions and webhooks, optional for free and trial use                             |
+| Hosting  | Vercel Hobby and Neon Free                                   | Preview URL and database branch per pull request (D19)                                  |
 
-In PowerShell, use this equivalent copy command:
+![Architecture: browser, one Next.js app on Vercel, PostgreSQL through Prisma, private R2 bucket, Stripe, email and model providers](docs/img/report/architecture.png)
+
+**Request path.** A page is a Server Component that reads through Prisma. A change (quiz, set, photo, subscription) is a Server Action that checks the session, validates input with a schema and writes to PostgreSQL, in a transaction where several rows must agree (`src/lib/coach/saveWeek.ts` saves the profile and the whole week together). The five route handlers are the Better Auth endpoint, the Stripe webhook, the two signed-link downloads (photos and exports) and the streamed coach reply, because a stream or a file download cannot be a Server Action.
+
+**The coach.** `src/lib/coach/providers.ts` is the only module that calls a model. A reply is untrusted until code has checked it:
+
+- A safety screen runs first on chat messages: a model check under a written policy with a 3 second limit, a word list as the deterministic floor, then a short check-in naming 9-8-8 for distress wording (D15).
+- Plans pass `verify.ts`: every exercise id exists in the library, fits the user's equipment, avoids reported injury muscles and joints, appears once a day, and the number of days matches. The schema requires a target effort of 6 to 9 on each exercise (D17). The quiz saves a rule-based plan after the same check. "Personalize with the coach" then asks the model on request: a rejected plan is retried once with the problems listed, a provider failure goes to the second provider, and the coach's plan is saved only if the verifier passed it (`personalize.ts`, `generatePlan.ts`).
+- Chat replies stream a sentence at a time and each sentence is checked before it is sent (D10; `chatStream.ts`, `src/app/api/coach/route.ts`).
+- Chat is limited to 5 attempts a minute and 50 a day per user, taken before any model call. The limiter lives in memory per server instance; the saved-message count in PostgreSQL is the backstop across instances.
+- Every model call is logged with provider, prompt version, latency and outcome (`CoachEvent`).
+- In demo mode (`COACH_DEMO_MODE=1`) each provider call stops after 8 seconds and real replies from the 30 October evaluation are served from `src/lib/coach/demoPlans.json` when the coach fails (D12).
+
+![The quiz gives a rule-based starter plan; Personalize asks Groq, then Gemini; every plan passes the same verifier before it is saved](docs/img/report/coach-plan-path.png)
+
+**Why the checks live in code.** In the 30 October evaluation a plan that looked right named exercises the library does not hold; only a check against the library caught it (`docs/COACH_EVAL.md`, round 2). CI replays that evaluation (`src/lib/coach/evalReplay.test.ts`). Decisions D1 to D49 are in `docs/ARCHITECTURE.md`, with research in `docs/RESEARCH.md`.
+
+## 5. Features
+
+| Feature                                                                                     | Meets                       | Owner                          | Evidence and one limit                                                                                     |
+| ------------------------------------------------------------------------------------------- | --------------------------- | ------------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| Verified email sign-in, password recovery, password reset that revokes sessions             | Advanced 1: authentication  | Shubham                        | `src/lib/auth`; PR #67. Needs working SMTP delivery                                                        |
+| Four tiers (FREE, TRIAL, PRO, ADMIN) checked on the server with expiry                      | Advanced 1: authorization   | Shubham                        | `access-policy.ts`; PR #107. Admin promotion needs an operator command                                     |
+| One-time seven-day trial, no card; a conditional update stops repeats                       | Extends advanced 1          | Shubham                        | `src/lib/auth`; PR #67. One trial per account                                                              |
+| Stripe Checkout, customer portal, signed webhooks, access only after reconcile              | Extends advanced 1          | Shubham                        | `src/lib/billing`, `docs/BILLING.md`; PR #68. Test mode, no plan switching                                 |
+| Quiz saving a profile and a plan in PostgreSQL                                              | Frontend, server, database  | Mohammad, Nabeegh (plan logic) | `src/app/onboarding`; PRs #39, #83, #97. Injury notes parse supported body areas only                      |
+| Exercise library: 876 exercises, 30 with curated cues and common mistakes                   | PostgreSQL                  | Mohammad                       | `prisma/seed.ts`; PR #102. Other exercises carry the dataset's steps only                                  |
+| Rule-based starter plan, hybrid week for running and both                                   | Server logic                | Nabeegh                        | `defaultPlan.ts`, `hybridWeek.ts`, `saveWeek.ts`; PRs #47, #54, #73. Gym plans only from the coach         |
+| Today's session: log sets and runs, rest timer, finish                                      | Frontend and backend        | Mohammad                       | `src/app/session`; PR #39. No adding exercises mid-workout                                                 |
+| Joint-aware substitutions and pain traffic light (0 to 2 repeat, 3 to 5 hold, 6 to 10 stop) | Extends session safety      | Mohammad                       | `jointSubstitutions.ts`, `painTrafficLight.ts`; PRs #121, #122. Curated mappings, not a medical assessment |
+| Body map opening the exercise coach                                                         | Frontend, external API      | Mohammad                       | `BodyMap.tsx`; PR #70                                                                                      |
+| Coach chat and "Personalize with the coach" behind verifier and guardrails                  | Advanced 2: external AI API | Nabeegh                        | section 4; PRs #53, #56, #99, #100, #101, #124, #127. Free model tiers rate-limit, so replies can be slow  |
+| Progress page: two weekly streaks, calendar, muscle map                                     | Frontend, PostgreSQL        | Farnaz                         | `src/app/progress`; PR #114. Loads a year of workouts per visit                                            |
+| Progress and form photos: resize, strip metadata, private R2, signed URL                    | Cloud storage               | Farnaz                         | `src/lib/photos`; PRs #109, #113. 1,000 photos per account; view links last 5 minutes                      |
+| Body weight log and CSV and PDF exports, 60 second signed downloads                         | PostgreSQL, cloud storage   | Nabeegh                        | issue #16, D24, D33, D34. A weight entry can be replaced, not deleted; the report covers the current month |
+| Navigation, light and dark theme                                                            | Responsive design           | Farnaz                         | PR #120                                                                                                    |
+| Per-call coach log with token counts                                                        | Observability               | Shubham, Nabeegh               | `coachSink.ts`; PRs #108, #98                                                                              |
+
+Checked on 4 December: #121, #122, #124, #127 and #98 are merged. Fatigue deload (#93), coach memory (#84) and personas (#80) are open issues and are not claimed. The "Why this plan" panel (`whyThisPlan.ts`, PR #88) is built and tested but no page shows it, so it is not counted. Row-by-row checks against the course requirements are in [docs/report/FEATURE_AUDIT.md](docs/report/FEATURE_AUDIT.md).
+
+**Authentication and authorization (advanced feature 1).** Better Auth handles email and password registration, verification, sign-in, recovery and sign-out. Protected pages and actions take the user's identity from a verified server session and scope every personal record to it. Access tiers are checked against current database entitlements and expiry before protected work, never against a hidden button or a browser-supplied tier; an expired trial falls back to FREE. Stripe extends this: a success redirect grants nothing, and PRO access follows only from signed webhooks and a billing refresh that reconcile the subscription and the paid invoice. The app stores Stripe identifiers and access deadlines, not card details.
+
+**External AI API (advanced feature 2).** The quiz saves a rule-based plan, so a new user always has a week to follow with no model call. "Personalize with the coach" asks the model for a gym plan built from the same profile and exercise library. Code checks the reply against the library, the user's equipment, painful muscles and joints and the requested days; only a passing plan replaces the current one, and the page says which happened. Chat is open to trial, pro and admin users, runs the safety screen before any model call and streams checked sentences. If both providers fail, a fixed message says the coach cannot answer and that planning and logging still work. PostgreSQL holds the profile, plan, conversation and each model call.
+
+**Other integration.** The session page, Progress page and body map read PostgreSQL in Server Components and write through Server Actions that verify ownership. Photos are resized with sharp on the server, stripped of GPS data and stored in private R2; downloads go through a signed link after an ownership check.
+
+## 6. User Guide
+
+1. **Sign up.** Open `/sign-up`, enter a name, email and a 12 to 128 character password, then follow the verification link sent to the inbox and sign in. New accounts have FREE access. On `/account`, **Start free trial** gives seven days of coach access without a card.
+
+   ![Sign-up form, captured 30 November 2026](docs/img/report/accounts-sign-up.png)
+
+   ![Active trial with its expiry date](docs/img/report/accounts-trial-active.png)
+
+2. **Take the quiz.** Open `/onboarding`. Choose a goal, training mode, experience, days per week and equipment, add optional injury notes, then **Save profile** to store the answers and generate a plan, and **View your plan**.
+
+   ![Quiz with generic, unsaved answers](docs/img/user-guide-quiz.png)
+
+   ![Plan name and scheduled day](docs/img/user-guide-plan.png)
+
+3. **Personalize with the coach.** On Coach (trial, pro or admin), select **Personalize with the coach**. A message says whether the coach's plan passed every check or the current plan stays. It builds gym plans only. [TODO: Nabeegh: screenshot.]
+
+4. **Ask the coach.** Type a question about the plan, or tap a muscle on the body map in the session screen. The reply streams in; if the coach cannot answer safely, a fixed message appears and nothing is lost. [TODO: Nabeegh: screenshot.]
+
+5. **Log a session.** On Session, select **Start workout**, enter reps and weight and tap the checkmark for each set; the rest timer starts. Select **Finish workout** to save. To log a run, open **Progress**, then **Log a run**, and enter date, distance and time.
+
+   ![Set-entry table](docs/img/user-guide-session.png)
+
+   ![Log a run form and latest runs](docs/img/user-guide-runs.png)
+
+6. **Progress, photos and exports.** **Progress** shows weekly streaks, a calendar (tap a day for its sets), the body map and the muscles trained this month. Log body weight with **Save weight**. Under **Photos**, choose Progress or Form photo, **Take photo** or **Choose File**, then **Upload photo**. Under **Account**, **Open Your data** offers CSV exports and the monthly PDF report.
+
+   ![Streaks and calendar](docs/img/user-guide-progress.png)
+
+   ![Muscles worked on the body map](docs/img/user-guide-progress-bodymap.png)
+
+   ![Body weight form and chart](docs/img/user-guide-weight.png)
+
+   ![Photo upload form (uploaded photos are not shown)](docs/img/user-guide-photo-upload.png)
+
+   ![Your data page with exports](docs/img/user-guide-photo-saved.png)
+
+   [TODO: Nabeegh: a saved-photo screenshot that shows no person; none exists in the repository.]
+
+7. **Billing (test mode).** On `/account`, choose Monthly or Yearly and **Upgrade to PRO (test)**, pay with a Stripe sandbox card, then wait for billing status or select **Refresh billing status**. **Manage billing** opens the customer portal; cancellation at period end keeps PRO until the paid deadline.
+
+   ![Stripe Sandbox Checkout at CA$10 per month](docs/img/report/accounts-stripe-checkout.png)
+
+## 7. Development Guide
+
+Prerequisites: Node.js 22.13 or newer (22.22.2 avoids npm engine warnings from locked test dependencies), npm, Git and Docker Desktop with Compose. Full steps are in `docs/LOCAL_DEVELOPMENT.md`.
+
+1. **Clone and configure.** Clone, copy `.env.example` to `.env` (`cp` on macOS or Linux) and run `npm ci`. Set `BETTER_AUTH_SECRET` to `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` and `BETTER_AUTH_URL=http://localhost:3000`. Never commit `.env`.
+2. **Local email.** Run `docker run --rm --name fitnesscoach-mailpit -p 1025:1025 -p 8025:8025 axllent/mailpit:latest`, set `SMTP_HOST=localhost`, `SMTP_PORT=1025`, `SMTP_SECURE=false` and `SMTP_FROM="FitnessCoach <noreply@fitnesscoach.local>"`. Verification mail appears at `http://localhost:8025`.
+3. **Database and app.** The local `DATABASE_URL` is `postgresql://fitnesscoach:fitnesscoach@localhost:5432/fitnesscoach?schema=public`. Run:
 
 ```powershell
-Copy-Item .env.example .env
-```
-
-Docker runs PostgreSQL only; run the Next.js application locally with npm.
-PostgreSQL uses host `localhost`, port `5432`, database `fitnesscoach`, username
-`fitnesscoach`, and password `fitnesscoach`. The expected `DATABASE_URL` is:
-
-```dotenv
-DATABASE_URL="postgresql://fitnesscoach:fitnesscoach@localhost:5432/fitnesscoach?schema=public"
-```
-
-Start PostgreSQL and check its status:
-
-```bash
 docker compose up -d
-docker compose ps
-```
-
-Wait until the `postgres` service reports `healthy`, then apply migrations, seed
-the exercise dataset, and start the application. Optional local tier logins are
-created when `DEMO_PASSWORD` is configured:
-
-For a database used with an older accounts branch, complete the
-[auth migration history update](docs/ACCOUNTS.md#migration-name-update) before
-deploying migrations. This avoids trying to recreate existing auth tables.
-
-```bash
 npx prisma migrate deploy
 npm run db:seed
 npm run dev
 ```
 
-These three commands are the same in PowerShell.
+Migrations create 23 models; the seed loads 876 exercises from free-exercise-db with cues. Register at `/sign-up`, verify through Mailpit and open `/account`. No Stripe key is needed.
 
-Stop PostgreSQL while keeping its data in the named volume:
+4. **Coach keys.** Set `GROQ_API_KEY` and `GEMINI_API_KEY`; `COACH_DEMO_MODE=1` and `GEMINI_MODEL=gemini-3.5-flash-lite` suit the demo.
+5. **Cloud storage.** In Cloudflare R2, create a bucket with public access off and an Object Read and Write token limited to it. Set `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `R2_BUCKET` in `.env` and in Vercel, then restart. Without them the photo screens say storage is not set up; tests use an in-memory store.
+6. **Demo logins.** Setting `DEMO_PASSWORD` (12 to 128 characters) creates verified local logins for the four tiers when the seed runs; this never happens on Vercel.
+7. **Optional Stripe.** Create one product with monthly and yearly prices, set `STRIPE_SECRET_KEY`, `STRIPE_MONTHLY_PRICE_ID` and `STRIPE_YEARLY_PRICE_ID`, run `stripe listen` with the events in `docs/BILLING.md` and set `STRIPE_WEBHOOK_SECRET` to the listener's `whsec_` secret, not a Dashboard endpoint secret. Configure the portal for payment-method updates and cancellation at period end, and turn off plan changes. Reaching Checkout alone does not verify payment reconciliation; follow the sandbox checks in `docs/BILLING.md`.
 
-```bash
-docker compose down
-```
+**Tests.** `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:integration` (needs `TEST_DATABASE_URL`; CI runs `npm run db:migrate:test`), `npm run build`, `npm run test:e2e`. CI runs all of them on every pull request. A fresh clone at `3c81182` passed setup, migrations, seed and signup through verification on 30 November ([evidence](docs/report/SETUP_VERIFICATION.md)).
 
-To reset the local database, remove the containers and named volume. This deletes
-all local PostgreSQL data; run migrations and seeding again after starting it:
+**Credentials.** [TODO: Nabeegh: write "Credentials sent to TA" after the password-protected archive goes to the TA, Xindan Zhang.]
 
-```bash
-docker compose down -v
-```
+## 8. Deployment Information
 
-### Accounts and access tiers
+Live URL: https://fitness-coach-psi-olive.vercel.app, on Vercel Hobby with Neon Free PostgreSQL in Washington D.C., beside Vercel's `iad1` functions. `vercel.json` runs `scripts/vercel-build.ts`, which checks that `DATABASE_URL` and `DATABASE_URL_UNPOOLED` name the same Neon branch, runs `prisma migrate deploy`, seeds the library with no demo logins and runs `next build` (D19). Each push to `main` redeploys production and applies migrations; each pull request gets a preview URL and its own Neon branch. Verification email is sent through Nodemailer with an SMTP provider (Resend) set in the Vercel environment.
 
-For signup, email verification, login, password recovery and account setup, see
-[the accounts guide](docs/ACCOUNTS.md). Add the Better Auth and SMTP values from
-`.env.example` to your existing `.env`, generate your own secret, and apply the
-new migration before using `/sign-up`. On `/account`, eligible users can start a
-one-time seven-day trial without a card. The guide explains server-side access
-checks, admin setup, and isolated database and browser tests. For Milestone 3
-Stripe test-mode Checkout, the billing portal and webhook setup, follow
-[the billing guide](docs/BILLING.md). Stripe settings are optional for free/trial
-access.
+Known limits: the free tiers of Groq, Gemini, Neon and Vercel rate-limit or cap usage, so the coach has a fallback chain and a demo mode. A coach streaming fault seen on the live app on 21 November was fixed in PR #124, merged on 22 November. [TODO: Nabeegh: one coach exchange on the live site, with its date.] The Stripe cancellation fix was merged on 3 December (#212) and deployed by Vercel; the live portal cancellation has not been repeated since.
 
-The [signed-in quiz/session guide](docs/QUIZ_SESSION_AUTH.md) covers user-owned
-plans and logs, plus optional local demo logins for all four tiers.
-The [coach-access guide](docs/COACH_ACCESS.md) covers effective tier checks,
-exercise-chat permissions and the database-backed AI plan request reservation.
+## 9. AI Assistance and Verification (summary)
 
-### Coach keys
+Four interactions, one per member, are in [`ai-session.md`](ai-session.md); the full log is [`docs/ai-session-full.md`](docs/ai-session-full.md).
 
-The coach reads its keys from `.env` (never committed). `COACH_PROVIDER` picks the provider that goes first (`groq` by default), and its key is required. If the other provider's key is also set, it becomes the fallback. `GROQ_MODEL` and `GEMINI_MODEL` override the default models.
+- **Where AI helped.** Drafting and reviewing code and tests (the streaming route, verifier tests, repeated-set-save tests), reading library documentation, debugging and checking sources. The team made architecture choices from evidence in `docs/RESEARCH.md` and `docs/COACH_EVAL.md`, using AI to explore options.
+- **A representative mistake.** On 21 November the live coach chat failed with `coach: stream failed unknown`. A first reading blamed the model providers. A local run showed both answering normally, and a throwaway route under `next dev` showed that `revalidatePath` throws inside a streamed response after the exchange was saved, so saved replies were reported as unsaved and each resend counted against the app's limit. The regression test failed on `main` before the fix (PR #124, issue #123).
+- **How correctness was verified.** Tests first, shown failing where behaviour changes; type check, lint and Prettier; unit, integration (PostgreSQL) and end-to-end suites in CI on the pushed commit; and a separate reviewer reading each change without the author's reasoning. Model output is never trusted directly: the verifier and guardrails are code.
+- **Limit.** AI-written tests that pass on the first run only pin existing behaviour (PR #128), so each pull request states which tests were red first.
+- **Evaluation.** The coach was evaluated against criteria written before each run (`docs/COACH_EVAL.md`). On 30 October, Groq and Gemini each passed the verifier on the first reply for 10 of 10 profiles with a capped exercise list; Groq's median reply took 3.5 s and Gemini's 9.9 s, so Groq stayed the lead provider. With the whole library offered, the production chain passed on the first reply for 9 of 10 profiles, the threshold set beforehand, and CI replays those replies.
+- **Each member.** Shubham used AI to find the files behind a missing cancellation notice and to add a failing test, then re-ran the sandbox flow and the billing tests. Farnaz used AI for review fixes and photo tests, then ran tests, lint and type check and tried large photos, non-image files and two tabs locally. Mohammad used AI to list quiz-schema edge cases, checked each against the schema and ran the focused and full tests.
 
-```dotenv
-COACH_PROVIDER="groq"
-GROQ_API_KEY=""     # console.groq.com/keys
-GEMINI_API_KEY=""   # aistudio.google.com/apikey
-```
+## 10. Individual Contributions
 
-For the demo, set `COACH_DEMO_MODE=1` and `GEMINI_MODEL="gemini-3.5-flash-lite"`, the fallback model the 30 October eval used (D6). Each provider call then stops after 8 seconds and nothing waits for a retry; the default Gemini Flash took a median of 9.9 seconds in the first eval round, so it would time out. When the coach fails, the user gets a coach plan written earlier (`src/lib/coach/demoPlans.json`) that passes the verifier for their profile, before the rule-based plan (D12 in [ARCHITECTURE.md](docs/ARCHITECTURE.md)). After a change to the plan prompt, refresh it from a new eval run with `npx tsx scripts/demo-plans.ts <results.jsonl> <prompt version>`.
+Merged pull requests by author on 4 December 2026: Nabeegh 76, Mohammad 12, Shubham 11, Farnaz 9. Commits on `main`: Nabeegh 450, Mohammad 104, Shubham 52, Farnaz 19. Many of Nabeegh's commits are small documentation and review-fix commits, so the entries below name the work.
 
-For user-scoped coach-call storage, see
-[COACH_EVENTS.md](docs/COACH_EVENTS.md). It explains the #52 migration, metadata,
-privacy boundaries and connecting the sink to an authenticated coach caller.
+**Nabeegh.** Built the foundation: Prisma schema and migrations, exercise seed and CI (#2). Built the AI coach (#11): providers with fallback, plan verifier, rule-based starter plan, hybrid and running weeks (#47, #54, #73, #97), chat with guardrails (#53, #100), streaming (#56), demo mode (#99), target effort (#101), model-call record fields (#98), the streaming fix (#124), "Personalize with the coach" (#127), and the coach evaluation with its CI replay. On deployment, wrote the repository side: `vercel.json`, `scripts/vercel-build.ts` and the preview and database-branch setup (#61, D19). Wrote the architecture and research documents and proposal section 2, set up shadcn/ui (#77), the root error state (#74) and loading states, built body weight and exports, and reviewed teammates' pull requests.
 
-### Checks
+**Shubham.** Built the accounts foundation: verified sign-in, password recovery, four access tiers and the one-time trial (#67), and Stripe sandbox subscriptions with the customer portal and signed-webhook reconciliation (#68). Connected the quiz and workout flow to verified users (#83), removed shared exercise-coach histories (#105), added entitlement guards and the persistent per-user plan limit (#107), user-owned coach-event storage (#108) and the guarded streamed chat endpoint (#119). Wrote the account, billing and storage guides and the PostgreSQL Docker setup (#27). During report verification, reproduced a missing cancellation notice; the fix is `325e6a1`, merged in #212.
 
-Tests come in three layers (8 November design review, decision 4): unit tests for pure logic, with saved model replies instead of live calls; API mocking at the provider boundary, so timeouts, invalid JSON and rate limits are tested on purpose; and integration tests against a real PostgreSQL 16 that CI has run on every pull request since #67 (accounts, trials and billing), including authentication and the quiz and session Server Actions (#83; more in #79, PR #81). Each owner tests their own slice.
+**Mohammad.** Built the workout flow (#39), the interactive body map (#70), the curated exercise library and cues (#102) and a coach-chat tie-break fix (#115), and wrote the proposal motivation (#31). Built joint-aware substitutions and the pain traffic light (#121, #122). Set up the production Vercel deployment and the Neon integration on his own accounts, on a call with Nabeegh and Farnaz, including production and preview environment variables. Configured the Resend SMTP provider for verification email and recorded it in the report (commit `5f1b32c`).
 
-The same checks CI runs on every pull request, in this order (CI first applies the migrations to a PostgreSQL 16 service with `npm run db:migrate:test`; locally, set `TEST_DATABASE_URL` and run it before the integration tests):
+**Farnaz.** Built progress tracking and cloud storage (#16). PR #109 added private photo storage on Cloudflare R2, with sharp resizing, metadata removal, signed viewing links and deletion that removes the file before the row. PR #110 added profile photos with a framing editor and protection against two tabs overwriting each other. PR #113 added the upload size limit and a browser test of photo shrinking. PR #114 added the Progress page and PR #120 the shared nav bar, one light and dark theme and the session body map. Farnaz also researched the nearby-gyms idea (#25) and recommended leaving it as future work.
 
-```bash
-npm run format:check
-npm run lint
-npm run typecheck
-npm test
-npm run test:integration
-npm run build
-npm run test:e2e
-```
+## 11. Lessons Learned and Concluding Remarks
 
-## Deploy
+**Nabeegh.** A model proposes; it does not supply facts. Every number and exercise it names must be checked against something the code owns, and that check is the feature. The failure that mattered most, the 21 November chat fault, was ours and not the provider's, and was found only because I reproduced the cause instead of guessing it. Rate limits on three free services pushed the design to a fallback chain, a cached demo path and per-pull-request databases. Reviews took longer than code in the last two weeks; small pull requests with one issue each kept them possible. I would wire the end-to-end path (quiz, plan, log, chat) on the deployed app in the first week of November, not the third.
 
-The app runs on Vercel (Hobby) with PostgreSQL on Neon (Free), connected through Vercel
-Storage; why is decision D19 in `docs/ARCHITECTURE.md`, and the setup was agreed at the
-17 November meeting (`docs/meetings/2026-11-17.md`, items 2 to 4). `vercel.json` sets the
-build command to `scripts/vercel-build.ts`. On production and preview deployments it
-first checks that `DATABASE_URL` and `DATABASE_URL_UNPOOLED` are both set and point at
-the same Neon branch, then runs `prisma migrate deploy` (over the direct URL), the
-exercise seed (`prisma db seed`, which upserts over the direct URL, with
-`DEMO_PASSWORD` blanked so no demo logins are created), and `next build` (with the
-pooled application URL). With any other `VERCEL_ENV` it stops and names
-the setting to turn on; a local build is `npm run build`.
+**Shubham.** I learned that account access depends on more than a successful sign-in or payment screen. Verification emails, trial expiry, subscription state and user ownership must agree across the interface, server and database. Stripe showed a scheduled cancellation while our account page did not, because the integration read one cancellation field and missed another. That taught me to compare real service responses with our assumptions even when tests pass. I would test the whole signup, verification, payment and cancellation journey earlier on a fresh setup and keep setup instructions current.
 
-The project belongs to Mohammad's Vercel Hobby account: Vercel lets only the owner of a
-personal-account repository import it. The repository stays public; Vercel's Hobby
-limits on commit authors apply to private repositories.
+**Mohammad.** I learned that a feature can look feasible alone and reveal integration problems only when the full journey, from quiz to plan to logging, is connected. We completed that path later than ideal, which left less time to find bugs at the boundaries between the interface, database and session state. I would build a small end-to-end version earlier, with simple screens and rule-based plans, and test it on the deployed app while changes are cheap.
 
-One-time setup (steps 1 to 3 were done on 17 November):
+**Farnaz.** Testing the app as a user would found problems no unit test caught. On the live site I found no way to leave the account page after signing in, no dark mode on the session page and body-map muscles outside the body. Each fix was small, but only clicking through every page showed them. Working in a shared codebase taught me to read reviews carefully and to raise issues in other people's code with the owner. Next time I would walk through the live site on a phone much earlier, not mostly on localhost near the deadline.
 
-1. Mohammad imports `harunm1/FitnessCoach` with **Add New > Project** and keeps the
-   detected Next.js preset; `vercel.json` supplies the build command.
-2. **Storage > Create Database > Neon**, Free plan, region Washington, D.C. (US East,
-   next to Vercel's default function region `iad1`; Neon has no Canadian region and the
-   region cannot be changed later). Neon Auth stays off: the app has its own sign-in.
-   Connect it to Production, Preview and Development, with **Create database branch for
-   deployment: Preview** on. The integration then sets `DATABASE_URL` (pooled, for the
-   app) and `DATABASE_URL_UNPOOLED` (direct, for the Prisma CLI); production uses the
-   Neon production branch, and each Git branch with a preview deployment gets its own
-   Neon branch, made from the project's default branch (the production branch unless
-   someone changes the default)
-   ([Neon Vercel-managed integration](https://neon.com/docs/guides/vercel-managed-integration#choose-a-production-branch),
-   checked 17 Nov 2026). The 17 Nov minutes record the prefix field as `DATABASE`,
-   giving `DATABASE_URL`; Neon's page describes a custom prefix as added in front
-   (`MYDB` gives `MYDB_DATABASE_URL`) and needed only when those names are already
-   taken. Check the names under **Settings > Environment Variables**: the app and this
-   build read exactly `DATABASE_URL` and `DATABASE_URL_UNPOOLED`, and a build stops
-   naming whichever is missing.
-3. Read the production domain from **Settings > Domains** (usually
-   `<project>.vercel.app`).
-4. Under **Settings > Build and Deployment**, **Build Command** can stay as it is: the
-   `buildCommand` in `vercel.json` overrides the dashboard value for every build
-   ([vercel.json reference](https://vercel.com/docs/project-configuration/vercel-json),
-   checked 20 Nov 2026). A leftover dashboard override changes nothing, but it is
-   worth removing so the dashboard does not show a command that never runs.
-5. Under **Settings > Environment Variables**, scoped as listed:
+## References
 
-   | Name                                                                               | Environment         | Value                                                                                                                                                       |
-   | ---------------------------------------------------------------------------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-   | `DATABASE_URL`, `DATABASE_URL_UNPOOLED`                                            | all                 | set by the Neon integration (step 2); never edit by hand                                                                                                    |
-   | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`           | Production          | the private progress-photo bucket and an Object Read & Write token (D3); set 17 Nov                                                                         |
-   | `GROQ_API_KEY`                                                                     | Production, Preview | from console.groq.com; set 17 Nov                                                                                                                           |
-   | `GEMINI_API_KEY`                                                                   | Production, Preview | from aistudio.google.com; set 17 Nov                                                                                                                        |
-   | `BETTER_AUTH_SECRET`                                                               | Production          | still needed: a random secret of 32 or more characters (the `node -e` line in `.env.example`)                                                               |
-   | `BETTER_AUTH_URL`                                                                  | Production          | still needed: the production origin, `https://<project>.vercel.app`, with no path                                                                           |
-   | `STRIPE_SECRET_KEY`, `STRIPE_MONTHLY_PRICE_ID`, `STRIPE_YEARLY_PRICE_ID`           | Production          | still needed: the Stripe sandbox (test mode) key and prices, as in `docs/BILLING.md`                                                                        |
-   | `STRIPE_WEBHOOK_SECRET`                                                            | Production          | still needed: the signing secret of a webhook registered for `https://<project>.vercel.app/api/stripe/webhook` with the events in `docs/BILLING.md`         |
-   | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_FROM`, `SMTP_USER`, `SMTP_PASSWORD` | Production          | still needed (not in the 17 Nov list): a hosted SMTP service with a verified sender; sign-up needs a verified address, and Mailpit does not exist on Vercel |
-
-   `COACH_PROVIDER` stays unset: the coach defaults to Groq. `DEMO_PASSWORD` is never
-   set on Vercel: demo logins are for local databases only.
-
-   On the same page, keep **Enable access to System Environment Variables** turned
-   on: the build reads `VERCEL_ENV` to decide whether to migrate, and stops with that
-   setting named whenever `VERCEL_ENV` is not `production` or `preview`.
-
-6. Deploy. Each push to `main` redeploys production and applies any new migration to
-   the Neon production branch, then the seed; each pull request gets its own preview
-   URL and its own Neon branch, migrated and seeded before the build. A build stops
-   before any step, with the variable named, if `VERCEL_ENV` is missing, a database URL
-   is missing or unreadable, the direct URL is the pooled one, or the two point at
-   different branches. Request size: a Vercel Function accepts a request body of at
-   most 4.5 MB and answers anything larger with `413 FUNCTION_PAYLOAD_TOO_LARGE`
-   ([Vercel Functions limits](https://vercel.com/docs/functions/limitations), checked
-   13 Nov 2026). Server Actions are function requests, so an upload sent through one
-   (photos, #16) must stay under that size on the hosted app, whatever
-   `serverActions.bodySizeLimit` says locally.
-7. Deployment Protection: new Vercel projects protect preview URLs with a Vercel login.
-   Previews are for checking the build and the migrations: auth is not configured on
-   them (`BETTER_AUTH_URL` and `BETTER_AUTH_SECRET` are Production only), so pages that
-   need a session show the error page there. Use the production URL for the demo.
-
-Migrations run before the new build goes live, so the running version briefly meets
-the new schema: keep migrations additive (new tables and nullable columns), and drop or
-rename in a later change. A preview branch is made from the default branch, so it holds
-a copy of production's accounts: treat preview URLs as private and keep Deployment
-Protection on. Neon deletes a preview branch when its last Vercel deployment is
-deleted: on Hobby, Vercel keeps preview deployments 30 days by default, or delete all
-of that Git branch's preview deployments by hand to clean up at once
-([preview branch cleanup](https://neon.com/docs/guides/vercel-branch-cleanup), checked
-17 Nov 2026); delete stale branches in the Neon console if the Free plan's branch limit
-is reached.
-
-The seed downloads the free-exercise-db list from GitHub (`prisma/seed.ts`) on every
-hosted build. If GitHub is unreachable, or the list upstream drops an exercise that has
-curated cues, the seed step fails and the build stops before going live; the running
-version stays up. Redeploy once GitHub answers; for a dropped exercise, update
-`prisma/exerciseCueData.ts`.
-
-If `prisma migrate deploy` fails partway through a migration, Prisma records the
-failure and refuses later deploys until it is resolved. Either undo whatever part of
-the migration did apply and run `npx prisma migrate resolve --rolled-back
-<migration_name>`, or finish the migration by hand and run `--applied` instead; run
-either with `DATABASE_URL` set to that branch's direct string (`DATABASE_URL_UNPOOLED`
-in Vercel), then redeploy.
-
-## How we work
-
-- Tasks live on the [project board](https://github.com/users/nabeegh-khan/projects/3): Backlog, Ready, In progress, In review, Done.
-
-- One Issue per task, assigned to whoever takes it.
-- Code: one short branch per Issue, named `name/issue-topic` (`farnaz/16-progress`), a pull request with `Closes #<n>`, one teammate review, squash and merge. Merge `main` into your branch every few days.
-- Reviews: a request gives three days. With no review by then, the author says so in a dated comment on the pull request and squash-merges (D14 in `docs/ARCHITECTURE.md`).
-- Documentation (`docs/`, README, meeting notes) goes straight to `main`, no pull request.
-- Commits: `<type>(<scope>): <summary>`, imperative, under 50 characters (`feat`, `fix`, `docs`, `chore`, `ci`).
-- Everyone commits their own work; the course reads contribution from the Git history.
-- Short meeting notes in `docs/meetings/`: decisions and next steps only. Decisions also go in the decisions table in `docs/ARCHITECTURE.md`. AI use logged in `ai-session.md`.
+- FitnessCoach team. (2026, November 25). _Competitor review_ (`docs/COMPETITORS.md`).
+- Future. (2026). _Future: Custom, 1-on-1 personal training_. https://future.co/
+- Google. (2026, November 25). _Get started with the Google Health Coach_. Google Health Help. https://support.google.com/googlehealth/answer/16961408
+- SensAI. (2026). _SensAI: Workout planner_. App Store. https://apps.apple.com/us/app/id6738963099
+- Sperandei, S., Vieira, M. C., & Reis, A. C. (2016). _Adherence to physical activity in an unsupervised setting: Explanatory variables for high attrition rates among fitness center members_. https://doi.org/10.1016/j.jsams.2015.12.522
