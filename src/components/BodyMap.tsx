@@ -272,7 +272,7 @@ export default function BodyMap({ exercises }: BodyMapProps) {
             </>
           ) : (
             <div className="flex min-h-56 items-center justify-center text-center">
-              <p className="max-w-xs text-sm leading-6 text-foreground/60">
+              <p className="max-w-xs text-sm leading-6 text-foreground/70">
                 Select a highlighted muscle area or a muscle name to open its
                 exercise references here.
               </p>

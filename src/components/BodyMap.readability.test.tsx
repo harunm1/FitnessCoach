@@ -113,9 +113,51 @@ const FIXED_TEXT = /^text-\[(#[0-9a-f]{6})\]$/i;
 // (https://regex101.com/?regex=%5Ebg-%5C%5B(%23%5B0-9a-f%5D%7B6%7D)%5C%5D%24&flags=i).
 const FIXED_BG = /^bg-\[(#[0-9a-f]{6})\]$/i;
 
+// Faded text colours in `root` that fall under 4.5:1 on the card, as "class ratio".
+function fadedFailures(
+  root: HTMLElement,
+  theme: (typeof THEMES)[number],
+): string[] {
+  return [...root.querySelectorAll("*")].flatMap((element) =>
+    classesOf(element).flatMap((name) => {
+      const match = FADED.exec(name);
+      if (!match) return [];
+      const colour = blend(
+        theme.foreground,
+        Number(match[1]) / PERCENT,
+        theme.card,
+      );
+      const ratio = contrastRatio(colour, theme.card);
+      return ratio < AA_NORMAL_TEXT
+        ? [`${name} ${ratio.toFixed(RATIO_PLACES)}`]
+        : [];
+    }),
+  );
+}
+
 describe.each(THEMES)(
   "Explore by muscle contrast, $name theme (#228)",
   (theme) => {
+    // Before a muscle is picked the panel shows its empty-state sentence instead.
+    it("keeps the empty panel's text at 4.5:1 or more", () => {
+      cleanup();
+      const { container } = render(<BodyMap exercises={exercises} />);
+      expect(fadedFailures(container, theme)).toEqual([]);
+    });
+
+    // A muscle with no library exercise shows the "No matching exercises" note.
+    it("keeps the no-match note at 4.5:1 or more", () => {
+      const other = screen
+        .getAllByRole("button", { pressed: false })
+        .find(
+          (button) =>
+            button.textContent !== "Chest" && button.textContent !== "back",
+        );
+      fireEvent.click(other!);
+      expect(screen.getByText(/No matching exercises/)).toBeTruthy();
+      expect(fadedFailures(section, theme)).toEqual([]);
+    });
+
     it("keeps every faded text colour at 4.5:1 or more on the card", () => {
       const failing = [...section.querySelectorAll("*")].flatMap((element) =>
         classesOf(element).flatMap((name) => {
