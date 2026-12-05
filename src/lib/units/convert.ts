@@ -116,7 +116,7 @@ export function formatDistance(km: number, unit: DistanceUnit): string {
   return `${fromKm(km, unit)} ${distanceLabel(unit)}`;
 }
 
-// "6:00 min/km" or "9:39 min/mi" (#174: the unit says it is minutes), or null when the run has no usable distance or time.
+// "6:00 min/km" or "9:39 min/mi", or null when the run has no usable distance or time.
 export function formatPace(
   distanceKm: number | null,
   seconds: number | null,
