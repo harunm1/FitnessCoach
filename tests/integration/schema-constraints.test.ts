@@ -662,3 +662,62 @@ describe("range checks", () => {
     await expect(insert()).resolves.toBeDefined();
   });
 });
+
+// Scheduled deload weeks (D50, #226): the cadence a plan stores is 4 to 8 weeks and a
+// skipped week is a week number, held by CHECKs in *_plan_deload_schedule.
+describe("deload schedule checks", () => {
+  const DELOAD_EVERY_MIN = 4;
+  const DELOAD_EVERY_MAX = 8;
+  const FIRST_WEEK = 1;
+
+  const planWith = async (data: {
+    deloadEveryWeeks?: number | null;
+    deloadSkippedWeek?: number | null;
+  }) => {
+    const user = await createUser();
+    return db.plan.create({
+      data: {
+        userId: user.id,
+        name: "Deload plan",
+        source: "DEFAULT",
+        ...data,
+      },
+    });
+  };
+
+  it("keeps a plan saved with no deload columns (every plan before D50)", async () => {
+    const plan = await planWith({});
+    expect(plan.deloadEveryWeeks).toBeNull();
+    expect(plan.deloadFrom).toBeNull();
+    expect(plan.deloadSkippedWeek).toBeNull();
+  });
+
+  it("accepts a cadence of 4 to 8 weeks", async () => {
+    await expect(
+      planWith({ deloadEveryWeeks: DELOAD_EVERY_MIN }),
+    ).resolves.toBeTruthy();
+    await expect(
+      planWith({ deloadEveryWeeks: DELOAD_EVERY_MAX }),
+    ).resolves.toBeTruthy();
+  });
+
+  it.each([
+    [
+      "a cadence below 4 weeks",
+      { deloadEveryWeeks: DELOAD_EVERY_MIN - 1 },
+      "Plan_deloadEveryWeeks_check",
+    ],
+    [
+      "a cadence above 8 weeks",
+      { deloadEveryWeeks: DELOAD_EVERY_MAX + 1 },
+      "Plan_deloadEveryWeeks_check",
+    ],
+    [
+      "a skipped week below 1",
+      { deloadSkippedWeek: FIRST_WEEK - 1 },
+      "Plan_deloadSkippedWeek_check",
+    ],
+  ])("rejects %s", async (_what, data, constraint) => {
+    await expect(planWith(data)).rejects.toThrow(checkViolation(constraint));
+  });
+});

@@ -21,10 +21,11 @@ const library = [
   },
 ];
 
-function database(profile: unknown) {
+function database(profile: unknown, activePlan: unknown = null) {
   return {
     profile: { findUnique: vi.fn().mockResolvedValue(profile) },
     exercise: { findMany: vi.fn().mockResolvedValue(library) },
+    plan: { findFirst: vi.fn().mockResolvedValue(activePlan) },
   };
 }
 
@@ -189,4 +190,34 @@ describe("loadPersonalizeInputs", () => {
       expect(db.exercise.findMany).not.toHaveBeenCalled();
     },
   );
+});
+
+describe("loadPersonalizeInputs and the deload schedule (D50)", () => {
+  const EIGHT_WEEKS = 8;
+  const SIX_WEEKS = 6;
+  const gym = {
+    trainingMode: "GYM",
+    daysPerWeek: DAYS_PER_WEEK,
+    equipment: [],
+    injuries: null,
+  };
+
+  it("gives the verifier the active plan's cadence, so the coach cannot push it back", async () => {
+    const db = database(gym, { deloadEveryWeeks: EIGHT_WEEKS });
+    const result = await inputsFor(db);
+    expect(result.profile.scheduledDeloadEveryWeeks).toBe(EIGHT_WEEKS);
+    expect(db.plan.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { userId: "owner", active: true } }),
+    );
+  });
+
+  it("uses the 6-week default for a plan saved before deloads were stored", async () => {
+    const result = await inputsFor(database(gym, { deloadEveryWeeks: null }));
+    expect(result.profile.scheduledDeloadEveryWeeks).toBe(SIX_WEEKS);
+  });
+
+  it("sets no cadence when the user has no active plan", async () => {
+    const result = await inputsFor(database(gym));
+    expect(result.profile.scheduledDeloadEveryWeeks).toBeUndefined();
+  });
 });

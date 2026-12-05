@@ -161,18 +161,25 @@ enum PlanSource {
 }
 
 model Plan {
-  id              Int        @id @default(autoincrement())
-  userId          String
-  user            User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  name            String
-  source          PlanSource
-  active          Boolean    @default(true)
+  id                Int        @id @default(autoincrement())
+  userId            String
+  user              User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name              String
+  source            PlanSource
+  active            Boolean    @default(true)
   // The program template this plan was built from (D38); null for plans built before
   // templates or without one. The id names a file in src/data/programTemplates; the
   // version says which edition of it.
-  templateId      String?
-  templateVersion Int?
-  createdAt       DateTime   @default(now())
+  templateId        String?
+  templateVersion   Int?
+  createdAt         DateTime   @default(now())
+  // Scheduled deload weeks (D50). All null on plans saved before D50, read as a deload
+  // every 6 weeks from createdAt. deloadEveryWeeks is 4 to 8 (CHECK in the migration);
+  // deloadFrom is the week count's start when a coach re-plan carried it over;
+  // deloadSkippedWeek is the one deload week the user chose to skip.
+  deloadEveryWeeks  Int?
+  deloadFrom        DateTime?
+  deloadSkippedWeek Int?
 
   days     PlanDay[]
   workouts Workout[]

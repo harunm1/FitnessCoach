@@ -295,6 +295,8 @@ describe("personalizePlan with the real generatePlan", () => {
         }),
       },
       exercise: { findMany: vi.fn().mockResolvedValue(everyCategory) },
+      // No active plan, so no deload cadence is checked (D50).
+      plan: { findFirst: vi.fn().mockResolvedValue(null) },
     };
     const s = steps({
       loadInputs: vi.fn(() =>

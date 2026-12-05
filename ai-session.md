@@ -1028,6 +1028,16 @@ A teammate's report of 26 November listed two things before the demo freeze: the
 
 **AI use:** an AI assistant wrote the tests and code from my task file, read the existing session, History and Import code, and ran the checks. A separate reviewer with no sight of the work read the full diff before each pull request. **Limits:** the report said "row menus" and I found only the Import selects; if the teammate meant something else I could not reproduce it. `window.confirm` is an unstyled browser box. **Tools:** git, gh, Vitest, Playwright, tsc, ESLint, Prettier, Prisma, a scratch PostgreSQL, MDN (CSS grid), an independent reviewer agent.
 
+## 4 and 5 December: scheduled deload weeks (D50, #226)
+
+The Programs page already described each template's deload variant ("Deload week, every N weeks"), but nothing in the app counted weeks or changed the workout when one came. I wrote D50 before any code, with the sources (Bell et al. 2022 and 2023, Rogerson et al. 2024, De Marco et al. 2024, Coleman et al. 2024, Bosquet et al. 2007, read 4 Dec). The rule is pure and rule-based: a deload every 6 weeks by default (a template plan keeps its own 6 to 8), counted in Toronto calendar days from the plan's start; in that week strength days keep their exercises and reps with half the sets, run days keep their pace with half the distance, and /session and the workout page show a label, one sentence on why, an effort cue and a Skip this deload button. A coach re-plan keeps the schedule: the plan schema allows a cadence of 4 to 8 only, the verifier rejects one later than the user's, and the coach save copies the old plan's start, cadence and skipped week inside the same locked transaction.
+
+**AI use:** an AI assistant wrote the decision row, the tests and the code from my task file, and ran the checks. Every module's tests were written first and shown failing. A separate reviewer with no sight of the work read the full diff; it found no error and three should-fix items. Two were fixed (the skip button now shows only while the deload week is current, with a test; D50 now says why a quiz or a template restarts the count). The third, a skip pressed in the same instant as a coach save, is left as a known limit.
+
+**Limits, said plainly:** half the sets is above the 0 to 25 percent volume cut most coaches report; the running rule extrapolates from taper studies; the plan stores no load, so the lighter weight is asked for through effort, while the Programs page still says 60 percent of usual weight. The fatigue rule of D21 is not linked. The migration and its CHECKs ran only in CI, not on a local database.
+
+**Tools:** git, gh, Vitest, tsc, ESLint, Prettier, Prisma (generate, migrate diff), PubMed search, an independent reviewer agent.
+
 ## 5 December: Explore by muscle readability on /session (#228)
 
 His report of 5 December said the Explore by muscle panel was too small to read. I measured before changing anything: 10 px labels, 12 to 14 px panel text, and three colour pairs under the WCAG AA ratio of 4.5:1 (grey text about 3.7:1, white on the selected muscle's orange about 3.0:1, the green Coach panel label about 2.3:1 on the dark card).

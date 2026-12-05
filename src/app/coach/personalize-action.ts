@@ -18,7 +18,7 @@ import {
 } from "@/lib/coach/personalize";
 import { loadPersonalizeInputs } from "@/lib/coach/personalizeInputs";
 import { coachModel } from "@/lib/coach/providers";
-import { saveWeek } from "@/lib/coach/saveWeek";
+import { saveCoachWeek } from "@/lib/coach/saveWeek";
 import { prisma } from "@/lib/prisma";
 
 // useActionState passes the previous state; it is not needed, so it is not declared.
@@ -59,15 +59,12 @@ export async function personalizeWithCoach(): Promise<PersonalizeState> {
         },
       ),
     save: async (plan) => {
-      await saveWeek(
-        prisma,
-        userId,
-        {
-          name: plan.name,
-          days: plan.days.map((day) => ({ kind: "STRENGTH" as const, ...day })),
-        },
-        "COACH",
-      );
+      // Keeps the old plan's deload schedule (D50).
+      await saveCoachWeek(prisma, userId, {
+        name: plan.name,
+        days: plan.days.map((day) => ({ kind: "STRENGTH" as const, ...day })),
+        deloadEveryWeeks: plan.deloadEveryWeeks,
+      });
     },
   });
   if (state.status === "saved") revalidatePath("/session");
