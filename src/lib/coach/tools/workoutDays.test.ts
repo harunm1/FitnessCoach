@@ -1,10 +1,12 @@
 // The user's workout days for coach memory (D60, #84): finished workouts grouped by calendar day
 // in the app's time zone, read for one user id only. Invented data only.
 import { describe, expect, it } from "vitest";
+import { dayKey } from "@/lib/progress/dates";
 import {
   groupWorkoutDays,
   loadWorkoutDays,
   MEMORY_DAYS,
+  memoryFromFor,
   type WorkoutRow,
 } from "./workoutDays";
 
@@ -83,5 +85,13 @@ describe("loadWorkoutDays", () => {
       },
       orderBy: { startedAt: "asc" },
     });
+  });
+});
+
+describe("the memory window (#259)", () => {
+  it("starts memoryFrom on the first day the query covers whole", () => {
+    const start = new Date(NOW.getTime() - MEMORY_WINDOW * DAY_MS);
+    // The query starts at an instant inside that calendar day, so the first whole day is the next.
+    expect(memoryFromFor(NOW)).toBe(dayKey(new Date(start.getTime() + DAY_MS)));
   });
 });

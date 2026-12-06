@@ -76,7 +76,14 @@ const DAYS: WorkoutDay[] = [
 
 describe("pastDayLines", () => {
   it("lists that day's sets in the user's unit, with the top set against the 8-week best", () => {
-    const lines = pastDayLines("2026-10-24", DAYS, [DEADLIFT], "LB", OLDEST);
+    const lines = pastDayLines(
+      "2026-10-24",
+      DAYS,
+      [DEADLIFT],
+      "LB",
+      OLDEST,
+      TODAY,
+    );
     const text = lines.join("\n");
     expect(lines[0]).toBe(
       "Workout on 24 Oct 2026 (this user's own logged sets):",
@@ -90,14 +97,62 @@ describe("pastDayLines", () => {
   });
 
   it("says when nothing was logged that day", () => {
-    expect(pastDayLines("2026-10-25", DAYS, [DEADLIFT], "LB", OLDEST)).toEqual([
-      "Workout on 25 Oct 2026: nothing logged that day.",
-    ]);
+    expect(
+      pastDayLines("2026-10-25", DAYS, [DEADLIFT], "LB", OLDEST, TODAY),
+    ).toEqual(["Workout on 25 Oct 2026: nothing logged that day."]);
   });
 
   it("says when the day is before the days the coach reads", () => {
-    expect(pastDayLines("2026-03-01", DAYS, [DEADLIFT], "LB", OLDEST)).toEqual([
+    expect(
+      pastDayLines("2026-03-01", DAYS, [DEADLIFT], "LB", OLDEST, TODAY),
+    ).toEqual([
       "1 Mar 2026 is before the days the coach reads (from 8 Aug 2026), so no sets are shown for it.",
     ]);
+  });
+});
+
+// Verifier findings on #259: later valid dates, future years, today, and old days.
+const OLD_DAY = "2026-08-20";
+const OLD_DAYS: WorkoutDay[] = [
+  {
+    day: OLD_DAY,
+    exercises: [
+      {
+        name: "Barbell Deadlift",
+        sets: [{ reps: FIVE, weightKg: toKg(BEST_LB, "LB") }],
+      },
+    ],
+  },
+];
+
+describe("namedDay after review (#259)", () => {
+  it("skips a day that does not exist and takes the next one named", () => {
+    expect(namedDay("31 Feb or 24 Oct?", TODAY)).toBe("2026-10-24");
+  });
+
+  it("reads no day from a future date with a year", () => {
+    expect(namedDay("24 Oct 2027 plan", TODAY)).toBeNull();
+    expect(namedDay("December 20, 2026", TODAY)).toBeNull();
+  });
+});
+
+describe("pastDayLines after review (#259)", () => {
+  it("says no finished workout yet for today, not 'nothing logged'", () => {
+    expect(pastDayLines(TODAY, DAYS, [DEADLIFT], "LB", OLDEST, TODAY)).toEqual([
+      "Workout on 6 Dec 2026: no finished workout logged yet today.",
+    ]);
+  });
+
+  it("gives no share of the 8-week best for a day more than 8 weeks back", () => {
+    const text = pastDayLines(
+      OLD_DAY,
+      OLD_DAYS,
+      [DEADLIFT],
+      "LB",
+      OLDEST,
+      TODAY,
+    ).join("\n");
+    expect(text).toContain("Barbell Deadlift: 5 x 225 lb.");
+    expect(text).not.toContain("8-week best");
   });
 });

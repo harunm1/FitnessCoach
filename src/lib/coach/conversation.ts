@@ -5,8 +5,7 @@ import { getNextPlanDayIndex } from "@/lib/workout/progression";
 import type { CoachContext } from "./chat";
 import { dayKey } from "@/lib/progress/dates";
 import { loadCoachData, type CoachData } from "./tools";
-import { daysBefore } from "./tools/period";
-import { loadWorkoutDays, MEMORY_DAYS } from "./tools/workoutDays";
+import { loadWorkoutDays, memoryFromFor } from "./tools/workoutDays";
 
 type Db = Pick<
   PrismaClient,
@@ -95,7 +94,7 @@ export async function coachContextFor(
     // For coach memory by date (D60): this user's own workout days, and the window they cover.
     workoutDays,
     today: dayKey(now),
-    memoryFrom: dayKey(daysBefore(MEMORY_DAYS, now)),
+    memoryFrom: memoryFromFor(now),
   };
 }
 

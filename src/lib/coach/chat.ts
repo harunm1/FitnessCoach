@@ -41,10 +41,16 @@ import {
   replyApprovesJump,
   type LoadVerdict,
 } from "./loadGuard";
-import { namedDay, pastDayLines, type WorkoutDay } from "./pastDay";
+import {
+  asksAboutOwnDay,
+  namedDay,
+  pastDayLines,
+  type WorkoutDay,
+} from "./pastDay";
 
 // The lines for a day the message names (D60), or none: the message names no day, or the
-// context carries no workout days.
+// context carries no workout days. Exercise names can come from imports, so each line goes
+// through asData like other user-supplied text: one line, no quotes, capped.
 function pastDayFacts(ctx: CoachContext, text: string): string[] {
   if (!ctx.workoutDays || !ctx.today || !ctx.memoryFrom) return [];
   const day = namedDay(text, ctx.today);
@@ -56,7 +62,8 @@ function pastDayFacts(ctx: CoachContext, text: string): string[] {
         ctx.workingWeights ?? [],
         ctx.weightUnit ?? "KG",
         ctx.memoryFrom,
-      );
+        ctx.today,
+      ).map(asData);
 }
 import { screenUserMessage, type SafetyClassifier } from "./safetyScreen";
 import type { ToolResult } from "./tools/types";
@@ -439,8 +446,11 @@ export async function prepareTurn(
 
   const guard = await screenUserMessage(text, classify);
   // Only the off-topic redirect is relaxed for an in-context follow-up; crisis,
-  // red-flag, pain, diagnosis, eating, self-worth and nutrition replies stand.
-  const followUp = guard.action === "OFF_TOPIC" && isFollowUp(text, recent);
+  // red-flag, pain, diagnosis, eating, self-worth and nutrition replies stand. A question about
+  // the user's own training on a named day ("What did I do on 24 Oct?", D60) is on topic too.
+  const followUp =
+    guard.action === "OFF_TOPIC" &&
+    (isFollowUp(text, recent) || asksAboutOwnDay(text, ctx.today));
   if (guard.action !== "ALLOW" && !followUp) return fixed(guard.reply);
 
   // Built before the call, outside its catch: a bug here is the app's, not a provider's.

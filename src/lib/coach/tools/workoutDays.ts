@@ -9,6 +9,11 @@ import { daysBefore } from "./period";
 
 export const MEMORY_DAYS = 120;
 
+// The first calendar day the query below covers whole. The query starts at an instant
+// MEMORY_DAYS before now, part-way through a day, so that day is not claimed as read.
+export const memoryFromFor = (now: Date) =>
+  dayKey(daysBefore(MEMORY_DAYS - 1, now));
+
 type StoredWeight = { toString(): string } | number | null;
 export type WorkoutRow = {
   startedAt: Date;

@@ -54,7 +54,10 @@ function withYear(
   year: number | undefined,
   today: string,
 ): string | null {
-  if (year !== undefined) return dayKeyOf(year, month, day);
+  if (year !== undefined) {
+    const given = dayKeyOf(year, month, day);
+    return given !== null && given <= today ? given : null;
+  }
   const thisYear = Number(today.slice(0, YEAR_LENGTH));
   const candidate = dayKeyOf(thisYear, month, day);
   if (candidate === null || candidate <= today) return candidate;
@@ -113,16 +116,39 @@ function relativeDays(text: string, today: string): Found[] {
   }));
 }
 
-// The first day the message names, as "2026-10-24", or null.
+// The first real past day the message names, as "2026-10-24", or null. A day that does not
+// exist (31 Feb) or is after today is skipped.
 export function namedDay(text: string, today: string): string | null {
   const first = [
     ...isoDays(text, today),
     ...dayMonthDays(text, today),
     ...monthDayDays(text, today),
     ...relativeDays(text, today),
-  ].sort((a, b) => a.index - b.index)[0];
+  ]
+    .filter((found) => found.day !== null)
+    .sort((a, b) => a.index - b.index)[0];
   return first?.day ?? null;
 }
+
+const OWN_TRAINING =
+  // A question about what the user did. Matches "what did I do", "did I", "how was my", "my workout",
+  // "was it too heavy", "I lifted"; not "what will the weather be". Tester: https://regex101.com/?regex=%5Cb(what%20did%20i%7Cdid%20i%7Chow%20(was%7Cdid)%20(my%7Ci%7Cit)%7Cmy%20(workout%7Csession%7Ctraining%7Clifts%3F%7Csets%3F%7Crun)%7Cwas%20it%7Ci%20(did%7Clifted%7Ctrained%7Cran))%5Cb&flags=i&testString=what%20did%20I%20do%20on%2024%20Oct%0Ahow%20was%20my%20workout%0Awas%20it%20too%20heavy%0Awhat%20will%20the%20weather%20be
+  /\b(what did i|did i|how (was|did) (my|i|it)|my (workout|session|training|lifts?|sets?|run)|was it|i (did|lifted|trained|ran))\b/i;
+
+// True when the message names a past day and asks about the user's own training on it.
+export function asksAboutOwnDay(
+  text: string,
+  today: string | undefined,
+): boolean {
+  return (
+    today !== undefined &&
+    namedDay(text, today) !== null &&
+    OWN_TRAINING.test(text)
+  );
+}
+
+// How far back a day's top set is still compared with the 8-week best.
+const SHARE_DAYS = 56;
 
 const weightText = (kg: number, unit: WeightUnit) =>
   `${fromKg(kg, unit)} ${LABEL[unit]}`;
@@ -135,12 +161,15 @@ function setText(set: DaySet, unit: WeightUnit): string {
     : `${set.reps} x ${weightText(set.weightKg, unit)}`;
 }
 
-// The weighted set with the highest estimated 1RM, against the lift's 8-week best.
+// The weighted set with the highest estimated 1RM, against the lift's 8-week best; none for a
+// day older than those 8 weeks, where the share would compare it with later training.
 function topSetLine(
   exercise: DayExercise,
   lifts: WorkingWeight[],
   unit: WeightUnit,
+  withinBestWindow: boolean,
 ): string[] {
+  if (!withinBestWindow) return [];
   const best = lifts.find((lift) => lift.exerciseName === exercise.name);
   const top = exercise.sets
     .filter(
@@ -155,14 +184,16 @@ function topSetLine(
   ];
 }
 
-// The prompt lines for a named day: its sets, a "nothing logged" line, or, for a day before
-// the window the context holds, a line saying so.
+// The prompt lines for a named day: its sets, a "nothing logged" line (for today, "no finished
+// workout yet", since a session in progress is not read), or, for a day before the window the
+// context holds, a line saying so.
 export function pastDayLines(
   day: string,
   days: WorkoutDay[],
   lifts: WorkingWeight[],
   unit: WeightUnit,
   oldest: string,
+  today: string,
 ): string[] {
   const label = calendarDayLabel(day);
   if (day < oldest) {
@@ -172,13 +203,18 @@ export function pastDayLines(
   }
   const found = days.find((d) => d.day === day);
   if (!found || found.exercises.length === 0) {
-    return [`Workout on ${label}: nothing logged that day.`];
+    return [
+      day === today
+        ? `Workout on ${label}: no finished workout logged yet today.`
+        : `Workout on ${label}: nothing logged that day.`,
+    ];
   }
+  const withinBestWindow = day >= shiftDay(today, -SHARE_DAYS);
   return [
     `Workout on ${label} (this user's own logged sets):`,
     ...found.exercises.flatMap((exercise) => [
       `- ${exercise.name}: ${exercise.sets.map((set) => setText(set, unit)).join(", ")}.`,
-      ...topSetLine(exercise, lifts, unit),
+      ...topSetLine(exercise, lifts, unit, withinBestWindow),
     ]),
   ];
 }
