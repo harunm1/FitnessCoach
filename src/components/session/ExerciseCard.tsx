@@ -36,6 +36,7 @@ import {
 } from "@/lib/workout/useDeviceValue";
 import { useCheckIn } from "./CheckInPanel";
 import PlateHelper from "./PlateHelper";
+import { emptyLoad } from "@/lib/workout/emptyLoad";
 import SetTable, { type SetDraft } from "./SetTable";
 
 type ExerciseCardProps = {
@@ -131,10 +132,21 @@ export default function ExerciseCard(props: ExerciseCardProps) {
     reps: string,
     weight: string,
   ): Promise<void> => {
+    // An empty box is the empty bar on a barbell lift, no weight where the box says
+    // Bodyweight or Optional, and a stop for any other equipment (#298).
+    let typedWeight = weight;
+    if (weight.trim() === "" && kind !== "REPS_ONLY") {
+      const empty = emptyLoad(props.equipment, props.weightUnit);
+      if (empty.action === "ask") {
+        setError("Enter the load.");
+        return;
+      }
+      if (empty.action === "use") typedWeight = empty.weight;
+    }
     const parsed = setLogSchema.safeParse({
       setNumber,
       reps,
-      weightKg: weightFieldToKg(weight, props.weightUnit),
+      weightKg: weightFieldToKg(typedWeight, props.weightUnit),
       painDuringSession: "",
       painNextMorning: score === null ? "" : String(score),
     });

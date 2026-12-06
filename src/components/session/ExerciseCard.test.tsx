@@ -30,6 +30,8 @@ vi.mock("@/lib/alerts/browserAlert", () => ({
   unlockAudio: vi.fn(),
   alertRestEnded: vi.fn(),
 }));
+import { toKg } from "@/lib/units/convert";
+import { EMPTY_BAR_LB } from "@/lib/workout/emptyLoad";
 import ExerciseCard from "./ExerciseCard";
 
 const base = {
@@ -218,7 +220,8 @@ describe("ExerciseCard", () => {
     expect(enqueue.mock.calls[0][0]).toMatchObject({ weightKg: "61.23" });
   });
 
-  it("queues an empty weight box as no weight when the unit is pounds", async () => {
+  // An empty box on a barbell lift is the empty bar (45 lb, or 20 kg), never bodyweight (#298).
+  it("logs the empty bar for a barbell set with the box empty, in pounds", async () => {
     render(<ExerciseCard {...base} weightUnit="LB" />);
     fireEvent.change(screen.getByLabelText("Weight (lb) for set 1"), {
       target: { value: "" },
@@ -229,8 +232,54 @@ describe("ExerciseCard", () => {
     expect(enqueue).toHaveBeenCalledTimes(1);
     expect(enqueue.mock.calls[0][0]).toMatchObject({
       setNumber: 1,
-      weightKg: null,
+      weightKg: String(toKg(EMPTY_BAR_LB, "LB")),
     });
+  });
+
+  it("logs the 20 kg bar for a barbell set with the box empty, in kilograms", async () => {
+    render(<ExerciseCard {...base} />);
+    fireEvent.change(screen.getByLabelText("Weight (kg) for set 1"), {
+      target: { value: "" },
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Log set 1" }));
+    });
+    expect(enqueue.mock.calls[0][0]).toMatchObject({ weightKg: "20" });
+  });
+
+  it("blocks a dumbbell set with the box empty and asks for the load", async () => {
+    render(<ExerciseCard {...base} equipment="dumbbell" />);
+    fireEvent.change(screen.getByLabelText("Weight (kg) for set 1"), {
+      target: { value: "" },
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Log set 1" }));
+    });
+    expect(enqueue).not.toHaveBeenCalled();
+    expect(screen.getByText("Enter the load.")).toBeTruthy();
+  });
+
+  it("still logs a body-only set with no weight", async () => {
+    render(<ExerciseCard {...base} equipment="body only" />);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Log set 1" }));
+    });
+    expect(enqueue.mock.calls[0][0]).toMatchObject({ weightKg: null });
+  });
+
+  it("still logs a band set with no weight, as the box says Optional", async () => {
+    render(
+      <ExerciseCard
+        {...base}
+        equipment="bands"
+        suggestedWeightKg={null}
+        previous={[]}
+      />,
+    );
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Log set 1" }));
+    });
+    expect(enqueue.mock.calls[0][0]).toMatchObject({ weightKg: null });
   });
 
   it("does not grow the table when an added row is logged", () => {
