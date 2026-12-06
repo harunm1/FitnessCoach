@@ -1108,7 +1108,7 @@ His report of 5 December said the Explore by muscle panel was too small to read.
 
 ## 6 December: coaching style picker (D57, #80)
 
-**What:** the coach screen has a "Coaching style" picker: technical (the default), supportive, direct, and strict (opt-in). A style changes one sentence of the coach's instructions, so only the wording of replies changes. The plan, the safety checks and the safety rules are the same for every style. The choice is kept in a cookie on the device.
+**What:** the coach screen has a "Coaching style" picker: "Technical coach" (the default), "Supportive coach", "Direct coach" and "Drill sergeant" (opt-in), the names I planned for them; an AI assistant renamed the labels before merge, tests first. A style changes one sentence of the coach's instructions, so only the wording of replies changes. The plan, the safety checks and the safety rules are the same for every style. The choice is kept in a cookie on the device.
 
 **AI use:** an AI assistant read the literature note and the chat prompt, chose a cookie over a new database column (a production migration the build does not run), and wrote D57, the tests and the code from my task file. The persona, prompt, request and page tests were run first and failed, then passed. A separate reviewer agent read the diff and found no error. It flagged three things, all fixed test-first: the strict sentence did not rule out urging training through pain, the picker kept the new style on screen after a failed save, and one paper in D57 was cited for something it does not test.
 
@@ -1121,3 +1121,11 @@ His report of 5 December said the Explore by muscle panel was too small to read.
 **AI use:** an AI assistant read the issue, the 10 November competitor note and the deload code, wrote D56, then the tests and the code from my task file, including one nullable database column with a CHECK. The rule, action, picker and page tests were written with the code; the new constraint test ran in CI, not on my laptop. A separate reviewer agent read the diff without seeing the build and found no error; it asked for an unused helper to be removed and for a test that the choice shows on a strength day and not on a run day, and both were done. A second agent checked only those fixed lines and found them clean.
 
 **Limits, said plainly:** the set and exercise counts are our own choice, not numbers from a study, and the competitor apps were not opened to check how they work. No browser test of the choice was run. A set queued offline for an exercise the short day hides would not show, which needs an old offline queue to happen.
+
+## 6 December: how-to video link for every exercise (D55, #173)
+
+**What:** every exercise on the workout page and in Explore by muscle has a "How-to videos" link, which opens a YouTube search for that exercise's form. The link is built in code from the exercise name, so the app never shows a video it hasn't checked. Asking either coach chat for a video gets a fixed reply that points to the link. The exercise panel's chat also removes web addresses from a model reply (http and https, www., and YouTube addresses without a scheme) and refuses a reply over 2,000 characters.
+
+**AI use:** an AI assistant wrote D55 from my task file, then the tests, which ran first and failed, then the link, the reply rules and the address removal. A separate reviewer agent found three should-fix items, which were fixed test-first. A delta check then found two real faults in a pattern for addresses without a scheme. That pattern deleted normal text such as "up.Push/pull" and slowed to seconds on a long dotted string. It was narrowed to YouTube hosts, with tests. A second reviewer found D55 describing the panel reply wrongly, which was corrected. A last check found no error.
+
+**Limits, said plainly:** a video request is recognised by the words video, YouTube and tutorial only, so "I watched a video on deadlifts, is it right?" gets the fixed reply instead of an answer. An address on another host written without a scheme (vimeo.com/x) is not removed. The /coach chat's streamed replies are not scanned for addresses.

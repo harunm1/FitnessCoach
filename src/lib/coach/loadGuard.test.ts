@@ -376,3 +376,114 @@ describe("the reply check ties a decline to the requested weight (second pass, #
     ).toBe(false);
   });
 });
+
+// Third pass (#247): bare numbers after a lift, past lifts, logged equipment, negated approvals.
+const BARE_ASK = 500;
+const PAST_PR_LB = 500;
+const DUMBBELL_LB = 80;
+const DUMBBELL_REPS = 8;
+describe("judgeLoad after the third pass (#247)", () => {
+  it.each([
+    "Can I deadlift 500?",
+    "Can I deadlift 500 next week?",
+    "Can I deadlift 500 by 2027?",
+  ])("reads %s as a single at 500 in the user's unit", (message) => {
+    expect(judgeLoad(message, LIFTS, "LB")?.requested).toMatchObject({
+      weight: BARE_ASK,
+      reps: SINGLE,
+    });
+  });
+
+  it("does not judge a past best, but still judges a request after it", () => {
+    expect(
+      judgeLoad(
+        `My deadlift PR is ${PAST_PR_LB} lb, what warm-up sets for 135 lb deadlift?`,
+        LIFTS,
+        "LB",
+      ),
+    ).toBeNull();
+    expect(
+      judgeLoad(
+        `I deadlifted 225 lb last week, can I do ${ASKED_LB} lb for 5?`,
+        LIFTS,
+        "LB",
+      )?.requested.weight,
+    ).toBe(ASKED_LB);
+  });
+
+  it("reads 'N sets of M' after a weight", () => {
+    expect(
+      judgeLoad("deadlift 500 lb 5 sets of 5", LIFTS, "LB")?.requested.reps,
+    ).toBe(FIVE);
+  });
+
+  it("gives no verdict when only another equipment's lift is logged", () => {
+    const dumbbellOnly = [
+      {
+        exerciseId: "db-bench",
+        exerciseName: "Dumbbell Bench Press",
+        weightKg: toKg(DUMBBELL_LB, "LB"),
+        reps: DUMBBELL_REPS,
+        e1rmKg: toKg(DUMBBELL_LB * (1 + DUMBBELL_REPS / 30), "LB"),
+      },
+    ];
+    expect(
+      judgeLoad("Can I bench 185 lb for 5?", dumbbellOnly, "LB"),
+    ).toBeNull();
+  });
+});
+
+describe("the reply check reads negation (third pass, #247)", () => {
+  const verdict = judgeLoad("deadlift 10 x 500 lb?", LIFTS, "LB");
+  if (!verdict) throw new Error("expected a verdict");
+  const next = `10 x ${verdict.next.weight} lb`;
+
+  it.each([
+    `500 lb isn't unreasonable. Try ${next} first.`,
+    `There's no reason you can't do 500 lb. Warm up with ${next}.`,
+    `500 lb is not too heavy for you. Start at ${next}.`,
+  ])("rejects %s", (reply) => {
+    expect(replyApprovesJump(reply, verdict)).toBe(true);
+  });
+
+  it.each([
+    `Not 500 lb yet, but you can hit ${next}.`,
+    `Too big a jump. You can do ${next} now.`,
+    `Yes, 500 lb is too much. Do ${next}.`,
+    `500 lb is too much right now, which isn't doable safely. Do ${next}.`,
+  ])("keeps %s", (reply) => {
+    expect(replyApprovesJump(reply, verdict)).toBe(false);
+  });
+});
+
+// Delta check after the third pass (#247): clause words, counts, and negated risk.
+const BENCH_ASK_LB = 300;
+describe("load guard after the delta check of the third pass (#247)", () => {
+  it("judges a request after 'so' or 'but' following a past lift", () => {
+    expect(
+      judgeLoad("I pressed 135 so can I bench 300 lb?", LIFTS, "LB")?.requested
+        .weight,
+    ).toBe(BENCH_ASK_LB);
+    expect(
+      judgeLoad("I did 225 but can I deadlift 500 lb?", LIFTS, "LB")?.requested
+        .weight,
+    ).toBe(ASKED_LB);
+  });
+
+  it.each([
+    "Can I deadlift 300 reps in a month?",
+    "bench 300 times this year?",
+    "deadlift on day 400?",
+  ])("reads no weight from the count in %s", (message) => {
+    expect(judgeLoad(message, LIFTS, "LB")).toBeNull();
+  });
+
+  const verdict = judgeLoad("deadlift 10 x 500 lb?", LIFTS, "LB");
+  if (!verdict) throw new Error("expected a verdict");
+  it.each([
+    `500 lb isn't risky. Try 10 x ${verdict.next.weight} lb first.`,
+    `You can handle it. Start at 10 x ${verdict.next.weight} lb.`,
+  ])("rejects %s", (reply) => {
+    expect(replyApprovesJump(reply, verdict)).toBe(true);
+  });
+});
