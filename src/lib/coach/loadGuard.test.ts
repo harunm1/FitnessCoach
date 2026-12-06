@@ -455,3 +455,35 @@ describe("the reply check reads negation (third pass, #247)", () => {
     expect(replyApprovesJump(reply, verdict)).toBe(false);
   });
 });
+
+// Delta check after the third pass (#247): clause words, counts, and negated risk.
+const BENCH_ASK_LB = 300;
+describe("load guard after the delta check of the third pass (#247)", () => {
+  it("judges a request after 'so' or 'but' following a past lift", () => {
+    expect(
+      judgeLoad("I pressed 135 so can I bench 300 lb?", LIFTS, "LB")?.requested
+        .weight,
+    ).toBe(BENCH_ASK_LB);
+    expect(
+      judgeLoad("I did 225 but can I deadlift 500 lb?", LIFTS, "LB")?.requested
+        .weight,
+    ).toBe(ASKED_LB);
+  });
+
+  it.each([
+    "Can I deadlift 300 reps in a month?",
+    "bench 300 times this year?",
+    "deadlift on day 400?",
+  ])("reads no weight from the count in %s", (message) => {
+    expect(judgeLoad(message, LIFTS, "LB")).toBeNull();
+  });
+
+  const verdict = judgeLoad("deadlift 10 x 500 lb?", LIFTS, "LB");
+  if (!verdict) throw new Error("expected a verdict");
+  it.each([
+    `500 lb isn't risky. Try 10 x ${verdict.next.weight} lb first.`,
+    `You can handle it. Start at 10 x ${verdict.next.weight} lb.`,
+  ])("rejects %s", (reply) => {
+    expect(replyApprovesJump(reply, verdict)).toBe(true);
+  });
+});
