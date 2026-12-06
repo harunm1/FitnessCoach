@@ -134,6 +134,12 @@ describe("/session (landing)", () => {
     expect(picker).toBeGreaterThan(-1);
     expect(picker).toBeLessThan(start);
     expect(start).toBeLessThan(log);
+    // The picker ends before the row starts: the row is not wrapped around the picker.
+    const rowStart = html.indexOf(
+      '<div class="flex flex-wrap items-center gap-4">',
+    );
+    expect(html.indexOf("</fieldset>")).toBeLessThan(rowStart);
+    expect(rowStart).toBeLessThan(start);
     // Nothing from the picker sits between the two buttons, so they share one row.
     const between = html.slice(start, log);
     expect(between).not.toContain("<fieldset");
@@ -155,7 +161,11 @@ describe("/session (landing)", () => {
       html.indexOf("Start workout"),
     );
     expect(link).toContain('href="/progress#run-log"');
-    expect(link).toContain("border border-foreground");
+    expect(link.startsWith("<a ")).toBe(true);
+    // A border dark enough to see on the light theme (at least 3:1 against the page).
+    expect(link).toContain("border border-foreground/60");
+    expect(link).toContain("px-5");
+    expect(startButton).toContain("px-5");
     expect(link).not.toContain("underline");
     expect(startButton).toContain("min-h-12");
     expect(link).toContain("min-h-12");
