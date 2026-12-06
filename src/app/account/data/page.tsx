@@ -11,6 +11,14 @@ import {
   getEarlierReports,
   reportLinesOnly,
 } from "@/lib/coach/tools/earlierReports";
+import {
+  getPlanChanges,
+  planChangeLinesOnly,
+} from "@/lib/coach/tools/planChanges";
+import {
+  getStatedPreferences,
+  preferenceLinesOnly,
+} from "@/lib/coach/tools/statedPreferences";
 import { EXPORTS_KEPT } from "@/lib/exports/limits";
 import { exportLabel } from "@/lib/exports/names";
 import { loadAvatar } from "@/lib/photos/avatar";
@@ -32,17 +40,22 @@ const sizeText = (bytes: number) =>
 
 export default async function YourDataPage() {
   const user = await requireUser();
-  const [avatar, exports, memory] = await Promise.all([
-    loadAvatar(user.id),
-    prisma.dataExport.findMany({
-      where: { userId: user.id },
-      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-      take: EXPORTS_KEPT,
-      select: { id: true, kind: true, bytes: true, createdAt: true },
-    }),
-    // The same lines the coach reads on every turn (D61).
-    getEarlierReports(prisma, user.id, new Date()),
-  ]);
+  const now = new Date();
+  const [avatar, exports, memory, preferences, planChanges] = await Promise.all(
+    [
+      loadAvatar(user.id),
+      prisma.dataExport.findMany({
+        where: { userId: user.id },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        take: EXPORTS_KEPT,
+        select: { id: true, kind: true, bytes: true, createdAt: true },
+      }),
+      // The same lines the coach reads on every turn (D61, D62).
+      getEarlierReports(prisma, user.id, now),
+      getStatedPreferences(prisma, user.id, now),
+      getPlanChanges(prisma, user.id, now),
+    ],
+  );
 
   return (
     <AccountTheme
@@ -127,6 +140,8 @@ export default async function YourDataPage() {
         <CoachMemory
           clearAction={clearCoachMemory}
           reports={reportLinesOnly(memory.lines)}
+          preferences={preferenceLinesOnly(preferences.lines)}
+          planChanges={planChangeLinesOnly(planChanges.lines)}
         />
       </div>
     </AccountTheme>

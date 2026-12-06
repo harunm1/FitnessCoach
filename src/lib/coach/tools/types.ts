@@ -5,7 +5,9 @@ export type ToolName =
   | "getRecentWorkouts"
   | "getExerciseHistory"
   | "getBodyWeightTrend"
-  | "getEarlierReports";
+  | "getEarlierReports"
+  | "getStatedPreferences"
+  | "getPlanChanges";
 
 export type ToolResult = {
   name: ToolName;
