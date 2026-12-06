@@ -37,7 +37,7 @@ export default function ExerciseCoachChat({
         <ol aria-label="Coach conversation" className="mt-3 space-y-3 p-0">
           {state.turns?.map((turn, index) => (
             <li
-              className={`max-w-[95%] list-none px-3 py-2 text-sm leading-6 ${turn.role === "USER" ? "ml-auto border border-foreground/10 bg-[#f5f6f2]" : "border-l-2 border-[#245c43] text-foreground/80"}`}
+              className={`max-w-[95%] list-none px-3 py-2 text-sm leading-6 ${turn.role === "USER" ? "ml-auto border border-foreground/10 bg-foreground/10" : "border-l-2 border-[#245c43] text-foreground/80"}`}
               key={`${index}-${turn.role}-${turn.content.slice(0, 24)}`}
             >
               {turn.content}
@@ -57,7 +57,7 @@ export default function ExerciseCoachChat({
         </label>
         <input
           autoComplete="off"
-          className="min-h-10 w-full border border-foreground/20 bg-white px-3 text-sm outline-none focus:border-[#245c43] focus:ring-2 focus:ring-[#245c43]/10"
+          className="min-h-10 w-full border border-foreground/20 bg-background px-3 text-sm outline-none focus:border-[#245c43] focus:ring-2 focus:ring-[#245c43]/10"
           disabled={isPending}
           id={`coach-question-${exerciseId}`}
           maxLength={500}
