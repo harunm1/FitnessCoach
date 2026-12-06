@@ -78,9 +78,11 @@ export function buildExerciseChatMessages(
   ];
 }
 
+const MAX_REPLY_CHARS = 2000;
+
 export function readAssistantReply(reply: string): string | null {
   const answer = reply.trim();
-  return answer.length > 0 && answer.length <= 2000 ? answer : null;
+  return answer.length > 0 && answer.length <= MAX_REPLY_CHARS ? answer : null;
 }
 
 // One answer in the exercise panel (#173, D55): a video request gets the fixed pointer to
@@ -98,5 +100,8 @@ export async function answerExerciseQuestion(
   if (safe && asksForVideo(question)) {
     return exerciseVideoReply(exerciseName);
   }
-  return readAssistantReply(removeWebAddresses(await ask()));
+  // Over the length limit is refused first: address removal is bounded by that length.
+  const raw = (await ask()).trim();
+  if (raw.length > MAX_REPLY_CHARS) return null;
+  return readAssistantReply(removeWebAddresses(raw));
 }

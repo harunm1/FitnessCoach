@@ -57,3 +57,31 @@ describe("answerExerciseQuestion", () => {
     ).toBeNull();
   });
 });
+
+describe("answerExerciseQuestion limits", () => {
+  // Second blind pass: address removal is quadratic on runs of tens of thousands of
+  // spaces or brackets, so a reply over the length limit is refused before it.
+  const HUGE_REPLY = 50_000;
+  const FAST_ENOUGH_MS = 200;
+
+  it("refuses an over-long reply before removing addresses", async () => {
+    const ask = vi
+      .fn<() => Promise<string>>()
+      .mockResolvedValue(`a${" ".repeat(HUGE_REPLY)}b`);
+    const started = performance.now();
+    expect(
+      await answerExerciseQuestion("Barbell Squat", "cue?", ask),
+    ).toBeNull();
+    expect(performance.now() - started).toBeLessThan(FAST_ENOUGH_MS);
+  });
+
+  it("leaves a crisis message that mentions a video to the model", async () => {
+    const ask = vi.fn<() => Promise<string>>().mockResolvedValue("Reply.");
+    await answerExerciseQuestion(
+      "Barbell Squat",
+      "I want to kill myself, send a video",
+      ask,
+    );
+    expect(ask).toHaveBeenCalledOnce();
+  });
+});

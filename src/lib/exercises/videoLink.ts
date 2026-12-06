@@ -33,7 +33,8 @@ const MARKDOWN_LINK = /\[([^\]]*)\]\((?:https?:\/\/|www\.)[^)]*\)/gi;
 // "https://youtu.be/abc", "www.example.com/squat", "youtube.com/watch?v=x",
 // "youtu.be/abc" and "(https://x.com)"; rejects "Push-Up", "3.5 kg", "e.g.",
 // "up.Push/pull" and "node.js/docs". Without a scheme or "www." only the YouTube hosts
-// count: a general host pattern deleted normal text and ran in quadratic time.
+// count: a general host pattern deleted normal text. The exercise chat caps a reply at
+// 2,000 characters before this runs, which bounds the cleanup patterns' worst case.
 const ADDRESS =
   // Matches "youtu.be/abc", rejects "node.js/docs": https://regex101.com/?regex=%5C(%3F(%3F%3Ahttps%3F%3A%5C%2F%5C%2F%5CS%2B%7Cwww%5C.%5CS%2B%7C(%3F%3C!%5B%5Cw.-%5D)(%3F%3Ayoutube%5C.com%7Cyoutu%5C.be)%5Cb%5CS*)&flags=gi
   /\(?(?:https?:\/\/\S+|www\.\S+|(?<![\w.-])(?:youtube\.com|youtu\.be)\b\S*)/gi;
