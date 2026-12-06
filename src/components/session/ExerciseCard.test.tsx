@@ -188,6 +188,40 @@ describe("ExerciseCard", () => {
     });
   });
 
+  // Sets logged before #307 with no weight stay as logged when corrected: the empty-box rule
+  // is for a fresh tick, and a stopped set has no box to fill.
+  it.each(["barbell", "dumbbell"])(
+    "corrects a stopped %s set that was stored with no weight and keeps it with no weight",
+    async (equipment) => {
+      render(
+        <ExerciseCard
+          {...base}
+          equipment={equipment}
+          serverSets={[
+            {
+              id: 1,
+              setNumber: 1,
+              reps: 8,
+              weightKg: null,
+              painDuringSession: null,
+              painNextMorning: 7,
+            },
+          ]}
+        />,
+      );
+      await act(async () => {
+        fireEvent.click(
+          screen.getByRole("button", { name: "Correct logged set 1" }),
+        );
+      });
+      expect(enqueue.mock.calls[0][0]).toMatchObject({
+        setNumber: 1,
+        weightKg: null,
+      });
+      expect(screen.queryByText("Enter the load.")).toBeNull();
+    },
+  );
+
   it("refuses a check-in that is not a whole number from 0 to 10 instead of treating it as skipped", () => {
     window.localStorage.setItem("fc.checkin.7", "60");
     render(<ExerciseCard {...base} />);
