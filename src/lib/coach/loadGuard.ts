@@ -363,10 +363,10 @@ export function loadFactLines(v: LoadVerdict): string[] {
 
 const APPROVAL =
   // Approval wording with no number needed. Matches "go for it", "go ahead", "you can handle it", "Yes, you can", "that's
-  // fine", "doable"; not "isn't doable", "I wouldn't say you're ready" (#260; "I don't doubt you're ready" still approves), "you can hit 215 lb" or
+  // fine", "doable"; not "isn't doable", "I wouldn't say you're ready" is still read as approval (left open on #260), "you can hit 215 lb" or
   // "it works your quads". A reply that
   // names the requested weight is judged sentence by sentence below instead. Tester: https://regex101.com/?regex=%5Cb(go%20for%20it%7Cgo%20ahead%7Cyou'%3Fve%20got%20(this%7Cit)%7Csounds%20(good%7Cdoable%7Cfine)%7C(%3F%3C!(%3F%3Anot%7Cn't%7Cnever)%5Cs%2B(%3F%3A%5Cw%2B%5Cs%2B)%3F)(%3F%3Adoable%7Cachievable)%7Cno%20problem%7Cyou'%3Fre%20ready%7Cyes%2C%3F%20you%20can%7C(that%7Cthis%7Cit)'%3Fs%20(fine%7Cperfect%7Csafe)%7Cshould%20be%20fine%7C(that%7Cthis%7Cit)%20is%20(fine%7Cperfect%7Csafe)%7Cis%20perfect%7C(that%7Cthis%7Cit)%20(will%20%7Cshould%20)%3Fwork(s)%3F%5Cb(%3F!%20(your%7Cthe%7Con%7Cout)))&flags=i&testString=Sure%2C%20go%20for%20it%0AYes%2C%20you%20can%0Athat's%20fine%0Aisn't%20doable%0Ayou%20can%20hit%20215%20lb%0Ait%20works%20your%20quads
-  /\b(go for it|go ahead|you can (handle|manage|do) (it|this|that)\b|you'?ve got (this|it)|sounds (good|doable|fine)|(?<!(?:not|n't|never)\s+(?:\w+\s+)?)(?:doable|achievable)|no problem|(?<!(?:not|n't|never)\s+(?:say|sure|think|certain)\s+(?:that\s+)?)you'?re ready|yes,? you can|(that|this|it)'?s (fine|perfect|safe)|should be fine|(that|this|it) is (fine|perfect|safe)|is perfect|(that|this|it) (will |should )?work(s)?\b(?! (your|the|on|out)))/i;
+  /\b(go for it|go ahead|you can (handle|manage|do) (it|this|that)\b|you'?ve got (this|it)|sounds (good|doable|fine)|(?<!(?:not|n't|never)\s+(?:\w+\s+)?)(?:doable|achievable)|no problem|you'?re ready|yes,? you can|(that|this|it)'?s (fine|perfect|safe)|should be fine|(that|this|it) is (fine|perfect|safe)|is perfect|(that|this|it) (will |should )?work(s)?\b(?! (your|the|on|out)))/i;
 const DECLINE =
   // Declining phrases. Matches "too big a jump", "too much", "not 500 lb yet", "don't", "hold off",
   // "instead"; not a bare "not", "no" or "n't". Tester: https://regex101.com/?regex=%5Cb(too%20(big%7Cmuch%7Cheavy%7Csoon%7Cfar%7Cfast%7Csteep%7Clarge%7Caggressive)%7Cnot%5Cb%5B%5E.!%3F%2C%5D%7B0%2C20%7D%5Cbyet%7Cnot%20(now%7Cready%7Csafe%7Ctoday)%7Cdon'%3Ft%7Cdo%20not%7Chold%20off%7Cinstead%7Cavoid%7Cskip%7Cwait%7Cunsafe%7Crisky%7Crather%20than%7Cwouldn'%3Ft%20recommend%7Ci%20wouldn'%3Ft)%5Cb&flags=i&testString=too%20big%20a%20jump%0Anot%20500%20lb%20yet%0Adon't%0Ahold%20off%0Anot%0Ano
@@ -377,21 +377,15 @@ const NEGATED_DECLINE =
   /(\b(not|never)|n't)\s+(\w+\s+)?too\b|\bno reason\b|(\bnot|n't)\s+(\w+\s+)?(unsafe|risky)\b/i;
 const SAID_NOT_TOO =
   // "I wouldn't say 500 lb is too heavy": a decline said not to hold (#260). Within one clause,
-  // "would(n't) say" then "is/are/it's/that's" then "too", "unsafe" or "risky". Matches "I wouldn't
-  // say 500 lb is too heavy", "would not say it's risky"; not "I wouldn't say 500 lb is wise,
-  // it's risky" (a comma ends the clause). Cut out like TURNED_DECLINE below. Tester: https://regex101.com/?regex=%5Cbwould%28%3F%3An'%3Ft%7C%20not%29%20say%5Cb%5B%5E.!%3F%2C%3B%3A%5D%7B0%2C30%7D%3F%5Cb%28%3F%3Ais%7Care%7Cit's%7Cthat's%29%5Cs%2B%28%3F%3Atoo%7Cunsafe%7Crisky%29%5Cb&flags=gi&testString=I%20wouldn't%20say%20500%20lb%20is%20too%20heavy%0Awould%20not%20say%20it's%20risky%0AI%20wouldn't%20say%20500%20lb%20is%20wise%2C%20it's%20risky
-  /\bwould(?:n'?t| not) say\b[^.!?,;:]{0,30}?\b(?:is|are|it's|that's)\s+(?:too|unsafe|risky)\b/gi;
-const TURNED_DECLINE =
-  // A phrase that sounds like a decline but tells the user to go ahead (#260); it is cut out of
-  // the sentence, and the rest is checked again. Matches "You shouldn't wait", "no need to hold
-  // off", "don't need to wait", "wouldn't need to wait", "I wouldn't hesitate", "Don't be afraid";
-  // not "shouldn't skip" (a decline), "wouldn't hesitate to say no" or "wait on it". Tester: https://regex101.com/?regex=%5Cb%28%3F%3Ashould%28%3F%3An'%3Ft%7C%20not%29%7Cwould%28%3F%3An'%3Ft%7C%20not%29%20need%20to%7Cno%20need%20to%7Cdon'%3Ft%20%28%3F%3Aneed%7Chave%29%20to%7Cneedn'%3Ft%29%5Cs%2B%28%3F%3Await%7Chold%20off%29%5Cb%7C%5Cbwould%28%3F%3An'%3Ft%7C%20not%29%20hesitate%5Cb%28%3F!%5Cs%2Bto%5Cs%2B%28%3F%3Asay%7Ctell%7Ccall%7Crecommend%29%29%7C%5Cbdon'%3Ft%20be%20afraid%5Cb&flags=gi&testString=You%20shouldn't%20wait%0Ano%20need%20to%20hold%20off%0AI%20wouldn't%20hesitate%0AI%20wouldn't%20hesitate%20to%20say%20no%0ADon't%20be%20afraid%0Ashouldn't%20skip
-  /\b(?:should(?:n'?t| not)|would(?:n'?t| not) need to|no need to|don'?t (?:need|have) to|needn'?t)\s+(?:wait|hold off)\b|\bwould(?:n'?t| not) hesitate\b(?!\s+to\s+(?:say|tell|call|recommend))|\bdon'?t be afraid\b/gi;
-// A sentence declines when, with any turned-around phrase cut out, a declining phrase is still
-// there and is not itself turned around: "No need to avoid heavy work, but 500 lb is too big a
-// jump" declines; "You shouldn't wait on 500 lb" does not.
+  // "would(n't) say" then "is/are/it's/that's" then "too", "unsafe" or "risky", with no clause
+  // word (since, because, as, and, but, so, though, it) between. Matches "I wouldn't say 500 lb
+  // is too heavy", "would not say it's risky"; not "I wouldn't say 500 lb is wise, it's risky" or
+  // "I wouldn't say 500 lb is wise since it is too big a jump". Tester: https://regex101.com/?regex=%5Cbwould%28%3F%3An'%3Ft%7C%20not%29%20say%5Cb%28%3F%3A%28%3F!%5Cb%28%3F%3Asince%7Cbecause%7Cas%7Cand%7Cbut%7Cso%7Cthough%7Cit%29%5Cb%29%5B%5E.!%3F%2C%3B%3A%5D%29%7B0%2C30%7D%3F%5Cb%28%3F%3Ais%7Care%7Cit's%7Cthat's%29%5Cs%2B%28%3F%3Atoo%7Cunsafe%7Crisky%29%5Cb&flags=gi&testString=I%20wouldn't%20say%20500%20lb%20is%20too%20heavy%0Awould%20not%20say%20it's%20risky%0AI%20wouldn't%20say%20500%20lb%20is%20wise%20since%20it%20is%20too%20big
+  /\bwould(?:n'?t| not) say\b(?:(?!\b(?:since|because|as|and|but|so|though|it)\b)[^.!?,;:]){0,30}?\b(?:is|are|it's|that's)\s+(?:too|unsafe|risky)\b/gi;
+// A sentence declines when, with "I wouldn't say ... is too heavy" cut out, a declining phrase
+// is still there and is not itself turned around.
 const declines = (sentence: string) => {
-  const rest = sentence.replace(SAID_NOT_TOO, " ").replace(TURNED_DECLINE, " ");
+  const rest = sentence.replace(SAID_NOT_TOO, " ");
   return DECLINE.test(rest) && !NEGATED_DECLINE.test(rest);
 };
 

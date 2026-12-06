@@ -176,24 +176,6 @@ function liftRightAfter(
   return close ? next.n : undefined;
 }
 
-// The lift named nearest before a weight, or with none before, the first one named after it.
-function nearestLift(
-  weight: Placed,
-  named: NamedLift[],
-): NamedLift | undefined {
-  const before = named
-    .map((n) => ({
-      n,
-      last: Math.max(-1, ...n.anchors.filter((a) => a < weight.at)),
-    }))
-    .filter(({ last }) => last >= 0)
-    .sort((a, b) => b.last - a.last)[0]?.n;
-  if (before) return before;
-  return named
-    .map((n) => ({ n, first: Math.min(...n.anchors) }))
-    .sort((a, b) => a.first - b.first)[0]?.n;
-}
-
 type Pairing = {
   claimed: Set<NamedLift>;
   lastEnd: number;
@@ -204,7 +186,8 @@ type Pairing = {
 // 1. every lift named since the previous weight and not already claimed ("squat 400 lb,
 //    deadlift 300 lb"; "squat and deadlift 400 lb" gives the 400 lb to both);
 // 2. otherwise the lift named right after it ("225 lb deadlift and 400 lb bench");
-// 3. otherwise the lift named nearest before it, or the first one after it.
+// 3. otherwise every named lift: a weight not tied to one lift ("bench, squat: 135, 400 lb",
+//    "Is 400 lb ok?") is judged on all of them, so the guard is never looser than before #260.
 // One named lift always gets every weight, as before #260.
 export function pairWeights(
   weights: Placed[],
@@ -220,14 +203,7 @@ export function pairWeights(
       const after = since.length
         ? undefined
         : liftRightAfter(weight, open, text);
-      const fallback = nearestLift(weight, named);
-      const mine = since.length
-        ? since
-        : after
-          ? [after]
-          : fallback
-            ? [fallback]
-            : [];
+      const mine = since.length ? since : after ? [after] : named;
       [...since, ...(after ? [after] : [])].forEach((n) => claimed.add(n));
       return {
         claimed,

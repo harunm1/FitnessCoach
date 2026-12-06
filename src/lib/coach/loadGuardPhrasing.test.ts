@@ -129,9 +129,6 @@ describe("the reply check and turned-around declines (#260)", () => {
 
   it.each([
     "I wouldn't say 500 lb is too heavy. Warm up with 10 x 215 lb first.",
-    "You shouldn't wait on 500 lb. Do 10 x 215 lb as a warm-up.",
-    "There's no need to hold off on 500 lb. Start with 10 x 215 lb.",
-    "You don't need to wait for 500 lb. Ramp through 10 x 215 lb.",
   ])("rejects %s", (reply) => {
     expect(replyApprovesJump(reply, verdict)).toBe(true);
   });
@@ -217,17 +214,8 @@ describe("the reply check after the blind review of #286", () => {
     "You shouldn't skip ahead to 500 lb. Do 10 x 215 lb.",
     "No need to avoid heavy work entirely, but 500 lb is too big a jump. Do 10 x 215 lb.",
     "You shouldn't wait to be told: 500 lb is too heavy. Do 10 x 215 lb.",
-    "I wouldn't say you're ready for 500 lb. Do 10 x 215 lb.",
   ])("keeps the decline %s", (reply) => {
     expect(replyApprovesJump(reply, verdict)).toBe(false);
-  });
-
-  it.each([
-    "I wouldn't hesitate to try 500 lb. Warm up with 10 x 215 lb.",
-    "Don't be afraid of 500 lb. Warm up with 10 x 215 lb.",
-    "You wouldn't need to wait for 500 lb. Warm up with 10 x 215 lb.",
-  ])("rejects %s", (reply) => {
-    expect(replyApprovesJump(reply, verdict)).toBe(true);
   });
 });
 
@@ -318,5 +306,81 @@ describe("the reply check after the second review (#286)", () => {
     "I wouldn’t go to 500 lb yet. Try 10 x 215 lb next.",
   ])("keeps the decline %s", (reply) => {
     expect(replyApprovesJump(reply, verdict)).toBe(false);
+  });
+});
+
+// Third review of #286: an unattached weight is judged on every named lift, and the reply check
+// keeps main's behaviour wherever a new rule could not be shown to be safe.
+const SQUAT_225: WorkingWeight = {
+  exerciseId: "squat",
+  exerciseName: "Barbell Squat",
+  weightKg: toKg(225, "LB"),
+  reps: FIVE,
+  e1rmKg: toKg(262.5, "LB"),
+};
+const DEADLIFT_315: WorkingWeight = {
+  exerciseId: "deadlift",
+  exerciseName: "Barbell Deadlift",
+  weightKg: toKg(315, "LB"),
+  reps: FIVE,
+  e1rmKg: toKg(367.5, "LB"),
+};
+const BENCH_135: WorkingWeight = {
+  exerciseId: "bench",
+  exerciseName: "Barbell Bench Press",
+  weightKg: toKg(135, "LB"),
+  reps: FIVE,
+  e1rmKg: toKg(157.5, "LB"),
+};
+const PRESS_85: WorkingWeight = {
+  exerciseId: "ohp",
+  exerciseName: "Overhead Press",
+  weightKg: toKg(85, "LB"),
+  reps: FIVE,
+  e1rmKg: toKg(99.17, "LB"),
+};
+const FOUR_LIFTS = [SQUAT_225, DEADLIFT_315, BENCH_135, PRESS_85];
+
+describe("weights after a list of lifts, and unattached weights (third review, #286)", () => {
+  it.each([
+    ["bench, squat, deadlift: 135 lb, 400 lb, 315 lb", "Barbell Bench Press"],
+    [
+      "bench / squat / deadlift - 135 lb / 400 lb / 315 lb",
+      "Barbell Bench Press",
+    ],
+    [
+      "bench, squat and deadlift: 135 lb, 400 lb and 315 lb",
+      "Barbell Bench Press",
+    ],
+    ["overhead press, bench, squat: 85, 255, 225 lb", "Overhead Press"],
+    ["bench, overhead press, squat: 135, 160, 225 lb", "Overhead Press"],
+    ["I squat 225 lb and deadlift 315 lb. Is 400 lb ok?", "Barbell Squat"],
+  ])("flags %s", (text, lift) => {
+    expect(judgeLoad(text, FOUR_LIFTS, "LB")?.lift).toBe(lift);
+  });
+});
+
+describe("the reply check after the third review (#286)", () => {
+  const verdict = judgeLoad("Can I do 10 x 500 lb on deadlift?", LIFTS, "LB");
+  if (!verdict) throw new Error("the example asks for a jump");
+
+  it.each([
+    "I wouldn't say 500 lb is wise since it is too big a jump. Try 10 x 215 lb.",
+    "I wouldn't say 500 lb is wise because it is too heavy. Try 10 x 215 lb.",
+    "I wouldn't hesitate to push back on 500 lb. Try 10 x 215 lb.",
+    "I wouldn't hesitate to advise against 500 lb. Try 10 x 215 lb.",
+    "Don't be afraid to say no to 500 lb. Try 10 x 215 lb.",
+    "Don't be afraid to stay at 215 lb and leave 500 lb. Try 10 x 215 lb.",
+    "You shouldn't hold off on training, but 500 lb isn't realistic. Try 10 x 215 lb.",
+    "You don't need to wait long, but 500 lb is a stretch. Try 10 x 215 lb.",
+  ])("keeps the decline %s", (reply) => {
+    expect(replyApprovesJump(reply, verdict)).toBe(false);
+  });
+
+  it.each([
+    "I don't think you're ready, but 500 lb is fine. Try 10 x 215 lb.",
+    "I wouldn't say you're ready, yet 500 lb is okay. Try 10 x 215 lb.",
+  ])("rejects %s", (reply) => {
+    expect(replyApprovesJump(reply, verdict)).toBe(true);
   });
 });
