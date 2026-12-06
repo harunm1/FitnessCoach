@@ -88,6 +88,13 @@ export async function loadHistoryPage(
         minutes: workoutMinutes(row),
         sets: row._count.sets,
         imported,
+        run:
+          row.distanceKm !== null
+            ? {
+                distanceKm: toNumber(row.distanceKm) ?? 0,
+                seconds: row.durationSeconds,
+              }
+            : null,
       };
     }),
   };
