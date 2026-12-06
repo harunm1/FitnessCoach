@@ -10,6 +10,10 @@ describe("endsMidSentence", () => {
     "Two things matter;",
     "Try this:",
     "Nutrition questions are outside my  ",
+    "Keep your back flat -",
+    "Keep your back flat —",
+    "Keep your back flat …",
+    "Keep your back (",
   ])("reads %j as cut", (text) => {
     expect(endsMidSentence(text)).toBe(true);
   });
@@ -21,6 +25,9 @@ describe("endsMidSentence", () => {
     "Do the set (3 x 10).",
     'He said "stop."',
     "Great session 💪",
+    "Today:\n- Squats\n- Rows",
+    "Plan:\n1. Squats\n2. Rows",
+    "Plan:\n* Squats",
     `Nutrition questions are outside my${TRUNCATION_NOTE}`,
     "",
   ])("reads %j as finished", (text) => {
