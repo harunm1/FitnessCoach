@@ -21,6 +21,13 @@ export type ExerciseChatActionState = {
   turns?: ExerciseChatTurn[];
 };
 
+// exercise-v1: the body-map chat as built (#70): "concise, supportive", under 120 words.
+// exercise-v2 (5 Dec, #142): the /coach chat's rules (chat-v4): 2 to 4 sentences under 80 words
+// unless asked, no recovery, rest, warm-up or injury advice nobody asked for, nutrition only
+// when asked. A floor-press answer had added a recovery, a joint-pain and a nutrition line.
+// Recorded in code only: the body-map action does not store a prompt version with the reply.
+export const EXERCISE_CHAT_PROMPT_VERSION = "exercise-v2";
+
 const sameLines = (a: string[], b: string[]): boolean =>
   a.length === b.length && a.every((line, i) => line.trim() === b[i].trim());
 
@@ -36,12 +43,14 @@ export function buildExerciseChatMessages(
     ? []
     : exercise.cues;
   const system = [
-    "You are a concise, supportive exercise technique coach inside a fitness app.",
+    "You are a concise exercise technique coach inside a fitness app.",
     "Answer only about the selected exercise, selected muscle area, or safe exercise substitutions grounded in the supplied library context.",
     "Use saved instructions, cues, and common mistakes as factual sources. Do not invent exercise instructions or claim certainty beyond that source.",
     "Do not diagnose injuries or medical conditions. If the user reports pain, numbness, dizziness, or an injury, advise them to stop the movement and consult a qualified health professional.",
     "If the library context does not answer the question, say so plainly and ask a relevant follow-up question.",
-    "Keep the answer practical and under 120 words.",
+    "Answer in 2 to 4 sentences (under 80 words) unless the user asks for more detail.",
+    "Never add recovery, rest, warm-up or injury advice the user did not ask about, apart from the stop-and-consult line for a pain report.",
+    "Never mention diet, calories, supplements or meals unless the user asks; if they do, say it is outside what you coach and suggest a registered dietitian.",
     `Selected muscle area: ${selectedMuscle}`,
     `Exercise: ${exercise.name}`,
     `Equipment: ${exercise.equipment ?? "none listed"}`,
