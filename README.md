@@ -54,6 +54,7 @@ A short quiz gives users a weekly gym, running or hybrid plan tailored to their 
 - Plans pass `verify.ts`: every exercise id exists in the library, fits the user's equipment, avoids reported injury muscles and joints, appears once a day, and the number of days matches. The schema requires a target effort of 6 to 9 on each exercise. The quiz saves a rule-based plan after the same check. "Personalize with the coach" then asks the model on request: a rejected plan is retried once with the problems listed, a provider failure goes to the second provider, and the coach's plan is saved only if the verifier passed it (`personalize.ts`, `generatePlan.ts`).
 - Chat replies stream a sentence at a time and each sentence is checked before it is sent (`chatStream.ts`, `src/app/api/coach/route.ts`).
 - Chat is limited to 5 attempts a minute and 50 a day per user, taken before any model call. The limiter lives in memory per server instance; the saved-message count in PostgreSQL is the backstop across instances.
+- When Groq or Gemini fails with a rate limit, a server error or a timeout, the next minute of plan and chat calls asks the other provider first, so users do not each wait out the failing one (`providerHealth.ts`; the memory is per server instance).
 - Every model call is logged with provider, prompt version, latency and outcome (`CoachEvent`).
 - In demo mode (`COACH_DEMO_MODE=1`) each provider call stops after 8 seconds and real replies from the coach evaluation are served from `src/lib/coach/demoPlans.json` when the coach fails.
 
@@ -81,6 +82,7 @@ A short quiz gives users a weekly gym, running or hybrid plan tailored to their 
 | Progress and form photos: resize, strip metadata, private R2, signed URL                             | Cloud storage               | Farnaz                         | `src/lib/photos`. 1,000 photos per account; view links last 5 minutes                               |
 | Body weight log and CSV and PDF exports, 60 second signed downloads                                  | PostgreSQL, cloud storage   | Nabeegh                        | `src/lib/exports`. A weight entry can be replaced, not deleted; the report covers the current month |
 | Navigation, light and dark theme                                                                     | Responsive design           | Farnaz                         | `src/components/nav`                                                                                |
+| Error screens on the main pages with Try again, an app-styled 404, one server log line per error     | Resilience, observability   | Nabeegh                        | `src/app/*/error.tsx`, `src/instrumentation.ts`. Client-side errors are not logged                  |
 | Per-call coach log with token counts                                                                 | Observability               | Shubham, Nabeegh               | `coachSink.ts`                                                                                      |
 
 Row-by-row checks against the course requirements are in [docs/report/FEATURE_AUDIT.md](docs/report/FEATURE_AUDIT.md).
@@ -107,9 +109,9 @@ Row-by-row checks against the course requirements are in [docs/report/FEATURE_AU
 
 3. **Personalize with the coach.** On Coach (trial, pro or admin), select **Personalize with the coach**. A message says whether the coach's plan passed every check or the current plan stays. It builds gym plans only.
 
-4. **Ask the coach.** Type a question about the plan, or tap a muscle on the body map in the session screen. The reply streams in; if the coach cannot answer safely, a fixed message appears and nothing is lost.
+4. **Ask the coach.** Type a question about the plan, or tap a muscle on the body map in the session screen. The reply streams in, in 2 to 4 sentences unless more detail is asked for; if the coach cannot answer safely, a fixed message appears and nothing is lost. If a page fails to load, an error screen offers **Try again**; on the main pages it also says what is still saved.
 
-5. **Log a session.** On Session, select **Start workout**, enter reps and weight and tap the checkmark for each set; the rest timer starts. Select **Finish workout** to save. In a deload week the session shows a label and lighter sets, with **Skip this deload** to train as usual. To log a run, open **Progress**, then **Log a run**, and enter date, distance and time.
+5. **Log a session.** On Session, select **Start workout**, enter reps and weight and tap the checkmark for each set; the rest timer starts. Select **Finish workout** to save. In a deload week the session shows a label and lighter sets, with **Skip this deload** to train as usual. To log a run, open **Progress**, then **Log a run**, and enter date, distance and time; pace reads min/km, or min/mi when miles are chosen on `/account`.
 
    ![Set-entry table](docs/img/user-guide-session.png)
 
@@ -157,7 +159,7 @@ Migrations create 23 models; the seed loads 876 exercises from free-exercise-db 
 6. **Demo logins.** Setting `DEMO_PASSWORD` (12 to 128 characters) creates verified local logins for the four tiers when the seed runs; this never happens on Vercel.
 7. **Optional Stripe.** Create one product with monthly and yearly prices, set `STRIPE_SECRET_KEY`, `STRIPE_MONTHLY_PRICE_ID` and `STRIPE_YEARLY_PRICE_ID`, run `stripe listen` with the events in `docs/BILLING.md` and set `STRIPE_WEBHOOK_SECRET` to the listener's `whsec_` secret, not a Dashboard endpoint secret. Configure the portal for payment-method updates and cancellation at period end, and turn off plan changes. Reaching Checkout alone does not verify payment reconciliation; follow the sandbox checks in `docs/BILLING.md`.
 
-**Tests.** `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:integration` (needs `TEST_DATABASE_URL`; CI runs `npm run db:migrate:test`), `npm run build`, `npm run test:e2e`. CI runs all of them on every pull request. A fresh clone passed setup, migrations, seed and signup through verification ([evidence](docs/report/SETUP_VERIFICATION.md)).
+**Tests.** `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:integration` (needs `TEST_DATABASE_URL`; CI runs `npm run db:migrate:test`), `npm run build`, `npm run test:e2e`. CI runs them on every pull request, with the production build run through `scripts/vercel-build.ts`. A fresh clone passed setup, migrations, seed and signup through verification ([evidence](docs/report/SETUP_VERIFICATION.md)).
 
 **Credentials.** No keys or passwords are committed. The values needed to run the coach and cloud storage locally are sent to the TA separately.
 
@@ -172,21 +174,21 @@ Known limits: the free tiers of Groq, Gemini, Neon and Vercel rate-limit or cap 
 Four interactions, one per member, are in [`ai-session.md`](ai-session.md); the full log is [`docs/ai-session-full.md`](docs/ai-session-full.md).
 
 - **Where AI helped.** The team used AI to draft and review code and tests (the streaming route, verifier tests, repeated-set-save tests, billing and photo tests), to read library documentation, to debug and to check sources. Architecture choices were made from evidence in `docs/RESEARCH.md` and `docs/COACH_EVAL.md`, with AI used to explore options.
-- **A representative mistake.** The live coach chat once failed with `coach: stream failed unknown`. A first reading blamed the model providers. A local run showed both answering normally, and a throwaway route under `next dev` showed that `revalidatePath` throws inside a streamed response after the exchange was saved, so saved replies were reported as unsaved and each resend counted against the app's limit. The regression test failed on `main` before the fix.
+- **A representative mistake.** While checking Stripe cancellation, the AI's first guidance gave a `stripe listen` command that the installed Stripe CLI rejected because it named no events. Running it showed the error; the documented command now lists the events with `--events`, and the cancellation fix itself was accepted only after a regression test failed on the old mapping and a sandbox run showed the notice (`ai-session.md`, 1 December). In another session a blind reviewer found that one AI-drafted test passed on `main` too, so it proved nothing until it was fixed (22 November).
 - **How correctness was verified.** Tests first, shown failing where behaviour changes; type check, lint and Prettier; unit, integration (PostgreSQL) and end-to-end suites in CI on the pushed commit; manual checks of user flows (the Stripe sandbox flow, large and non-image photo uploads, two open tabs); and a separate reviewer reading each change without the author's reasoning. Model output is never trusted directly: the verifier and guardrails are code.
 - **Limit.** AI-written tests that pass on the first run only pin existing behaviour, so each pull request states which tests were red first.
 - **Evaluation.** The coach was evaluated against criteria written before each run (`docs/COACH_EVAL.md`). Groq and Gemini each passed the verifier on the first reply for 10 of 10 profiles with a capped exercise list; Groq's median reply took 3.5 s and Gemini's 9.9 s, so Groq stayed the lead provider. With the whole library offered, the production chain passed on the first reply for 9 of 10 profiles, the threshold set beforehand, and CI replays those replies.
 
 ## 10. Individual Contributions
 
-Counts from GitHub on 5 December 2026: merged pull requests by author, commits on `main` (merge commits excluded), and teammates' pull requests each member reviewed. Many of Nabeegh's commits are small documentation and review-fix commits, so the entries below name the work.
+Counts from GitHub on 6 December 2026: merged pull requests by author, commits on `main` (merge commits excluded), and teammates' pull requests each member reviewed. Many of Nabeegh's commits are small documentation and review-fix commits, so the entries below name the work.
 
 | Member                             | Merged PRs | Commits on `main` | PRs reviewed |
 | ---------------------------------- | ---------- | ----------------- | ------------ |
-| Mohammad Harun (@harunm1)          | 12         | 77                | 17           |
-| Farnaz Moayyedian (@farnazmn)      | 9          | 18                | 7            |
-| Shubham Panchal (@shubham2110-lab) | 11         | 41                | 12           |
-| Nabeegh Khan (@nabeegh-khan)       | 78         | 377               | 25           |
+| Mohammad Harun (@harunm1)          | 13         | 77                | 17           |
+| Farnaz Moayyedian (@farnazmn)      | 10         | 19                | 9            |
+| Shubham Panchal (@shubham2110-lab) | 12         | 42                | 12           |
+| Nabeegh Khan (@nabeegh-khan)       | 83         | 389               | 26           |
 
 **Mohammad Harun (@harunm1).** Built the workout flow, the interactive body map, the curated exercise library and cues and a coach-chat tie-break fix, and wrote the proposal motivation. Built joint-aware substitutions and the pain traffic light. Set up the production Vercel deployment and the Neon integration on his own accounts, on a call with Nabeegh and Farnaz, including production and preview environment variables. Configured the Resend SMTP provider for verification email and recorded the video demo.
 
@@ -194,7 +196,7 @@ Counts from GitHub on 5 December 2026: merged pull requests by author, commits o
 
 **Shubham Panchal (@shubham2110-lab).** Built the accounts foundation: verified sign-in, password recovery, four access tiers and the one-time trial, and Stripe sandbox subscriptions with the customer portal and signed-webhook reconciliation. Connected the quiz and workout flow to verified users, removed shared exercise-coach histories, and built entitlement guards, the persistent per-user plan limit, user-owned coach-event storage and the guarded streamed chat endpoint. Wrote the account, billing and storage guides and the PostgreSQL Docker setup. During report verification, reproduced and fixed a missing cancellation notice.
 
-**Nabeegh Khan (@nabeegh-khan).** Built the foundation: Prisma schema and migrations, exercise seed and CI. Built the AI coach: providers with fallback, plan verifier, rule-based starter plan, hybrid and running weeks, chat with guardrails, streaming, demo mode, target effort, model-call record fields, the streaming fix, "Personalize with the coach", the scheduled deload week, and the coach evaluation with its CI replay. On deployment, wrote the repository side: `vercel.json`, `scripts/vercel-build.ts` and the preview and database-branch setup. Wrote the architecture and research documents and proposal section 2, set up shadcn/ui, the root error state and loading states, built body weight and exports, and assembled this report.
+**Nabeegh Khan (@nabeegh-khan).** Built the foundation: Prisma schema and migrations, exercise seed and CI. Built the AI coach: providers with fallback, plan verifier, rule-based starter plan, hybrid and running weeks, chat with guardrails, streaming, demo mode, target effort, model-call record fields, the streaming fix, "Personalize with the coach", the scheduled deload week, and the coach evaluation with its CI replay. On deployment, wrote the repository side: `vercel.json`, `scripts/vercel-build.ts` and the preview and database-branch setup. Wrote the architecture and research documents and proposal section 2, set up shadcn/ui and the app shell (sidebar and phone menu), and built the error screens, run logging with km/mi and kg/lb units, history pages, Hevy CSV import, program templates, in-app photo capture, fallback form guidance for exercises without curated cues, body weight and exports, the provider-skip memory and short exercise-chat answers. Assembled this report.
 
 ## 11. Lessons Learned and Concluding Remarks
 
