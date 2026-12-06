@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { minutesLabel } from "@/lib/workout/duration";
 import type { HistoryRow } from "@/lib/history/types";
-import { dateLabel } from "@/lib/history/view";
+import { dateLabel, rowDetail } from "@/lib/history/view";
+import { STORED_UNITS, type UnitPrefs } from "@/lib/units/convert";
 
 const pageHref = (page: number) =>
   page === 1 ? "/history" : `/history?page=${page}`;
@@ -13,10 +14,12 @@ export function HistoryList({
   rows,
   page,
   hasNext,
+  units = STORED_UNITS,
 }: {
   rows: HistoryRow[];
   page: number;
   hasNext: boolean;
+  units?: UnitPrefs; // what the user chose (D30); distances are stored in km
 }) {
   if (rows.length === 0 && page === 1) {
     return (
@@ -53,8 +56,8 @@ export function HistoryList({
                     )}
                   </span>
                   <span className="text-xs text-foreground/60">
-                    {minutesLabel(row.minutes)} · {row.sets}{" "}
-                    {row.sets === 1 ? "set" : "sets"}
+                    {minutesLabel(row.minutes)} ·{" "}
+                    {rowDetail(row, units.distanceUnit)}
                   </span>
                 </span>
                 <span className="mt-1 block text-sm text-foreground/70">

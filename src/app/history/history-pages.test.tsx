@@ -40,6 +40,7 @@ const row = (id: number, extra: Partial<HistoryRow> = {}): HistoryRow => ({
   minutes: 50,
   sets: 12,
   imported: false,
+  run: null,
   ...extra,
 });
 
@@ -69,6 +70,67 @@ describe("/history", () => {
     expect(html).toContain("12 sets");
     expect(html).toContain("1 set<");
     expect(html).toContain("Imported");
+  });
+
+  it("shows a run's distance and pace instead of a set count", async () => {
+    history.loadHistoryPage.mockResolvedValue({
+      rows: [
+        row(7, {
+          name: "Run",
+          minutes: 25,
+          sets: 0,
+          run: { distanceKm: 5, seconds: 1500 },
+        }),
+      ],
+      hasNext: false,
+    });
+    const html = await render();
+    expect(history.loadHistoryPage).toHaveBeenCalledWith("session-owner", 1);
+    expect(loadUnitPrefs).toHaveBeenCalledWith("session-owner");
+    expect(html).toContain("25 min");
+    expect(html).toContain("5 km");
+    expect(html).toContain("5:00 min/km");
+    expect(html).not.toContain("0 sets");
+  });
+
+  it("shows a run in miles for a user who chose miles", async () => {
+    loadUnitPrefs.mockResolvedValue({ weightUnit: "LB", distanceUnit: "MI" });
+    history.loadHistoryPage.mockResolvedValue({
+      rows: [
+        row(7, {
+          name: "Run",
+          minutes: 25,
+          sets: 0,
+          run: { distanceKm: 5, seconds: 1500 },
+        }),
+      ],
+      hasNext: false,
+    });
+    const html = await render();
+    expect(html).toContain("3.11 mi");
+    expect(html).toContain("min/mi");
+    expect(html).not.toContain("5 km");
+  });
+
+  it("says No sets logged for a strength workout with no sets", async () => {
+    history.loadHistoryPage.mockResolvedValue({
+      rows: [row(6, { name: "Upper body", minutes: null, sets: 0 })],
+      hasNext: false,
+    });
+    const html = await render();
+    expect(html).toContain("Not timed");
+    expect(html).toContain("No sets logged");
+    expect(html).not.toContain("0 sets");
+  });
+
+  it("keeps the set count for a strength workout with sets", async () => {
+    history.loadHistoryPage.mockResolvedValue({
+      rows: [row(5, { sets: 1 })],
+      hasNext: false,
+    });
+    const html = await render();
+    expect(html).toContain("1 set<");
+    expect(html).not.toContain("No sets logged");
   });
 
   it("offers Log a past workout, with a list and with none", async () => {
