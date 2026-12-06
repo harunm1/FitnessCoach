@@ -1,3 +1,5 @@
+// Text labels for a progress photo: its Toronto date, and the alt text that gives the date
+// and, when one was logged, the weight.
 import { formatBodyWeight, type WeightUnit } from "@/lib/units/convert";
 import { DEFAULT_TIME_ZONE } from "@/lib/progress/dates";
 

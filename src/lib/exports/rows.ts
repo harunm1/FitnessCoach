@@ -1,3 +1,4 @@
+// Turns logged sets and coach messages into the rows of the workout and coach CSV exports.
 import { dayKey } from "@/lib/progress/dates";
 import { fromKg, weightLabel, type WeightUnit } from "@/lib/units/convert";
 import type { Cell } from "./csv";

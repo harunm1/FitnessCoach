@@ -1,3 +1,5 @@
+// Reads the weight and distance a form typed in the user's unit and turns them into
+// kilograms and kilometres before the usual checks run.
 import {
   parseDistanceUnit,
   parseWeightUnit,

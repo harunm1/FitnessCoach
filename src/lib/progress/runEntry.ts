@@ -1,3 +1,5 @@
+// Checks a run typed into the run form (distance, time, effort and the day) against the
+// stored limits, reading the numbers in the unit the user typed in.
 import { z } from "zod";
 
 import {
