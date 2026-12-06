@@ -169,7 +169,7 @@ Migrations create 23 models; the seed loads 876 exercises from free-exercise-db 
 
 **Tests.** CI (`.github/workflows/ci.yml`) runs on every pull request and every push to `main`, with a PostgreSQL 16 service container: `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test` (Vitest unit and component tests), `npm run test:integration` (Vitest against PostgreSQL after `npm run db:migrate:test`; locally it needs `TEST_DATABASE_URL`), the production build through `scripts/vercel-build.ts`, and `npm run test:e2e` (Playwright, Chromium). The same scripts run locally; `npm run test:e2e` needs `npm run build` first, because it starts the built app against the test database with a stub mail server and model. The green run on `main` on 6 December (commit `02ad9bc`) passed 3,438 unit tests in 255 files, 242 integration tests in 22 files and 52 end-to-end tests from 19 spec files. A fresh clone passed setup, migrations, seed and signup through verification ([evidence](docs/report/SETUP_VERIFICATION.md)).
 
-**Credentials.** No keys or passwords are committed. The values needed to run the coach and cloud storage locally are sent to the TA separately.
+**Credentials.** No keys or passwords are committed. The values needed to run the coach and cloud storage locally are sent to the TA separately. Credentials sent to TA.
 
 ## 8. Deployment Information
 
