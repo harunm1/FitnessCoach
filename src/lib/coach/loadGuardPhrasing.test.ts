@@ -230,3 +230,27 @@ describe("the reply check after the blind review of #286", () => {
     expect(replyApprovesJump(reply, verdict)).toBe(true);
   });
 });
+
+describe("the reply check after the delta check of #286", () => {
+  const verdict = judgeLoad("Can I do 10 x 500 lb on deadlift?", LIFTS, "LB");
+  if (!verdict) throw new Error("the example asks for a jump");
+
+  it.each([
+    "I wouldn't say 500 lb is wise, it's risky. Try 10 x 215 lb.",
+    "I wouldn't say it's ok, 500 lb is too big a jump. Try 10 x 215 lb.",
+    "I wouldn't say 500 lb is a good idea, it's too risky. Try 10 x 215 lb.",
+    "I would not say that 500 lb is okay, it is unsafe. Try 10 x 215 lb.",
+    "Not 500 lb yet; I wouldn't say it's too light a jump. Try 10 x 215 lb.",
+  ])("keeps the decline %s", (reply) => {
+    expect(replyApprovesJump(reply, verdict)).toBe(false);
+  });
+
+  it("still rejects 'I wouldn't say 500 lb is too heavy'", () => {
+    expect(
+      replyApprovesJump(
+        "I wouldn't say 500 lb is too heavy. Warm up with 10 x 215 lb.",
+        verdict,
+      ),
+    ).toBe(true);
+  });
+});

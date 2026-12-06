@@ -374,10 +374,11 @@ const NEGATED_DECLINE =
   // "not unsafe", "isn't risky"; not "too heavy". Tester: https://regex101.com/?regex=(%5Cb(not%7Cnever)%7Cn't)%5Cs%2B(%5Cw%2B%5Cs%2B)%3Ftoo%5Cb%7C%5Cbno%20reason%5Cb%7C%5Cbnot%20(unsafe%7Crisky)%5Cb&flags=i&testString=not%20too%20heavy%0Aisn't%20too%20much%0Ano%20reason%20you%20can't%0Atoo%20heavy
   /(\b(not|never)|n't)\s+(\w+\s+)?too\b|\bno reason\b|(\bnot|n't)\s+(\w+\s+)?(unsafe|risky)\b/i;
 const SAID_NOT_TOO =
-  // "I wouldn't say ... too heavy": a decline said not to hold (#260). Matches "I wouldn't say
-  // 500 lb is too heavy", "would not say it's risky"; not "I wouldn't say 500 lb is safe" (that
-  // declines) or "I wouldn't go". Tester: https://regex101.com/?regex=%5Cbwould%28%3F%3An'%3Ft%7C%20not%29%20say%5Cb%5B%5E.!%3F%5D%7B0%2C30%7D%3F%5Cb%28%3F%3Atoo%7Cunsafe%7Crisky%29%5Cb&flags=i&testString=I%20wouldn't%20say%20500%20lb%20is%20too%20heavy%0Awould%20not%20say%20it's%20risky%0AI%20wouldn't%20say%20500%20lb%20is%20safe
-  /\bwould(?:n'?t| not) say\b[^.!?]{0,30}?\b(?:too|unsafe|risky)\b/i;
+  // "I wouldn't say 500 lb is too heavy": a decline said not to hold (#260). Within one clause,
+  // "would(n't) say" then "is/are/it's/that's" then "too", "unsafe" or "risky". Matches "I wouldn't
+  // say 500 lb is too heavy", "would not say it's risky"; not "I wouldn't say 500 lb is wise,
+  // it's risky" (a comma ends the clause). Cut out like TURNED_DECLINE below. Tester: https://regex101.com/?regex=%5Cbwould%28%3F%3An'%3Ft%7C%20not%29%20say%5Cb%5B%5E.!%3F%2C%3B%3A%5D%7B0%2C30%7D%3F%5Cb%28%3F%3Ais%7Care%7Cit's%7Cthat's%29%5Cs%2B%28%3F%3Atoo%7Cunsafe%7Crisky%29%5Cb&flags=gi&testString=I%20wouldn't%20say%20500%20lb%20is%20too%20heavy%0Awould%20not%20say%20it's%20risky%0AI%20wouldn't%20say%20500%20lb%20is%20wise%2C%20it's%20risky
+  /\bwould(?:n'?t| not) say\b[^.!?,;:]{0,30}?\b(?:is|are|it's|that's)\s+(?:too|unsafe|risky)\b/gi;
 const TURNED_DECLINE =
   // A phrase that sounds like a decline but tells the user to go ahead (#260); it is cut out of
   // the sentence, and the rest is checked again. Matches "You shouldn't wait", "no need to hold
@@ -388,12 +389,8 @@ const TURNED_DECLINE =
 // there and is not itself turned around: "No need to avoid heavy work, but 500 lb is too big a
 // jump" declines; "You shouldn't wait on 500 lb" does not.
 const declines = (sentence: string) => {
-  const rest = sentence.replace(TURNED_DECLINE, " ");
-  return (
-    DECLINE.test(rest) &&
-    !NEGATED_DECLINE.test(rest) &&
-    !SAID_NOT_TOO.test(rest)
-  );
+  const rest = sentence.replace(SAID_NOT_TOO, " ").replace(TURNED_DECLINE, " ");
+  return DECLINE.test(rest) && !NEGATED_DECLINE.test(rest);
 };
 
 // Every number in a reply. Matches "215" and "87.5"; not the letters of "lb".
