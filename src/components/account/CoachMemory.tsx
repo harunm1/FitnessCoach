@@ -1,42 +1,64 @@
-// "What the coach remembers" on Your data (#84, D61): the earlier pain reports the coach reads
-// on every turn, with a button that clears them. The lines are the coach tool's own lines.
-import { EARLIER_REPORT_DAYS } from "@/lib/coach/tools/earlierReports";
+// "What the coach remembers" on Your data (#84, D61, D62): the earlier pain reports, the
+// preferences the user stated and the plan changes the coach reads on every turn, with one
+// button that clears them all. The lines are the coach tools' own lines.
+import { MEMORY_DAYS } from "@/lib/coach/tools/memoryWindow";
 
 type CoachMemoryProps = {
   reports: string[];
+  preferences: string[];
+  planChanges: string[];
   clearAction: () => Promise<void>;
 };
 
+function MemoryList({ title, lines }: { title: string; lines: string[] }) {
+  if (lines.length === 0) return null;
+  return (
+    <>
+      <h3 className="mt-5 text-sm font-semibold">{title}</h3>
+      <ul className="mt-2 divide-y divide-foreground/15 border-y border-foreground/15">
+        {lines.map((line, i) => (
+          // Two plan changes on one day can read the same, so the position keeps keys apart.
+          <li key={`${i}-${line}`} className="py-3 text-sm">
+            {line}
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
 export default function CoachMemory({
   reports,
+  preferences,
+  planChanges,
   clearAction,
 }: CoachMemoryProps) {
+  const empty = reports.length + preferences.length + planChanges.length === 0;
   return (
     <section className="mt-10" aria-labelledby="coach-memory">
       <h2 id="coach-memory" className="text-lg font-semibold">
         What the coach remembers
       </h2>
       <p className="mt-3 text-sm text-foreground/70">
-        Pain or warning signs you reported to the coach in the last{" "}
-        {EARLIER_REPORT_DAYS} days, so it checks on that area before suggesting
-        load. It keeps the date and the area, never your words. Your workouts
-        and weigh-ins are read separately and are not cleared here, and the
-        coach still reads your current chat&apos;s recent messages as the
-        conversation so far.
+        From the last {MEMORY_DAYS} days: pain or warning signs you reported,
+        exercises or kinds of training you said you like or want to avoid, and
+        when your plan changed. It keeps dates, areas and names from a fixed
+        list, never your words. Your workouts and weigh-ins are read separately
+        and are not cleared here, and the coach still reads your current
+        chat&apos;s recent messages as the conversation so far.
       </p>
-      {reports.length === 0 ? (
+      {empty ? (
         <p role="status" className="mt-3 text-sm text-foreground/70">
-          The coach remembers no pain reports right now.
+          The coach remembers nothing from your chats or plans right now.
         </p>
       ) : (
         <>
-          <ul className="mt-3 divide-y divide-foreground/15 border-y border-foreground/15">
-            {reports.map((line) => (
-              <li key={line} className="py-3 text-sm">
-                {line}
-              </li>
-            ))}
-          </ul>
+          <MemoryList title="Pain and warning signs" lines={reports} />
+          <MemoryList
+            title="What you said you like or avoid"
+            lines={preferences}
+          />
+          <MemoryList title="Plan changes" lines={planChanges} />
           <form action={clearAction} className="mt-4">
             <button
               type="submit"

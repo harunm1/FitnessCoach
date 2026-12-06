@@ -4,10 +4,11 @@
 // exercise panel, the area and exercise; never the user's words, so old text cannot steer.
 import type { PrismaClient } from "@/generated/prisma/client";
 import { checkUserMessage } from "../guardrails";
-import { dayLabel, daysBefore, lastDays } from "./period";
+import { MEMORY_DAYS, memoryReadFrom } from "./memoryWindow";
+import { dayLabel, lastDays } from "./period";
 import type { ToolResult } from "./types";
 
-export const EARLIER_REPORT_DAYS = 60;
+export const EARLIER_REPORT_DAYS = MEMORY_DAYS;
 export const MAX_EARLIER_REPORTS = 5;
 // Enough recent messages to find the reports in; a user writes far fewer in 60 days.
 const MAX_MESSAGES_READ = 500;
@@ -80,21 +81,6 @@ export function earlierReportsResult(
 
 export type EarlierReportsDb = Pick<PrismaClient, "message" | "user">;
 
-// The start of what the coach may read: the period's start, or the user's last clear.
-async function readFrom(
-  db: EarlierReportsDb,
-  userId: string,
-  now: Date,
-): Promise<Date> {
-  const periodStart = daysBefore(EARLIER_REPORT_DAYS, now);
-  const user = await db.user.findUnique({
-    where: { id: userId },
-    select: { coachMemoryClearedAt: true },
-  });
-  const cleared = user?.coachMemoryClearedAt;
-  return cleared && cleared > periodStart ? cleared : periodStart;
-}
-
 // Only this user's rows; the user id comes from the session, never from the message (D43).
 export async function getEarlierReports(
   db: EarlierReportsDb,
@@ -105,7 +91,7 @@ export async function getEarlierReports(
     where: {
       role: "USER",
       conversation: { userId },
-      createdAt: { gte: await readFrom(db, userId, now) },
+      createdAt: { gte: await memoryReadFrom(db, userId, now) },
     },
     orderBy: { createdAt: "desc" },
     take: MAX_MESSAGES_READ,
