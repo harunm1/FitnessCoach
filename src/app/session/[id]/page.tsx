@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { weekdayLabel } from "@/lib/programs/weekdays";
 import { prisma } from "@/lib/prisma";
 import ExerciseCueDetails from "@/components/ExerciseCueDetails";
+import ExerciseVideoLink from "@/components/ExerciseVideoLink";
 import ExerciseCard from "@/components/session/ExerciseCard";
 import CheckInPanel from "@/components/session/CheckInPanel";
 import DiscardWorkoutButton from "@/components/session/DiscardWorkoutButton";
@@ -159,6 +160,7 @@ export default async function WorkoutPage({
                     cues={slot.exercise.cues}
                     commonMistakes={slot.exercise.commonMistakes}
                   />
+                  <ExerciseVideoLink exerciseName={slot.exercise.name} />
                   <div>
                     <ExerciseCard
                       key={`${slot.exerciseId}-${units.weightUnit}`}

@@ -1,4 +1,9 @@
 import type { CoachChatMessage } from "./providers";
+import {
+  asksForVideo,
+  exerciseVideoReply,
+  removeWebAddresses,
+} from "../exercises/videoLink";
 
 export type ExerciseChatTurn = {
   role: "USER" | "ASSISTANT";
@@ -75,4 +80,16 @@ export function buildExerciseChatMessages(
 export function readAssistantReply(reply: string): string | null {
   const answer = reply.trim();
   return answer.length > 0 && answer.length <= 2000 ? answer : null;
+}
+
+// One answer in the exercise panel (#173, D55): a video request gets the fixed pointer to
+// this exercise's "How-to videos" link with no model call, and any web address the
+// model writes is removed before the reply is read, so no invented link is shown.
+export async function answerExerciseQuestion(
+  exerciseName: string,
+  question: string,
+  ask: () => Promise<string>,
+): Promise<string | null> {
+  if (asksForVideo(question)) return exerciseVideoReply(exerciseName);
+  return readAssistantReply(removeWebAddresses(await ask()));
 }

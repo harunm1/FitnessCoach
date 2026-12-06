@@ -1,0 +1,49 @@
+// #173, D55: the exercise panel's chat answers a video request itself, and no web
+// address a model writes reaches the user.
+import { describe, expect, it, vi } from "vitest";
+import { answerExerciseQuestion } from "./exerciseChat";
+import { exerciseVideoReply } from "../exercises/videoLink";
+
+describe("answerExerciseQuestion", () => {
+  it("answers a video request with the exercise's link reply and no model call", async () => {
+    const ask = vi.fn<() => Promise<string>>();
+    const reply = await answerExerciseQuestion(
+      "Barbell Squat",
+      "got a video for this?",
+      ask,
+    );
+    expect(reply).toBe(exerciseVideoReply("Barbell Squat"));
+    expect(ask).not.toHaveBeenCalled();
+  });
+
+  it("removes a web address the model wrote", async () => {
+    const ask = vi
+      .fn<() => Promise<string>>()
+      .mockResolvedValue(
+        "Keep your chest up. More at https://example.com/squat now.",
+      );
+    const reply = await answerExerciseQuestion(
+      "Barbell Squat",
+      "how do I stay upright?",
+      ask,
+    );
+    expect(reply).toBe("Keep your chest up. More at now.");
+    expect(ask).toHaveBeenCalledOnce();
+  });
+
+  it("returns null for an empty model reply, as before", async () => {
+    const ask = vi.fn<() => Promise<string>>().mockResolvedValue("   ");
+    expect(
+      await answerExerciseQuestion("Barbell Squat", "cue?", ask),
+    ).toBeNull();
+  });
+
+  it("returns null when the reply is only an address", async () => {
+    const ask = vi
+      .fn<() => Promise<string>>()
+      .mockResolvedValue("https://youtu.be/abc");
+    expect(
+      await answerExerciseQuestion("Barbell Squat", "cue?", ask),
+    ).toBeNull();
+  });
+});
