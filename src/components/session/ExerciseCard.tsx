@@ -240,11 +240,14 @@ export default function ExerciseCard(props: ExerciseCardProps) {
         rows={merged.rows}
         weightUnit={props.weightUnit}
       />
-      <PlateHelper
-        equipment={props.equipment}
-        unit={props.weightUnit}
-        weightText={draftFor(merged.nextSetNumber).weight}
-      />
+      {/* Plates for the next set (D53): only while there is a row to log and logging is open. */}
+      {!blocked && merged.nextSetNumber <= rowCount && (
+        <PlateHelper
+          equipment={props.equipment}
+          unit={props.weightUnit}
+          weightText={draftFor(merged.nextSetNumber).weight}
+        />
+      )}
       <div className="flex gap-3">
         <button
           className="min-h-10 border border-foreground/25 px-3 text-sm"

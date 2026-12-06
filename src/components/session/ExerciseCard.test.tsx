@@ -274,6 +274,48 @@ describe("ExerciseCard", () => {
     expect(screen.getByText("Each side: 25 + 15 kg")).toBeTruthy();
   });
 
+  const logged = (setNumber: number) => ({
+    id: setNumber,
+    setNumber,
+    reps: 8,
+    weightKg: "60",
+    painDuringSession: null,
+    painNextMorning: null,
+  });
+
+  it("follows the next set once set 1 is logged", () => {
+    render(<ExerciseCard {...base} serverSets={[logged(1)]} />);
+    // Set 2 starts at the weight lifted lately, 62.5 kg: 20 + 1.25 kg a side.
+    expect(screen.getByText("Each side: 20 + 1.25 kg")).toBeTruthy();
+  });
+
+  it("names pound plates on a pound card", () => {
+    render(
+      <ExerciseCard
+        {...base}
+        previous={[]}
+        suggestedWeightKg={102.06}
+        weightUnit="LB"
+      />,
+    );
+    // 102.06 kg shows as 225 lb.
+    expect(screen.getByText("Each side: 45 + 45 lb")).toBeTruthy();
+  });
+
+  it("hides the plate helper when every set is logged", () => {
+    render(
+      <ExerciseCard {...base} serverSets={[logged(1), logged(2), logged(3)]} />,
+    );
+    expect(screen.queryByText("Plates and warm-up")).toBeNull();
+  });
+
+  it("hides the plate helper while the exercise is blocked", () => {
+    // A check-in that is not 0 to 10 blocks logging until it is fixed.
+    window.localStorage.setItem("fc.checkin.7", "60");
+    render(<ExerciseCard {...base} />);
+    expect(screen.queryByText("Plates and warm-up")).toBeNull();
+  });
+
   it("has no plate helper for a lift that is not on a barbell", () => {
     render(<ExerciseCard {...base} equipment="dumbbell" />);
     expect(screen.queryByText("Plates and warm-up")).toBeNull();
