@@ -41,4 +41,40 @@ The temporary app and the two verification containers were stopped after the ori
 - Local signup initially failed with database authentication error `28P01`. The existing database was preserved; the main workspace was pointed to the isolated database on port 15433 and Mailpit on SMTP port 11025 (inbox port 18025). The user then continued the local account walkthrough. These alternate settings differ from the report's default-port instructions.
 - Missing R2 settings produced profile-photo warnings, but the account page and billing refresh returned HTTP 200. Cloud storage setup and photo verification remain outside this accounts/billing walkthrough.
 
-The documentation now has clean-clone account-setup evidence and a separate user-performed Stripe sandbox follow-up. Renewal, payment-failure recovery and actual paid expiry were not tested here. No secrets, customer identifiers or verification links are included in this record. Submit the application fix separately from the task 3 documentation, and describe the follow-up as local verification.
+The documentation now has clean-clone account-setup evidence and a separate user-performed Stripe sandbox follow-up. Renewal, payment-failure recovery and actual paid expiry were not tested here. No secrets, customer identifiers or verification links are included in this record. The application fix was committed separately but merged with the documentation through #212 on 3 December; the commit on main is `325e6a1`. Vercel deployed the merge. Portal cancellation on the live site has not been repeated since that deployment.
+
+## Webhook query and recorded output
+
+The read-only query run on 1 December against the isolated local database was:
+
+```sql
+SELECT type, "processedAt"
+FROM "StripeWebhookEvent"
+ORDER BY "processedAt" DESC
+LIMIT 10;
+```
+
+The query returned these five rows. Timestamps below are UTC, as serialized in the recorded query output. This is the 1 December snapshot, not a new query run on 5 December. Event IDs and customer details were not selected.
+
+| type                          | processedAt (UTC)        |
+| ----------------------------- | ------------------------ |
+| customer.subscription.updated | 2026-12-01T18:44:01.301Z |
+| customer.subscription.updated | 2026-12-01T18:44:00.419Z |
+| checkout.session.completed    | 2026-12-01T18:43:40.981Z |
+| customer.subscription.created | 2026-12-01T18:43:40.844Z |
+| invoice.paid                  | 2026-12-01T18:43:40.701Z |
+
+The same read-only check queried the billing state without identity fields:
+
+```sql
+SELECT status, "cancelAtPeriodEnd", "paidUntil", "lastSyncedAt"
+FROM "BillingAccount"
+ORDER BY "lastSyncedAt" DESC NULLS LAST
+LIMIT 3;
+```
+
+| status | cancelAtPeriodEnd | paidUntil (UTC)          | lastSyncedAt (UTC)       |
+| ------ | ----------------- | ------------------------ | ------------------------ |
+| active | true              | 2027-01-01T18:43:36.000Z | 2026-12-01T19:02:20.747Z |
+
+The webhook handler verifies the Stripe signature before invoking the service. The service writes the event record in the same successful transaction as reconciliation. These records establish successful application-side webhook processing; they do not reconstruct HTTP response logs, prove every delivery succeeded or verify renewal and expiry.

@@ -28,7 +28,7 @@ export default function ExerciseCoachChat({
       className="mt-5 border-t border-foreground/10 pt-4"
     >
       <h4 className="m-0 text-sm font-semibold">Ask the coach</h4>
-      <p className="mt-1 mb-0 text-xs leading-5 text-foreground/60">
+      <p className="mt-1 mb-0 text-sm leading-6 text-foreground/70">
         Answers use this exercise&apos;s saved instructions and form notes.
       </p>
 
@@ -36,7 +36,7 @@ export default function ExerciseCoachChat({
         <ol aria-label="Coach conversation" className="mt-3 space-y-3 p-0">
           {state.turns?.map((turn, index) => (
             <li
-              className={`max-w-[95%] list-none px-3 py-2 text-xs leading-5 ${turn.role === "USER" ? "ml-auto border border-foreground/10 bg-[#f5f6f2]" : "border-l-2 border-[#245c43] text-foreground/80"}`}
+              className={`max-w-[95%] list-none px-3 py-2 text-sm leading-6 ${turn.role === "USER" ? "ml-auto border border-foreground/10 bg-[#f5f6f2]" : "border-l-2 border-[#245c43] text-foreground/80"}`}
               key={`${index}-${turn.role}-${turn.content.slice(0, 24)}`}
             >
               {turn.content}
@@ -54,7 +54,7 @@ export default function ExerciseCoachChat({
         </label>
         <input
           autoComplete="off"
-          className="min-h-10 w-full border border-foreground/20 bg-white px-3 text-xs outline-none focus:border-[#245c43] focus:ring-2 focus:ring-[#245c43]/10"
+          className="min-h-10 w-full border border-foreground/20 bg-white px-3 text-sm outline-none focus:border-[#245c43] focus:ring-2 focus:ring-[#245c43]/10"
           disabled={isPending}
           id={`coach-question-${exerciseId}`}
           maxLength={500}
@@ -63,7 +63,7 @@ export default function ExerciseCoachChat({
           required
         />
         <button
-          className="min-h-10 bg-[#245c43] px-4 text-xs font-semibold text-white transition-opacity hover:opacity-85 disabled:cursor-wait disabled:opacity-60"
+          className="min-h-10 bg-[#245c43] px-4 text-sm font-semibold text-white transition-opacity hover:opacity-85 disabled:cursor-wait disabled:opacity-60"
           disabled={isPending}
           type="submit"
         >
@@ -74,7 +74,7 @@ export default function ExerciseCoachChat({
       {state.status === "error" && (
         <p
           aria-live="polite"
-          className="mt-2 mb-0 text-xs text-red-800"
+          className="mt-2 mb-0 text-sm text-red-800"
           role="alert"
         >
           {state.message}
