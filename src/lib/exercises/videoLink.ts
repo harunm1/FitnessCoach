@@ -31,10 +31,12 @@ export const COACH_VIDEO_REPLY =
 const MARKDOWN_LINK = /\[([^\]]*)\]\((?:https?:\/\/|www\.)[^)]*\)/gi;
 // An address, with an opening bracket before it if there is one: matches
 // "https://youtu.be/abc", "www.example.com/squat", "youtube.com/watch?v=x",
-// "youtu.be/abc" and "(https://x.com)"; rejects "Push-Up", "3.5 kg" and "e.g.".
+// "youtu.be/abc" and "(https://x.com)"; rejects "Push-Up", "3.5 kg", "e.g.",
+// "up.Push/pull" and "node.js/docs". Without a scheme or "www." only the YouTube hosts
+// count: a general host pattern deleted normal text and ran in quadratic time.
 const ADDRESS =
-  // Matches "youtu.be/abc", rejects "3.5 kg": https://regex101.com/?regex=%5C(%3F(%3F%3Ahttps%3F%3A%5C%2F%5C%2F%5CS%2B%7Cwww%5C.%5CS%2B%7C%5Cb%5Ba-z0-9-%5D%2B(%3F%3A%5C.%5Ba-z0-9-%5D%2B)*%5C.%5Ba-z%5D%7B2%2C%7D%5C%2F%5CS*%7C%5Cb(%3F%3Ayoutube%5C.com%7Cyoutu%5C.be)%5Cb%5CS*)&flags=gi
-  /\(?(?:https?:\/\/\S+|www\.\S+|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}\/\S*|\b(?:youtube\.com|youtu\.be)\b\S*)/gi;
+  // Matches "youtu.be/abc", rejects "node.js/docs": https://regex101.com/?regex=%5C(%3F(%3F%3Ahttps%3F%3A%5C%2F%5C%2F%5CS%2B%7Cwww%5C.%5CS%2B%7C(%3F%3C!%5B%5Cw.-%5D)(%3F%3Ayoutube%5C.com%7Cyoutu%5C.be)%5Cb%5CS*)&flags=gi
+  /\(?(?:https?:\/\/\S+|www\.\S+|(?<![\w.-])(?:youtube\.com|youtu\.be)\b\S*)/gi;
 // Punctuation that ends a sentence or closes a bracket after an address: matches ")."
 // at the end of "x.com/a)."; rejects the "a" before it.
 // https://regex101.com/?regex=%5B.%2C%3B%3A!%3F)%5D*%24

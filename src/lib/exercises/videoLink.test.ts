@@ -84,7 +84,7 @@ describe("removeWebAddresses", () => {
     ).toBe("See this video.");
   });
 
-  it("removes addresses written without a scheme", () => {
+  it("removes YouTube addresses written without a scheme", () => {
     expect(
       removeWebAddresses("Try youtube.com/watch?v=abc or youtu.be/abc today."),
     ).toBe("Try or today.");
@@ -96,6 +96,24 @@ describe("removeWebAddresses", () => {
         "See (https://youtu.be/x) for form. Then https://x.com/a. Next.",
       ),
     ).toBe("See for form. Then. Next.");
+  });
+
+  it("leaves dotted words that are not addresses alone", () => {
+    const text =
+      "Warm up.Push/pull day. See node.js/docs, file.txt/x and 3.5kg/day.";
+    expect(removeWebAddresses(text)).toBe(text);
+  });
+
+  // The delta check's inputs: quadratic matching took 5 to 9 s on these (6 Dec).
+  const LONG_DOTTED_RUN = 50_000;
+  const LONG_REPEAT = 30_000;
+  const FAST_ENOUGH_MS = 500;
+
+  it("stays fast on a long dotted run", () => {
+    const started = performance.now();
+    removeWebAddresses(`${"a.".repeat(LONG_DOTTED_RUN)}/`);
+    removeWebAddresses("a.a".repeat(LONG_REPEAT));
+    expect(performance.now() - started).toBeLessThan(FAST_ENOUGH_MS);
   });
 
   it("leaves spacing and indentation alone where no address was", () => {
