@@ -32,7 +32,7 @@ test.describe("coaching style picker", () => {
       week: ["STRENGTH"],
     });
     await page.goto("/coach");
-    const picker = page.getByLabel("Coaching style");
+    const picker = page.getByRole("combobox", { name: "Coaching style" });
     await expect(picker).toHaveValue("TECHNICAL");
     await expect(picker.getByRole("option")).toHaveCount(4);
     await expect(
@@ -49,7 +49,9 @@ test.describe("coaching style picker", () => {
     );
 
     await page.reload();
-    await expect(page.getByLabel("Coaching style")).toHaveValue("SUPPORTIVE");
+    await expect(
+      page.getByRole("combobox", { name: "Coaching style" }),
+    ).toHaveValue("SUPPORTIVE");
   });
 
   test("the strict style is offered but never chosen until the user picks it", async ({
@@ -63,7 +65,9 @@ test.describe("coaching style picker", () => {
     await expect(
       page.getByRole("option", { name: /Drill sergeant \(opt-in\)/ }),
     ).toBeAttached();
-    await expect(page.getByLabel("Coaching style")).not.toHaveValue("STRICT");
+    await expect(
+      page.getByRole("combobox", { name: "Coaching style" }),
+    ).not.toHaveValue("STRICT");
     expect(
       (await page.context().cookies()).some((c) => c.name === PERSONA_COOKIE),
     ).toBe(false);
