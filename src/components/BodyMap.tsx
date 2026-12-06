@@ -6,6 +6,7 @@ import Body, {
   type Slug,
 } from "react-muscle-highlighter";
 import ExerciseCoachChat from "@/components/ExerciseCoachChat";
+import ExerciseVideoLink from "@/components/ExerciseVideoLink";
 import { NEUTRAL, WORKED } from "@/components/progress/MuscleMap";
 import {
   findExercisesForMuscle,
@@ -263,6 +264,7 @@ export default function BodyMap({ exercises }: BodyMapProps) {
                         </li>
                       ))}
                   </ol>
+                  <ExerciseVideoLink exerciseName={selectedExercise.name} />
                   <ExerciseCoachChat
                     exerciseId={selectedExercise.id}
                     muscle={selectedHotspot.id}
