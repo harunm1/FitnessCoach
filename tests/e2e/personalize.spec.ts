@@ -142,6 +142,9 @@ test("the Coach page offers Personalize with the coach, and a plan that passes t
     await expect(
       page.locator("details", { hasText: STUB_PLAN_NAME }).first(),
     ).toHaveAttribute("open", "");
+    await expect(
+      page.locator("details", { hasText: STUB_PLAN_NAME }).first(),
+    ).toContainText("Active");
   } finally {
     await cleanUp(db, prefix);
   }
