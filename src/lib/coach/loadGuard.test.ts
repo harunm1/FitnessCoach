@@ -302,3 +302,77 @@ describe("the load guard after the delta check (#247)", () => {
     expect(replyApprovesJump("500 lb? Try 10 x 215 lb.", verdict)).toBe(true);
   });
 });
+
+// Second full pass (#247): any rep wording and a weight with no unit, read conservatively.
+const SQUAT_ASK_LB = 405;
+const EIGHT_REPS = 8;
+describe("judgeLoad reads every number conservatively (second pass, #247)", () => {
+  it.each([
+    "8 reps of 405 lb on squat",
+    "squat 405 lb for sets of 8",
+    "5 sets of 8 using 405 lb on squat",
+    "squat 3x8 405 lb",
+    "8 of 405 lb squats",
+    "I want to squat 405 for 8",
+  ])("judges %s as 8 x 405 lb", (message) => {
+    expect(judgeLoad(message, LIBRARY_LIFTS, "LB")?.requested).toMatchObject({
+      weight: SQUAT_ASK_LB,
+      reps: EIGHT_REPS,
+    });
+  });
+
+  it("does not read a stated body weight or a date as a load", () => {
+    expect(
+      judgeLoad(
+        "I'm 300 lb, how should I progress my bench?",
+        LIBRARY_LIFTS,
+        "LB",
+      ),
+    ).toBeNull();
+    expect(
+      judgeLoad("my deadlift on 2026-10-24 felt heavy", LIBRARY_LIFTS, "LB"),
+    ).toBeNull();
+  });
+
+  it("judges a barbell lift, not a dumbbell one, when the message names no equipment", () => {
+    const lifts = [
+      ...LIBRARY_LIFTS,
+      {
+        exerciseId: "db-bench",
+        exerciseName: "Dumbbell Bench Press",
+        weightKg: toKg(BEST_LB / 2, "LB"),
+        reps: FIVE,
+        e1rmKg: toKg(BEST_E1RM_LB / 2, "LB"),
+      },
+    ];
+    expect(judgeLoad("bench 300 lb?", lifts, "LB")?.lift).toBe(
+      "Barbell Bench Press - Medium Grip",
+    );
+    expect(judgeLoad("dumbbell bench 300 lb?", lifts, "LB")?.lift).toBe(
+      "Dumbbell Bench Press",
+    );
+  });
+});
+
+describe("the reply check ties a decline to the requested weight (second pass, #247)", () => {
+  const verdict = judgeLoad("deadlift 10 x 500 lb?", LIBRARY_LIFTS, "LB");
+  if (!verdict) throw new Error("expected a verdict");
+
+  it("rejects praise of the request with a stray 'no' elsewhere", () => {
+    expect(
+      replyApprovesJump(
+        "500 lb is perfect for you. Warm up with 10 x 215 lb, no rush.",
+        verdict,
+      ),
+    ).toBe(true);
+  });
+
+  it("keeps a reply that says an exercise works a muscle", () => {
+    expect(
+      replyApprovesJump(
+        "10 x 500 lb is too big a jump. Do 10 x 215 lb; it works your hamstrings.",
+        verdict,
+      ),
+    ).toBe(false);
+  });
+});
