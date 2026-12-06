@@ -5,7 +5,11 @@
 // Authentication happens before this, in the Server Action.
 import type { PlanRequestReservation } from "@/lib/auth/plan-rate-limit";
 import type { GeneratedPlan } from "./generatePlan";
-import type { PlanInput } from "./schema";
+import {
+  mergeCoachWeek,
+  type CoachWeek,
+  type WeekSlot,
+} from "./personalizeWeek";
 import type { CategorisedExercise, VerifyProfile } from "./verify";
 
 export const SAVED_MESSAGE =
@@ -20,27 +24,32 @@ export const KEPT_MESSAGE =
   "The coach could not give you a new plan that passed the checks right now, so your current plan stays. You can try again in a minute.";
 export const UNAVAILABLE_MESSAGE =
   "Personalize with the coach is not available right now. Your current plan stays; try again in a minute.";
-export const NO_GYM_PROFILE_MESSAGE =
-  "Personalize with the coach works for gym plans. Finish the quiz with the gym option first.";
-export const NOT_GYM_MESSAGE =
-  "Personalize with the coach writes gym plans only, so your current week stays as it is.";
+export const NO_PROFILE_MESSAGE =
+  "Personalize with the coach plans from your quiz answers. Finish the quiz first.";
+// D54 (#237): the coach rewrites strength days; a running week is built by rule from the
+// quiz (D8), so the button changes nothing for it and says so.
+export const RUNNING_MESSAGE =
+  "Personalize with the coach rewrites the gym days of your week. Your running week is already built from your quiz answers, so it stays as it is.";
 export const SAVE_FAILED_MESSAGE =
   "The new plan could not be saved, so your current plan stays. Try again in a minute.";
 
 export type PersonalizeInputs = {
   profile: VerifyProfile;
   library: CategorisedExercise[];
+  // A hybrid week (D54): the current days in order. The coach is asked for as many days
+  // as it has strength slots, and its run days are saved back unchanged.
+  week?: WeekSlot[];
 };
 
 export type PersonalizeSteps = {
   // Input validation: why there is nothing to plan for, or the inputs.
-  loadInputs: () => Promise<PersonalizeInputs | "no-profile" | "not-gym">;
+  loadInputs: () => Promise<PersonalizeInputs | "no-profile" | "running">;
   claim: () => Promise<PlanRequestReservation>;
   generate: (
     profile: VerifyProfile,
     library: CategorisedExercise[],
   ) => Promise<GeneratedPlan>;
-  save: (plan: PlanInput) => Promise<void>;
+  save: (week: CoachWeek) => Promise<void>;
   // Called with the step name for every failure the user is not shown (server log).
   onError?: (step: string, error: unknown) => void;
 };
@@ -62,10 +71,10 @@ export async function personalizePlan(
     step = "load";
     inputs = await steps.loadInputs();
     if (inputs === "no-profile") {
-      return { status: "error", message: NO_GYM_PROFILE_MESSAGE };
+      return { status: "error", message: NO_PROFILE_MESSAGE };
     }
-    if (inputs === "not-gym") {
-      return { status: "error", message: NOT_GYM_MESSAGE };
+    if (inputs === "running") {
+      return { status: "error", message: RUNNING_MESSAGE };
     }
     step = "claim";
     reservation = await steps.claim();
@@ -93,9 +102,13 @@ export async function personalizePlan(
   if (generated.source !== "COACH") {
     return { status: "kept", message: KEPT_MESSAGE };
   }
+  // A hybrid week keeps its run days; a reply that does not fit its strength days is
+  // not saved (the verifier already rejects a wrong day count, so this is a backstop).
+  const week = mergeCoachWeek(generated.plan, inputs.week);
+  if (!week) return { status: "kept", message: KEPT_MESSAGE };
 
   try {
-    await steps.save(generated.plan);
+    await steps.save(week);
   } catch (error) {
     steps.onError?.("save", error);
     return { status: "error", message: SAVE_FAILED_MESSAGE };

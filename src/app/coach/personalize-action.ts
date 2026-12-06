@@ -58,13 +58,10 @@ export async function personalizeWithCoach(): Promise<PersonalizeState> {
           demoPlans: demoPlans(),
         },
       ),
-    save: async (plan) => {
-      // Keeps the old plan's deload schedule (D50).
-      await saveCoachWeek(prisma, userId, {
-        name: plan.name,
-        days: plan.days.map((day) => ({ kind: "STRENGTH" as const, ...day })),
-        deloadEveryWeeks: plan.deloadEveryWeeks,
-      });
+    // The week arrives merged (D54): a hybrid week's run days are already in place.
+    // saveCoachWeek keeps the old plan's deload schedule (D50).
+    save: async (week) => {
+      await saveCoachWeek(prisma, userId, week);
     },
   });
   if (state.status === "saved") revalidatePath("/session");
