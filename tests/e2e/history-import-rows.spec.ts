@@ -99,7 +99,7 @@ WIDTHS.forEach((width) => {
     await expect(page, "History row target").toHaveURL(
       (url) => url.pathname === `/history/${athlete.workoutId}`,
     );
-    await expect(page.getByText("could not be found")).toHaveCount(0);
+    await expect(page.getByTestId("not-found")).toHaveCount(0);
 
     await page.goto("/import");
     await page.locator('input[type="file"]').setInputFiles(FIXTURE);
