@@ -8,6 +8,7 @@ import { photoAlt, photoCaption } from "@/lib/photos/label";
 import type { WeightUnit } from "@/lib/units/convert";
 
 const MIN_PHOTOS = 2;
+const EXPIRED = "A photo link has expired. Reload the page to see it.";
 const CHOOSE_DIFFERENT = "Choose two different photos.";
 const selectClass =
   "min-h-11 w-full border border-foreground/30 bg-background px-3 text-sm";
@@ -55,6 +56,8 @@ export default function PhotoCompare({
 }) {
   const [first, setFirst] = useState("");
   const [second, setSecond] = useState("");
+  // Signed photo links expire after minutes; a failed image says so instead of staying blank.
+  const [expired, setExpired] = useState(false);
   if (photos.length < MIN_PHOTOS) return null;
 
   const find = (value: string) =>
@@ -72,24 +75,30 @@ export default function PhotoCompare({
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <PhotoList
           label="Earlier photo"
-          onChange={setFirst}
+          onChange={(value) => {
+            setFirst(value);
+            setExpired(false);
+          }}
           photos={photos}
           unit={weightUnit}
           value={first}
         />
         <PhotoList
           label="Later photo"
-          onChange={setSecond}
+          onChange={(value) => {
+            setSecond(value);
+            setExpired(false);
+          }}
           photos={photos}
           unit={weightUnit}
           value={second}
         />
       </div>
-      {(result || same) && (
-        <p className="mt-4 mb-0 text-sm font-medium" role="status">
-          {result ? result.summary : CHOOSE_DIFFERENT}
-        </p>
-      )}
+      {/* Always on the page, so a screen reader announces what lands in it. */}
+      <p className="mt-4 mb-0 min-h-5 text-sm font-medium" role="status">
+        {result ? result.summary : same ? CHOOSE_DIFFERENT : ""}
+        {result && expired ? ` ${EXPIRED}` : ""}
+      </p>
       {result && (
         <div className="mt-3 grid grid-cols-2 gap-4">
           {[result.earlier, result.later].map((photo) => (
@@ -99,6 +108,7 @@ export default function PhotoCompare({
               <img
                 alt={photoAlt(photo, weightUnit)}
                 className="aspect-[3/4] w-full border border-foreground/15 object-cover"
+                onError={() => setExpired(true)}
                 src={photo.url}
               />
               <figcaption className="text-xs text-foreground/70">

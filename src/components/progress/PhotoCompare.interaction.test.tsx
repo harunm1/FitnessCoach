@@ -53,7 +53,8 @@ describe("PhotoCompare", () => {
   it("shows nothing but the lists until both photos are chosen", () => {
     render(<PhotoCompare photos={[newer, older]} />);
     choose("Earlier photo", older.id);
-    expect(screen.queryByRole("status")).toBeNull();
+    // The live region is on the page from the start, so a screen reader hears what lands in it.
+    expect(screen.getByRole("status").textContent).toBe("");
     expect(screen.queryAllByRole("img")).toHaveLength(0);
   });
 
@@ -85,6 +86,18 @@ describe("PhotoCompare", () => {
     expect(
       screen.getAllByRole("img").map((image) => image.getAttribute("src")),
     ).toEqual([older.url, newer.url]);
+  });
+
+  // Signed photo links last minutes (VIEW_LINK_SECONDS); a page left open longer shows broken
+  // images, so the status says what to do instead of leaving two empty frames.
+  it("says a photo link has expired when an image fails to load", () => {
+    render(<PhotoCompare photos={[newer, older]} />);
+    choose("Earlier photo", older.id);
+    choose("Later photo", newer.id);
+    fireEvent.error(screen.getAllByRole("img")[0]);
+    expect(screen.getByRole("status").textContent).toContain(
+      "A photo link has expired. Reload the page to see it.",
+    );
   });
 
   it("asks for two different photos when the same one is chosen twice", () => {

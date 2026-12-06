@@ -19,6 +19,13 @@ describe("timeBetween", () => {
     ).toBe("the same day");
   });
 
+  it("counts the day the clocks go forward as a whole day, not 23 hours", () => {
+    // 15:00 EST on 7 March and 16:00 EDT on 8 March are 23 hours apart: still one day.
+    expect(
+      timeBetween(at("2026-03-07T20:00:00Z"), at("2026-03-08T20:00:00Z")),
+    ).toBe("1 day");
+  });
+
   it("counts calendar days in Toronto, not 24-hour spans", () => {
     // 23:50 and 00:10 the next day in Toronto (EST), 20 minutes apart.
     expect(
@@ -62,6 +69,12 @@ describe("weightChange", () => {
     expect(weightChange(LIGHTER_KG, HEAVIER_KG, "KG")).toBe("2.5 kg heavier");
     // 2.5 kg is 5.5 lb to a tenth.
     expect(weightChange(HEAVIER_KG, LIGHTER_KG, "LB")).toBe("5.5 lb lighter");
+  });
+
+  // The difference is worked out in kilograms and converted once. Converting each weight to
+  // pounds first (176.4 and 176.3) would read as 0.1 lb lighter.
+  it("rounds the difference once, not each weight", () => {
+    expect(weightChange(80.01, 79.99, "LB")).toBe("no weight change");
   });
 
   it("says no change when the difference shows as zero", () => {
