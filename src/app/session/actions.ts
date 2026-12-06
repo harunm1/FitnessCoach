@@ -15,6 +15,7 @@ import {
   type RunMetricsActionState,
 } from "@/lib/workout/runMetricsSchema";
 import { getNextPlanDayIndex } from "@/lib/workout/progression";
+import { parseReadiness } from "@/lib/workout/readiness";
 import { SESSION_LANDING, workoutPath } from "@/lib/workout/sessionPaths";
 import { finishedActiveSeconds } from "@/lib/workout/activeTime";
 import {
@@ -240,8 +241,11 @@ export async function logSet(
   redirect(workoutPath(workoutId));
 }
 
-export async function startOrResumeWorkout() {
+// The Start button. The form may carry the readiness choice (D56); a missing or unknown
+// value reads as no choice, and a workout that is already open keeps the choice it started with.
+export async function startOrResumeWorkout(formData?: FormData) {
   const user = await requireUser();
+  const readiness = parseReadiness(formData?.get("readiness"));
 
   const plan = await prisma.plan.findFirst({
     where: { userId: user.id, active: true },
@@ -288,6 +292,7 @@ export async function startOrResumeWorkout() {
       user: { connect: { id: user.id } },
       plan: { connect: { id: plan.id, userId: user.id, active: true } },
       planDay: { connect: { id: nextDay.id, planId: plan.id } },
+      readiness,
     },
     select: { id: true },
   });
