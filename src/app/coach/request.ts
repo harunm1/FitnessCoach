@@ -17,6 +17,7 @@ import {
   TOO_LONG_MESSAGE,
 } from "./copy";
 import { COACH_LIMITS, coachAttempts } from "./limits";
+import { readPersona } from "./persona-cookie";
 const MAX_STORED_CHARS = 10_000;
 const MINUTE_MS = 60_000;
 const DAY_MS = 24 * 60 * MINUTE_MS;
@@ -107,5 +108,7 @@ export async function prepareCoachRequest(userId: string, text: string) {
       state: refusal(text, RATE_MESSAGES[refused]),
     };
 
-  return { ok: true as const, context, conversation };
+  // The wording style the user chose on the coach screen (#80, D57).
+  const persona = await readPersona();
+  return { ok: true as const, context: { ...context, persona }, conversation };
 }

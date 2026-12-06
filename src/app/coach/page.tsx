@@ -9,11 +9,14 @@ import {
   loadConversation,
   type StoredMessage,
 } from "@/lib/coach/conversation";
+import type { Persona } from "@/lib/coach/persona";
 import { loadAvatarUrl } from "@/lib/photos/avatar";
 import { prisma } from "@/lib/prisma";
 import CoachForm from "./CoachForm";
 import MessageList from "./MessageList";
 import { NO_PROFILE_MESSAGE, PERSONALIZE_INTRO, TIER_MESSAGE } from "./copy";
+import PersonaPicker from "./PersonaPicker";
+import { readPersona } from "./persona-cookie";
 import PersonalizeButton from "./PersonalizeButton";
 
 // Always the current conversation, never a build-time copy (FE-26).
@@ -31,6 +34,7 @@ export default async function CoachPage() {
       ])
     : [false, null];
   const avatarUrl = await avatar;
+  const persona = await readPersona();
 
   return (
     <AccountTheme
@@ -43,6 +47,7 @@ export default async function CoachPage() {
           canChat={canChat}
           hasProfile={profile}
           messages={conversation?.messages ?? []}
+          persona={persona}
         />
       </div>
     </AccountTheme>
@@ -53,10 +58,11 @@ type CoachBodyProps = {
   canChat: boolean;
   hasProfile: boolean;
   messages: StoredMessage[];
+  persona: Persona;
 };
 
 // Tier first, then the quiz, then the chat.
-function CoachBody({ canChat, hasProfile, messages }: CoachBodyProps) {
+function CoachBody({ canChat, hasProfile, messages, persona }: CoachBodyProps) {
   if (!canChat) {
     return (
       <Notice href="/account" link="Go to your account" text={TIER_MESSAGE} />
@@ -71,7 +77,7 @@ function CoachBody({ canChat, hasProfile, messages }: CoachBodyProps) {
       />
     );
   }
-  return <Chat messages={messages} />;
+  return <Chat messages={messages} persona={persona} />;
 }
 
 type NoticeProps = { text: string; href: string; link: string };
@@ -87,7 +93,13 @@ function Notice({ text, href, link }: NoticeProps) {
   );
 }
 
-function Chat({ messages }: { messages: StoredMessage[] }) {
+function Chat({
+  messages,
+  persona,
+}: {
+  messages: StoredMessage[];
+  persona: Persona;
+}) {
   return (
     <>
       <p className="mt-2 mb-6 text-sm leading-6 text-foreground/70">
@@ -99,6 +111,9 @@ function Chat({ messages }: { messages: StoredMessage[] }) {
           {PERSONALIZE_INTRO}
         </p>
         <PersonalizeButton />
+      </section>
+      <section aria-label="Coaching style" className="mb-6">
+        <PersonaPicker current={persona} />
       </section>
       <MessageList messages={messages} />
       <CoachForm />

@@ -15,6 +15,8 @@ vi.mock("@/lib/coach/conversation", () => ({ loadConversation, hasProfile }));
 vi.mock("@/lib/photos/avatar", () => ({ loadAvatarUrl }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("./personalize-action", () => ({ personalizeWithCoach: vi.fn() }));
+vi.mock("./persona-action", () => ({ setPersona: vi.fn() }));
+vi.mock("./persona-cookie", () => ({ readPersona: async () => "SUPPORTIVE" }));
 import CoachPage from "./page";
 import { NO_PROFILE_MESSAGE, PERSONALIZE_INTRO, TIER_MESSAGE } from "./copy";
 
@@ -99,6 +101,22 @@ describe("coach page", () => {
     expect(html).toContain("Personalize with the coach");
     expect(html.indexOf("Personalize with the coach")).toBeLessThan(
       html.indexOf('name="message"'),
+    );
+  });
+
+  it("shows the coaching style picker with the saved style, only above the chat (#80)", async () => {
+    requireAccount.mockResolvedValue({
+      user: { id: "u1", name: "Sam" },
+      access: { permissions: ["coach"] },
+    });
+    hasProfile.mockResolvedValue(true);
+    loadConversation.mockResolvedValue({ messages: [] });
+    const html = renderToStaticMarkup(await CoachPage());
+    expect(html).toContain("Coaching style");
+    expect(html).toMatch(/<option value="SUPPORTIVE" selected/);
+    hasProfile.mockResolvedValue(false);
+    expect(renderToStaticMarkup(await CoachPage())).not.toContain(
+      "Coaching style",
     );
   });
 
