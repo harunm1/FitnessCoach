@@ -26,7 +26,7 @@ export default function ExerciseCoachChat({
   return (
     <section
       aria-label={`Ask the coach about ${muscle}`}
-      className="mt-5 border-t border-foreground/10 pt-4"
+      className="mt-5 border-t border-foreground/10 pt-4 dark:bg-background"
     >
       <h4 className="m-0 text-sm font-semibold">Ask the coach</h4>
       <p className="mt-1 mb-0 text-sm leading-6 text-foreground/70">

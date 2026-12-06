@@ -51,4 +51,14 @@ describe("ExerciseCoachChat theme colours", () => {
     expect(classes.filter((name) => FIXED_BACKGROUND.test(name))).toEqual([]);
     expect(classes).toContain("bg-background");
   });
+
+  // The Explore by muscle panel around the chat is a fixed white card, so in dark mode the
+  // chat paints its own theme background; light mode keeps the white card.
+  it("paints its own theme background in dark mode so the text sits on a dark fill", () => {
+    render(<ExerciseCoachChat exerciseId="bench" muscle="chest" />);
+    const section = screen.getByRole("region", {
+      name: "Ask the coach about chest",
+    });
+    expect(classesOf(section)).toContain("dark:bg-background");
+  });
 });
