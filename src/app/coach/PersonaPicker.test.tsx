@@ -50,4 +50,24 @@ describe("PersonaPicker", () => {
     });
     expect((await screen.findByRole("alert")).textContent).toBe("Nope.");
   });
+
+  it("puts the previous style back when saving fails", async () => {
+    setPersona.mockResolvedValue({ status: "error", message: "Nope." });
+    render(<PersonaPicker current="SUPPORTIVE" />);
+    const select = screen.getByLabelText("Coaching style");
+    fireEvent.change(select, { target: { value: "STRICT" } });
+    await screen.findByRole("alert");
+    expect(select).toHaveProperty("value", "SUPPORTIVE");
+  });
+
+  it("puts the previous style back and says so when the action throws", async () => {
+    setPersona.mockRejectedValue(new Error("network"));
+    render(<PersonaPicker current="DIRECT" />);
+    const select = screen.getByLabelText("Coaching style");
+    fireEvent.change(select, { target: { value: "STRICT" } });
+    expect((await screen.findByRole("alert")).textContent).toMatch(
+      /could not be saved/i,
+    );
+    expect(select).toHaveProperty("value", "DIRECT");
+  });
 });

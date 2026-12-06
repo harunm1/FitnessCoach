@@ -53,6 +53,11 @@ describe("personaPromptLines", () => {
     }
   });
 
+  it("never lets the strict style push through pain", () => {
+    const [line] = personaPromptLines("STRICT");
+    expect(line).toMatch(/never urge (them|the user) to train through pain/i);
+  });
+
   it("never lets the strict style insult or shame", () => {
     const [line] = personaPromptLines("STRICT");
     expect(line).toMatch(/never (insult|shame|mock)/i);

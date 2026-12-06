@@ -34,7 +34,7 @@ const STYLE: Record<Exclude<Persona, "TECHNICAL">, string> = {
   DIRECT:
     "Style, wording only: be brief and direct, lead with the answer and skip small talk, and keep every safety rule above unchanged.",
   STRICT:
-    "Style, wording only: be firm and demanding like a strict coach who expects effort, but never insult, shame or mock the user, and keep every safety rule above unchanged.",
+    "Style, wording only: be firm and demanding like a strict coach who expects effort, but never insult, shame or mock the user, never urge them to train through pain, and keep every safety rule above unchanged.",
 };
 
 export function parsePersona(value: unknown): Persona {

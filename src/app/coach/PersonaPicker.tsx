@@ -21,17 +21,27 @@ export default function PersonaPicker({ current }: { current: Persona }) {
           disabled={pending}
           onChange={(event) => {
             const next = event.target.value as Persona;
+            const previous = value;
             setValue(next);
             startTransition(async () => {
-              const result = await setPersona(next);
-              setNote(
-                result.status === "saved"
-                  ? {
-                      text: "Saved. Your next reply uses this style.",
-                      failed: false,
-                    }
-                  : { text: result.message, failed: true },
-              );
+              try {
+                const result = await setPersona(next);
+                if (result.status === "saved") {
+                  setNote({
+                    text: "Saved. Your next reply uses this style.",
+                    failed: false,
+                  });
+                  return;
+                }
+                setValue(previous);
+                setNote({ text: result.message, failed: true });
+              } catch {
+                setValue(previous);
+                setNote({
+                  text: "The style could not be saved. Try again.",
+                  failed: true,
+                });
+              }
             });
           }}
           value={value}
