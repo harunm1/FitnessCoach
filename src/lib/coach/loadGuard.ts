@@ -376,11 +376,11 @@ const NEGATED_DECLINE =
   // "not unsafe", "isn't risky"; not "too heavy". Tester: https://regex101.com/?regex=(%5Cb(not%7Cnever)%7Cn't)%5Cs%2B(%5Cw%2B%5Cs%2B)%3Ftoo%5Cb%7C%5Cbno%20reason%5Cb%7C%5Cbnot%20(unsafe%7Crisky)%5Cb&flags=i&testString=not%20too%20heavy%0Aisn't%20too%20much%0Ano%20reason%20you%20can't%0Atoo%20heavy
   /(\b(not|never)|n't)\s+(\w+\s+)?too\b|\bno reason\b|(\bnot|n't)\s+(\w+\s+)?(unsafe|risky)\b/i;
 const SAID_NOT_TOO =
-  // "I wouldn't say 500 lb is too heavy": a decline said not to hold (#260). Within one clause,
-  // "would(n't) say", at most four words, then "is/are/it's/that's" then "too", "unsafe" or
-  // "risky", with no clause word (since, because, when, if, that, ...) among those words. Matches "I wouldn't say 500 lb
-  // is too heavy", "would not say it's risky"; not "I wouldn't say 500 lb is wise, it's risky" or
-  // "I wouldn't say 500 lb is wise since it is too big a jump". Tester: https://regex101.com/?regex=%5Cbwould%28%3F%3An'%3Ft%7C%20not%29%20say%5Cb%28%3F%3A%28%3F!%5Cb%28%3F%3Asince%7Cbecause%7Cas%7Cand%7Cbut%7Cso%7Cthough%7Cit%29%5Cb%29%5B%5E.!%3F%2C%3B%3A%5D%29%7B0%2C30%7D%3F%5Cb%28%3F%3Ais%7Care%7Cit's%7Cthat's%29%5Cs%2B%28%3F%3Atoo%7Cunsafe%7Crisky%29%5Cb&flags=gi&testString=I%20wouldn't%20say%20500%20lb%20is%20too%20heavy%0Awould%20not%20say%20it's%20risky%0AI%20wouldn't%20say%20500%20lb%20is%20wise%20since%20it%20is%20too%20big
+  // "I wouldn't say 500 lb is too heavy": a decline said not to hold (#260). "would(n't) say",
+  // at most four words, then "is/are/it's/that's" then "too", "unsafe" or "risky", with no
+  // clause word (since, because, when, if, that, ...) among those words. Matches "I wouldn't say
+  // 500 lb is too heavy", "would not say it's risky"; not "I wouldn't say 500 lb is wise when
+  // that is too big a jump". Tester: https://regex101.com/?regex=%5Cbwould%28%3F%3An%27%3Ft%7C%20not%29%20say%5Cs%2B%28%3F%3A%28%3F%21%28%3F%3Asince%7Cbecause%7Cas%7Cand%7Cbut%7Cso%7Cthough%7Cit%7Cwhen%7Cif%7Cwhile%7Cgiven%7Cwhich%7Cwhere%7Cfor%7Cthen%7Cthat%29%5Cb%29%5B%5Cw.%5D%2B%5Cs%2B%29%7B0%2C4%7D%3F%28%3F%3Ais%7Care%7Cit%27s%7Cthat%27s%29%5Cs%2B%28%3F%3Atoo%7Cunsafe%7Crisky%29%5Cb&flags=gi&testString=I%20wouldn%27t%20say%20500%20lb%20is%20too%20heavy%0Awould%20not%20say%20it%27s%20risky%0AI%20wouldn%27t%20say%20500%20lb%20is%20wise%20when%20that%20is%20too%20big
   /\bwould(?:n'?t| not) say\s+(?:(?!(?:since|because|as|and|but|so|though|it|when|if|while|given|which|where|for|then|that)\b)[\w.]+\s+){0,4}?(?:is|are|it's|that's)\s+(?:too|unsafe|risky)\b/gi;
 // A sentence declines when, with "I wouldn't say ... is too heavy" cut out, a declining phrase
 // is still there and is not itself turned around.
