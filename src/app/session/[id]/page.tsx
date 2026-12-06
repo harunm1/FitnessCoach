@@ -8,6 +8,9 @@ import { prisma } from "@/lib/prisma";
 import ExerciseCueDetails from "@/components/ExerciseCueDetails";
 import ExerciseVideoLink from "@/components/ExerciseVideoLink";
 import ExerciseCard from "@/components/session/ExerciseCard";
+import ExerciseCoachInline from "@/components/session/ExerciseCoachInline";
+import WorkoutCoachSheet from "@/components/session/WorkoutCoachSheet";
+import { coachMuscleFor } from "@/lib/body-map/muscles";
 import CheckInPanel from "@/components/session/CheckInPanel";
 import DiscardWorkoutButton from "@/components/session/DiscardWorkoutButton";
 import SessionSync from "@/components/session/SessionSync";
@@ -86,6 +89,21 @@ export default async function WorkoutPage({
     new Map<string, typeof workout.sets>(),
   );
 
+  // The exercises of this day as shown, and the ones the coach chat can be asked about (D66).
+  const slots = readinessSlots(readiness, day.exercises);
+  const coachExercises = slots.flatMap((slot) => {
+    const muscle = coachMuscleFor(
+      slot.exercise.primaryMuscles,
+      slot.exercise.secondaryMuscles,
+    );
+    return muscle
+      ? [{ id: slot.exerciseId, name: slot.exercise.name, muscle }]
+      : [];
+  });
+  const coachMuscles = new Map(
+    coachExercises.map((item) => [item.id, item.muscle]),
+  );
+
   return (
     <AccountTheme
       // Bottom padding keeps the last card clear of the fixed bar.
@@ -111,12 +129,16 @@ export default async function WorkoutPage({
             {day.weekdays.length > 0 ? ` · ${weekdayLabel(day.weekdays)}` : ""}
           </p>
           <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-1">
-            <Link
-              className="inline-flex min-h-11 items-center text-sm underline underline-offset-4"
-              href="/coach"
-            >
-              Ask the coach
-            </Link>
+            {coachExercises.length > 0 ? (
+              <WorkoutCoachSheet exercises={coachExercises} />
+            ) : (
+              <Link
+                className="inline-flex min-h-11 items-center text-sm underline underline-offset-4"
+                href="/coach"
+              >
+                Ask the coach
+              </Link>
+            )}
             <DiscardWorkoutButton workoutId={workout.id} />
           </div>
         </div>
@@ -137,7 +159,7 @@ export default async function WorkoutPage({
 
         <section aria-label={`${day.name} exercises`}>
           <ol className="divide-y divide-foreground/15 border-y border-foreground/15">
-            {readinessSlots(readiness, day.exercises).map((slot, index) => {
+            {slots.map((slot, index) => {
               const sets = loggedByExercise.get(slot.exerciseId) ?? [];
               return (
                 <li className="grid gap-3 py-5" key={slot.id}>
@@ -175,6 +197,13 @@ export default async function WorkoutPage({
                     commonMistakes={slot.exercise.commonMistakes}
                   />
                   <ExerciseVideoLink exerciseName={slot.exercise.name} />
+                  {coachMuscles.has(slot.exerciseId) && (
+                    <ExerciseCoachInline
+                      exerciseId={slot.exerciseId}
+                      exerciseName={slot.exercise.name}
+                      muscle={coachMuscles.get(slot.exerciseId) ?? ""}
+                    />
+                  )}
                   <div>
                     <ExerciseCard
                       key={`${slot.exerciseId}-${units.weightUnit}`}

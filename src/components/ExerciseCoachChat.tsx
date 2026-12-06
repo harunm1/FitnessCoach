@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useId } from "react";
 import { askExerciseCoach } from "@/app/session/bodyMapActions";
 import type { ExerciseChatActionState } from "@/lib/coach/exerciseChat";
 import ExerciseFollowUp from "@/components/ExerciseFollowUp";
@@ -18,6 +18,8 @@ export default function ExerciseCoachChat({
     status: "idle",
     message: "",
   };
+  // One id per mounted chat: the same exercise can be open inline and in the sheet (D66).
+  const questionId = useId();
   const [state, formAction, isPending] = useActionState(
     askExerciseCoach.bind(null, muscle, exerciseId),
     initialState,
@@ -52,14 +54,14 @@ export default function ExerciseCoachChat({
         action={formAction}
         className="mt-3 grid gap-2 sm:grid-cols-[1fr_auto]"
       >
-        <label className="sr-only" htmlFor={`coach-question-${exerciseId}`}>
+        <label className="sr-only" htmlFor={questionId}>
           Ask a question about {muscle}
         </label>
         <input
           autoComplete="off"
           className="min-h-10 w-full border border-foreground/20 bg-background px-3 text-sm text-foreground outline-none focus:border-[#245c43] focus:ring-2 focus:ring-[#245c43]/10"
           disabled={isPending}
-          id={`coach-question-${exerciseId}`}
+          id={questionId}
           maxLength={500}
           name="question"
           placeholder="Ask the coach about technique, cues, or alternatives…"
