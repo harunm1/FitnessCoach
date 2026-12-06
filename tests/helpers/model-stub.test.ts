@@ -3,7 +3,12 @@ import { describe, expect, it } from "vitest";
 import { buildPlanPrompt } from "../../src/lib/coach/generatePlan";
 import { verifyPlan } from "../../src/lib/coach/verify";
 import { namesToIds } from "../../src/lib/coach/generatePlan";
-import { parsePrompt, planFromPrompt } from "./model-stub";
+import {
+  STUB_CHAT_REPLY,
+  chatStreamBody,
+  parsePrompt,
+  planFromPrompt,
+} from "./model-stub";
 
 const library = ["Push Up", "Air Squat", "Plank", "Lunge", "Pull Up"].map(
   (name, i) => ({
@@ -29,5 +34,18 @@ describe("model stub", () => {
     const byId = new Map(library.map((e) => [e.id, e]));
     const result = verifyPlan(namesToIds(raw, library), profile, byId);
     expect(result.ok).toBe(true);
+  });
+
+  it("streams the chat reply in Groq's event format, ending with [DONE]", () => {
+    const events = chatStreamBody(STUB_CHAT_REPLY)
+      .split("\n\n")
+      .filter(Boolean)
+      .map((event) => event.replace("data: ", ""));
+    expect(events.at(-1)).toBe("[DONE]");
+    const text = events
+      .slice(0, -1)
+      .map((event) => JSON.parse(event).choices[0].delta.content)
+      .join("");
+    expect(text).toBe(STUB_CHAT_REPLY);
   });
 });
