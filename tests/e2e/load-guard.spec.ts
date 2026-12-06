@@ -13,6 +13,9 @@ const LIFT_NAME = "Barbell Bench Press";
 const BEST_REPS = 5;
 const BEST_WEIGHT_KG = 100;
 const DAYS_AGO = 2;
+// The whole round trip: the safety check (up to 3 s), the stream, the save and the refresh.
+const REPLY_TIMEOUT_MS = 15_000;
+const STUB = "http://127.0.0.1:18028";
 const TOO_BIG_TEXT = "too big a jump from your logged sets";
 
 // One finished workout two days ago with a single heavy set, and the account set to kilograms
@@ -47,7 +50,7 @@ async function askCoach(page: Page, text: string) {
   await page.getByLabel("Message the coach").fill(text);
   await page.getByRole("button", { name: "Send", exact: true }).click();
   const log = page.getByRole("log", { name: "Conversation with the coach" });
-  await expect(log).toContainText(text);
+  await expect(log).toContainText(text, { timeout: REPLY_TIMEOUT_MS });
   return log;
 }
 
@@ -57,6 +60,7 @@ test.describe("load-progression guard", () => {
   let userId: string;
 
   test.beforeEach(async ({ page }) => {
+    await page.request.post(`${STUB}/mode?set=ok`);
     db = new Client({ connectionString: testDatabaseURL() });
     await db.connect();
     prefix = `loadguard-browser-${randomUUID()}`;
