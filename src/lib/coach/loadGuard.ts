@@ -6,6 +6,7 @@
 import { estimatedOneRepMax } from "@/lib/trainingProfile/workingWeights";
 import type { WorkingWeight } from "@/lib/trainingProfile/types";
 import { fromKg, KG_PER_LB, type WeightUnit } from "@/lib/units/convert";
+import { liftFor, namedLifts } from "./loadGuardLifts";
 
 // ACSM position stand, Progression models in resistance training for healthy adults (Med Sci
 // Sports Exerc 2009;41(3):687-708, doi 10.1249/MSS.0b013e3181915670; read on PubMed 6 Dec
@@ -25,37 +26,6 @@ const STEP: Record<WeightUnit, number> = {
   LB: LB_PLATE_STEP,
 };
 const LABEL: Record<WeightUnit, string> = { KG: "kg", LB: "lb" };
-// Words in a library name that a user does not type: equipment, and variant descriptors such as
-// "Full" in "Barbell Full Squat". A grip or variant after " - " is dropped as well.
-const UNSPOKEN_WORDS = new Set([
-  "barbell",
-  "dumbbell",
-  "kettlebell",
-  "machine",
-  "cable",
-  "smith",
-  "ez",
-  "bar",
-  "trap",
-  "full",
-  "standard",
-  "conventional",
-  "flat",
-]);
-const VARIANT_SEPARATOR = " - ";
-// Gym shorthand, read as the words of the library name.
-const ALIASES: Record<string, string[]> = {
-  bench: ["bench", "press"],
-  benching: ["bench", "press"],
-  dl: ["deadlift"],
-  benched: ["bench", "press"],
-  deadlifting: ["deadlift"],
-  deadlifted: ["deadlift"],
-  squatting: ["squat"],
-  squatted: ["squat"],
-  ohp: ["overhead", "press"],
-  rdl: ["romanian", "deadlift"],
-};
 // Reps written as a word, "ten reps".
 const NUMBER_WORDS = [
   "one",
@@ -86,63 +56,15 @@ export type LoadVerdict = {
   percentAbove: number;
 };
 
-type Mention = { weightKg: number; reps: number; unit: WeightUnit };
-
-// Splits on anything but a letter or digit: "Barbell Bench-Press" gives barbell, bench, press;
-// "bench" alone is not split. Tester: https://regex101.com/?regex=%5B%5Ea-z0-9%5D%2B&flags=&testString=barbell%20bench-press
-const WORD_SPLIT = /[^a-z0-9]+/;
-const words = (text: string) =>
-  text.toLowerCase().split(WORD_SPLIT).filter(Boolean);
-
-const neededWords = (name: string) =>
-  words(name.split(VARIANT_SEPARATOR)[0] ?? name).filter(
-    (word) => !UNSPOKEN_WORDS.has(word),
-  );
-
-// Equipment a message can name. With none named, "bench" means the barbell lift, as in a gym.
-const EQUIPMENT = [
-  "barbell",
-  "dumbbell",
-  "kettlebell",
-  "machine",
-  "cable",
-  "smith",
-  "ez",
-  "trap",
-];
-const DEFAULT_EQUIPMENT = "barbell";
-
-// Whether a lift fits the equipment the message names. With none named, only a barbell lift or
-// one with no equipment in its name fits: "bench" alone means the barbell bench in a gym, so a
-// logged dumbbell bench is not the user's best for it.
-function equipmentFits(name: string, said: Set<string>): boolean {
-  const nameEquipment = words(name).filter((word) => EQUIPMENT.includes(word));
-  const named = EQUIPMENT.filter((word) => said.has(word));
-  if (named.length) return nameEquipment.some((word) => named.includes(word));
-  return (
-    nameEquipment.length === 0 || nameEquipment.includes(DEFAULT_EQUIPMENT)
-  );
-}
-
-// A lift is named when every word a user would type for it is in the message, a plural "s"
-// allowed and shorthand expanded ("bench" names "Barbell Bench Press - Medium Grip", "DL"
-// names "Barbell Deadlift"), and its equipment fits. The most specific match wins; on a tie,
-// the lower best, which is the stricter comparison.
-function namedLift(
-  text: string,
-  lifts: WorkingWeight[],
-): WorkingWeight | undefined {
-  const said = new Set(words(text).flatMap((word) => ALIASES[word] ?? [word]));
-  const has = (word: string) => said.has(word) || said.has(`${word}s`);
-  return lifts
-    .map((lift) => ({ lift, needed: neededWords(lift.exerciseName) }))
-    .filter(({ needed }) => needed.length > 0 && needed.every(has))
-    .filter(({ lift }) => equipmentFits(lift.exerciseName, said))
-    .sort(
-      (a, b) =>
-        b.needed.length - a.needed.length || a.lift.e1rmKg - b.lift.e1rmKg,
-    )[0]?.lift;
-}
+// at: where the weight starts in the message, to pair it with the lift named nearest it.
+// repsNear: whether its reps were written next to it; if not, the message's reps are read.
+type Mention = {
+  weightKg: number;
+  reps: number;
+  unit: WeightUnit;
+  at: number;
+  repsNear: boolean;
+};
 
 const unitOf = (word: string): WeightUnit =>
   word.toLowerCase().startsWith("k") ? "KG" : "LB";
@@ -209,8 +131,22 @@ const BARE_PAIR = /(\d{1,4}(?:\.\d{1,2})?)\s*[x×]\s*(\d{1,4}(?:\.\d{1,2})?)/gi;
 // A unit right after a number. Matches " lb" and "kg"; not " next". Tester: https://regex101.com/?regex=%5E%5Cs%2A%28kgs%3F%7Ckilos%3F%7Ckilograms%3F%7Clbs%3F%7Cpounds%3F%29%5Cb&flags=i&testString=%20lb
 const UNIT_AHEAD = /^\s*(kgs?|kilos?|kilograms?|lbs?|pounds?)\b/i;
 
+// Reps anywhere in the message. Matches "3 reps", "for ten reps", "5 times"; not "3 sets" or
+// "500 lb". Tester: https://regex101.com/?regex=%5Cb%28%5Cd%7B1%2C2%7D%7Cone%7Ctwo%7Cthree%7Cfour%7Cfive%7Csix%7Cseven%7Ceight%7Cnine%7Cten%7Celeven%7Ctwelve%7Cthirteen%7Cfourteen%7Cfifteen%29%5Cs%2A%28%3F%3Areps%3F%7Ctimes%29%5Cb&flags=gi&testString=realistic%20for%203%20reps%0Aten%20reps%0A5%20times%0A3%20sets
+const MESSAGE_REPS =
+  /\b(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen)\s*(?:reps?|times)\b/gi;
+
+// The reps written anywhere in the message, the larger when there are several (the stricter
+// estimate); null when none are written.
+function messageReps(text: string): number | null {
+  const found = [...text.matchAll(MESSAGE_REPS)]
+    .map((match) => repsOf(match[1] ?? ""))
+    .filter(validReps);
+  return found.length ? Math.max(...found) : null;
+}
+
 // The reps around a weight; with more than one reading, the larger (the stricter estimate).
-function repsAround(before: string, after: string): number {
+function repsAround(before: string, after: string): number | null {
   const afterMatch = after.match(REPS_AFTER);
   const found = [
     before.match(REPS_BEFORE)?.[1],
@@ -222,7 +158,13 @@ function repsAround(before: string, after: string): number {
     .filter((text): text is string => text !== undefined)
     .map(repsOf)
     .filter(validReps);
-  return found.length ? Math.max(...found) : 1;
+  return found.length ? Math.max(...found) : null;
+}
+
+// A mention's reps and whether they were written next to it; a single until the message says.
+function repsNear(before: string, after: string) {
+  const reps = repsAround(before, after);
+  return { reps: reps ?? 1, repsNear: reps !== null };
 }
 
 // A weight that is a body weight ("I'm 300 lb") or a lift already done ("my PR is 500 lb") is
@@ -246,8 +188,9 @@ function bareNumberMentions(text: string, unit: WeightUnit): Mention[] {
         skip: notARequest(before),
         mention: {
           weightKg: kgOf(Number(match[1]), unit),
-          reps: repsAround(before, text.slice(end, end + REPS_WINDOW)),
+          ...repsNear(before, text.slice(end, end + REPS_WINDOW)),
           unit,
+          at: start,
         },
       };
     })
@@ -266,8 +209,9 @@ function mentionsWithUnit(text: string): Mention[] {
         bodyWeight: notARequest(before),
         mention: {
           weightKg: kgOf(numberOf(match[1] ?? ""), unit),
-          reps: repsAround(before, text.slice(end, end + REPS_WINDOW)),
+          ...repsNear(before, text.slice(end, end + REPS_WINDOW)),
           unit,
+          at: start,
         },
       };
     })
@@ -281,9 +225,21 @@ function bareMentions(text: string, unit: WeightUnit): Mention[] {
       const end = (match.index ?? 0) + match[0].length;
       return !UNIT_AHEAD.test(text.slice(end));
     })
-    .map((match) => [Number(match[1]), Number(match[2])].sort((a, b) => a - b))
-    .filter(([reps, weight]) => validReps(reps) && weight > MAX_REQUEST_REPS)
-    .map(([reps, weight]) => ({ weightKg: kgOf(weight, unit), reps, unit }));
+    .map((match) => ({
+      pair: [Number(match[1]), Number(match[2])].sort((a, b) => a - b),
+      at: match.index ?? 0,
+    }))
+    .filter(
+      ({ pair: [reps, weight] }) =>
+        validReps(reps) && weight > MAX_REQUEST_REPS,
+    )
+    .map(({ pair: [reps, weight], at }) => ({
+      weightKg: kgOf(weight, unit),
+      reps,
+      unit,
+      at,
+      repsNear: true,
+    }));
 }
 
 // "squat 405 for 8": a weight with no unit is read in the user's unit when its reps follow it.
@@ -292,9 +248,16 @@ function bareWeightMentions(text: string, unit: WeightUnit): Mention[] {
     .map((match) => ({
       weight: Number(match[1]),
       reps: repsOf(match[2] ?? ""),
+      at: match.index ?? 0,
     }))
     .filter(({ weight, reps }) => validReps(reps) && weight > MAX_REQUEST_REPS)
-    .map(({ weight, reps }) => ({ weightKg: kgOf(weight, unit), reps, unit }));
+    .map(({ weight, reps, at }) => ({
+      weightKg: kgOf(weight, unit),
+      reps,
+      unit,
+      at,
+      repsNear: true,
+    }));
 }
 
 const e1rmOf = (mention: Mention) =>
@@ -309,24 +272,9 @@ const inUnit = (kg: number, unit: WeightUnit) =>
 const floorToStep = (value: number, unit: WeightUnit) =>
   Math.floor(value / STEP[unit]) * STEP[unit];
 
-// The heaviest load the message asks for on a logged lift, judged against the user's recent
-// best; null when there is no such request or it is within the ceiling.
-export function judgeLoad(
-  text: string,
-  lifts: WorkingWeight[],
-  userUnit: WeightUnit,
-): LoadVerdict | null {
-  const lift = namedLift(text, lifts);
-  if (!lift) return null;
-  const asked = [
-    ...mentionsWithUnit(text),
-    ...bareMentions(text, userUnit),
-    ...bareWeightMentions(text, userUnit),
-    ...bareNumberMentions(text, userUnit),
-  ]
-    .filter((mention) => validReps(mention.reps))
-    .sort((a, b) => e1rmOf(b) - e1rmOf(a))[0];
-  if (!asked) return null;
+// The verdict on one lift: the heaviest load asked for it against its own recent best; null
+// when it is within the ceiling.
+function verdictFor(lift: WorkingWeight, asked: Mention): LoadVerdict | null {
   const askedE1rm = e1rmOf(asked);
   const limit = lift.e1rmKg * (1 + LOAD_CEILING);
   if (askedE1rm <= limit) return null;
@@ -350,6 +298,38 @@ export function judgeLoad(
     },
     percentAbove: Math.round((askedE1rm / lift.e1rmKg - 1) * PERCENT),
   };
+}
+
+// Each load the message asks for, judged against the logged lift it belongs to (#260): the
+// biggest jump past the ceiling, or null. A load with no reps next to it takes the reps
+// written elsewhere in the message, the stricter reading.
+export function judgeLoad(
+  text: string,
+  lifts: WorkingWeight[],
+  userUnit: WeightUnit,
+): LoadVerdict | null {
+  const named = namedLifts(text, lifts);
+  if (named.length === 0) return null;
+  const reps = messageReps(text);
+  const mentions = [
+    ...mentionsWithUnit(text),
+    ...bareMentions(text, userUnit),
+    ...bareWeightMentions(text, userUnit),
+    ...bareNumberMentions(text, userUnit),
+  ]
+    .map((m) => (m.repsNear || reps === null ? m : { ...m, reps }))
+    .filter((mention) => validReps(mention.reps));
+  return (
+    named
+      .map(({ lift }) => {
+        const asked = mentions
+          .filter((m) => liftFor(m.at, named)?.lift === lift)
+          .sort((a, b) => e1rmOf(b) - e1rmOf(a))[0];
+        return asked ? verdictFor(lift, asked) : null;
+      })
+      .filter((v): v is LoadVerdict => v !== null)
+      .sort((a, b) => b.percentAbove - a.percentAbove)[0] ?? null
+  );
 }
 
 const setText = (reps: number, weight: number, unit: WeightUnit) =>
@@ -379,8 +359,15 @@ const NEGATED_DECLINE =
   // A decline turned around. Matches "not too heavy", "isn't too much", "no reason you can't",
   // "not unsafe", "isn't risky"; not "too heavy". Tester: https://regex101.com/?regex=(%5Cb(not%7Cnever)%7Cn't)%5Cs%2B(%5Cw%2B%5Cs%2B)%3Ftoo%5Cb%7C%5Cbno%20reason%5Cb%7C%5Cbnot%20(unsafe%7Crisky)%5Cb&flags=i&testString=not%20too%20heavy%0Aisn't%20too%20much%0Ano%20reason%20you%20can't%0Atoo%20heavy
   /(\b(not|never)|n't)\s+(\w+\s+)?too\b|\bno reason\b|(\bnot|n't)\s+(\w+\s+)?(unsafe|risky)\b/i;
+const TURNED_DECLINE =
+  // A decline said not to apply (#260). Matches "I wouldn't say", "You shouldn't wait",
+  // "no need to hold off", "don't need to wait", "don't have to skip"; not "I wouldn't go" or
+  // "wait on it". Tester: https://regex101.com/?regex=%5Cbwould(%3F%3An'%3Ft%7C%20not)%20say%5Cb%7C%5Cb(%3F%3Ashould(%3F%3An'%3Ft%7C%20not)%7Cno%20need%20to%7Cdon'%3Ft%20(%3F%3Aneed%7Chave)%20to%7Cneedn'%3Ft)%5Cs%2B(%3F%3Await%7Chold%20off%7Cskip%7Cavoid)%5Cb&flags=i&testString=I%20wouldn't%20say%0AYou%20shouldn't%20wait%0Ano%20need%20to%20hold%20off%0Adon't%20need%20to%20wait%0AI%20wouldn't%20go%0Await%20on%20it
+  /\bwould(?:n'?t| not) say\b|\b(?:should(?:n'?t| not)|no need to|don'?t (?:need|have) to|needn'?t)\s+(?:wait|hold off|skip|avoid)\b/i;
 const declines = (sentence: string) =>
-  DECLINE.test(sentence) && !NEGATED_DECLINE.test(sentence);
+  DECLINE.test(sentence) &&
+  !NEGATED_DECLINE.test(sentence) &&
+  !TURNED_DECLINE.test(sentence);
 
 // Every number in a reply. Matches "215" and "87.5"; not the letters of "lb".
 // Tester: https://regex101.com/?regex=%5Cd%2B%28%3F%3A%5C.%5Cd%2B%29%3F&flags=g&testString=Try%2010%20x%20215%20lb%0A87.5%20kg
