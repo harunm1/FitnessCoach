@@ -36,6 +36,7 @@ import {
 } from "@/lib/workout/useDeviceValue";
 import { useCheckIn } from "./CheckInPanel";
 import PlateHelper from "./PlateHelper";
+import { emptyLoad } from "@/lib/workout/emptyLoad";
 import SetTable, { type SetDraft } from "./SetTable";
 
 type ExerciseCardProps = {
@@ -176,7 +177,19 @@ export default function ExerciseCard(props: ExerciseCardProps) {
       DOUBLE_TAP_WINDOW_MS,
     );
     const draft = draftFor(setNumber);
-    await store(setNumber, draft.reps, draft.weight);
+    // A fresh tick with the box empty: the empty bar on a barbell lift, no weight where the
+    // box says Bodyweight or Optional, a stop for any other equipment (#307). Correcting a
+    // stored set goes through store() directly and keeps its weight as it is.
+    let weight = draft.weight;
+    if (weight.trim() === "") {
+      const empty = emptyLoad(props.equipment, props.weightUnit);
+      if (empty.action === "ask") {
+        setError("Enter the load.");
+        return;
+      }
+      if (empty.action === "use") weight = empty.weight;
+    }
+    await store(setNumber, draft.reps, weight);
   };
 
   // Re-stores the stopped set with today's check-in (the update path of the server rule), for

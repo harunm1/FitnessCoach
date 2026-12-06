@@ -42,10 +42,11 @@ describe("session logging", () => {
   });
 
   it("hints in the chosen unit", () => {
-    expect(weightPlaceholder("barbell", "LB")).toBe("Load in lb");
+    expect(weightPlaceholder("dumbbell", "LB")).toBe("Load in lb");
+    expect(weightPlaceholder("barbell", "LB")).toBe("Empty bar (45 lb)");
     expect(weightPlaceholder("bands", "LB")).toBe("Optional lb");
     expect(weightPlaceholder("body only", "LB")).toBe("Bodyweight");
-    expect(weightPlaceholder("barbell")).toBe("Load in kg");
+    expect(weightPlaceholder("barbell")).toBe("Empty bar (20 kg)");
   });
 });
 

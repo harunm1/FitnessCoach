@@ -12,7 +12,6 @@ describe("weightPlaceholder", () => {
     [
       "kettlebells",
       "cable",
-      "barbell",
       "dumbbell",
       "machine",
       "medicine ball",
@@ -21,6 +20,12 @@ describe("weightPlaceholder", () => {
       expect(weightPlaceholder(equipment)).toBe("Load in kg"),
     );
   });
+  // #307: an empty box on a barbell lift logs the empty bar, so the box says so.
+  it("says the empty bar for a barbell lift, in the user's unit", () => {
+    expect(weightPlaceholder("barbell")).toBe("Empty bar (20 kg)");
+    expect(weightPlaceholder("barbell", "LB")).toBe("Empty bar (45 lb)");
+  });
+
   // #144: the dataset (free-exercise-db, checked 24 Nov) also has foam roll, exercise ball,
   // bands and "other"; none of them is a plain kilogram load.
   it("says Bodyweight for foam roll exercises", () => {
