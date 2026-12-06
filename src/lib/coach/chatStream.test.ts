@@ -43,7 +43,7 @@ describe("coachReplyStream", () => {
   it("releases whole sentences as they complete", async () => {
     const out = await collect(
       coachReplyStream(
-        streamOf("Keep the ", "weight. Add a ", "rep next set. Rest 90 s"),
+        streamOf("Keep the ", "weight. Add a ", "rep next set. Rest ", "90 s."),
         ctx,
         [],
         "how should I progress goblet squats?",
@@ -52,8 +52,50 @@ describe("coachReplyStream", () => {
     expect(out).toEqual([
       "Keep the weight. ",
       "Add a rep next set. ",
-      "Rest 90 s",
+      "Rest 90 s.",
     ]);
+  });
+
+  it("ends a reply that stops mid-sentence with the note, whatever the provider said (#287)", async () => {
+    const out = await collect(
+      coachReplyStream(
+        streamOf("Nutrition questions are outside my"),
+        ctx,
+        [],
+        "how should I progress goblet squats?",
+      ),
+    );
+    expect(out.join("")).toBe(
+      `Nutrition questions are outside my${TRUNCATION_NOTE}`,
+    );
+  });
+
+  it("keeps the sentences already shown and ends a cut last sentence with the note (#287)", async () => {
+    const out = await collect(
+      coachReplyStream(
+        streamOf("Keep the weight. Nutrition questions are outside my"),
+        ctx,
+        [],
+        "how should I progress goblet squats?",
+      ),
+    );
+    expect(out.join("")).toBe(
+      `Keep the weight. Nutrition questions are outside my${TRUNCATION_NOTE}`,
+    );
+  });
+
+  it("adds no note to a reply that ends on a full stop, a question or an exclamation (#287)", async () => {
+    for (const reply of ["Keep it up.", "Ready for more?", "Nice work!"]) {
+      const out = await collect(
+        coachReplyStream(
+          streamOf(reply),
+          ctx,
+          [],
+          "how should I progress goblet squats?",
+        ),
+      );
+      expect(out.join("")).toBe(reply);
+    }
   });
 
   it("answers pain with the fixed reply and never opens the stream", async () => {
@@ -166,6 +208,38 @@ describe("a reply cut off at the token limit (#132)", () => {
       collect(geminiChatStream("test-key")([])),
     ).rejects.toBeInstanceOf(ProviderError);
   });
+
+  it("ends a Groq reply stopped for any reason but stop with the note (#287)", async () => {
+    const sse =
+      'data: {"choices":[{"delta":{"content":"Nutrition questions are outside my"},"finish_reason":null}]}\n\n' +
+      'data: {"choices":[{"delta":{},"finish_reason":"content_filter"}]}\n\n' +
+      "data: [DONE]\n\n";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(sse, { status: 200 })),
+    );
+    const out = await collect(groqChatStream("test-key")([]));
+    expect(out).toEqual([
+      "Nutrition questions are outside my",
+      TRUNCATION_NOTE,
+    ]);
+  });
+
+  it.each(["SAFETY", "OTHER", "BLOCKLIST", "CONTINUATION"])(
+    "ends a Gemini reply stopped with %s with the note (#287)",
+    async (reason) => {
+      const sse = `data: {"candidates":[{"content":{"parts":[{"text":"Nutrition questions are outside my"}]},"finishReason":"${reason}"}]}\n\n`;
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => new Response(sse, { status: 200 })),
+      );
+      const out = await collect(geminiChatStream("test-key")([]));
+      expect(out).toEqual([
+        "Nutrition questions are outside my",
+        TRUNCATION_NOTE,
+      ]);
+    },
+  );
 
   it("adds no note when Groq finished normally", async () => {
     const sse =
