@@ -177,19 +177,131 @@ describe("loadPersonalizeInputs", () => {
     expect(db.exercise.findMany).not.toHaveBeenCalled();
   });
 
-  it.each(["RUNNING", "BOTH"])(
-    "says not-gym for a %s profile, without reading the library",
-    async (trainingMode) => {
-      const db = database({
-        trainingMode,
-        daysPerWeek: DAYS_PER_WEEK,
-        equipment: [],
-        injuries: null,
-      });
-      expect(await loadPersonalizeInputs(db as never, "owner")).toBe("not-gym");
-      expect(db.exercise.findMany).not.toHaveBeenCalled();
-    },
-  );
+  it("says running for a running profile, without reading the library", async () => {
+    const db = database({
+      trainingMode: "RUNNING",
+      daysPerWeek: DAYS_PER_WEEK,
+      equipment: [],
+      injuries: null,
+    });
+    expect(await loadPersonalizeInputs(db as never, "owner")).toBe("running");
+    expect(db.exercise.findMany).not.toHaveBeenCalled();
+  });
+});
+
+// D54 (#237): a gym-and-running user gets the coach for the strength days of the week
+// they have; the run days come back as they are, in their places.
+describe("loadPersonalizeInputs for a hybrid week", () => {
+  const SIX_WEEKS = 6;
+  const EASY_KM = 5;
+  const LONG_PACE = 360;
+  const LONG_KM = 12.5;
+  const STRENGTH_DAYS = 2;
+  const hybrid = {
+    trainingMode: "BOTH",
+    daysPerWeek: DAYS_PER_WEEK,
+    equipment: ["barbell"],
+    injuries: null,
+  };
+  const strengthDay = (name: string) => ({ kind: "STRENGTH", name, run: null });
+  const easy = {
+    kind: "RUN",
+    name: "Easy run",
+    run: { type: "EASY", distanceKm: EASY_KM, targetPaceSecPerKm: null },
+  };
+  // Prisma returns a Decimal for distanceKm; a string stands in for it here.
+  const long = {
+    kind: "RUN",
+    name: "Long run",
+    run: { type: "LONG", distanceKm: "12.50", targetPaceSecPerKm: LONG_PACE },
+  };
+
+  it("asks for as many strength days as the current week has, and returns the week with its run days", async () => {
+    const db = database(hybrid, {
+      deloadEveryWeeks: SIX_WEEKS,
+      days: [strengthDay("Upper"), easy, strengthDay("Lower"), long],
+    });
+    const result = await inputsFor(db);
+    expect(result.profile.daysPerWeek).toBe(STRENGTH_DAYS);
+    expect(result.profile.scheduledDeloadEveryWeeks).toBe(SIX_WEEKS);
+    expect(result.library).toEqual(library);
+    expect(result.week).toEqual([
+      { kind: "STRENGTH" },
+      {
+        kind: "RUN",
+        name: "Easy run",
+        run: { type: "EASY", distanceKm: EASY_KM, targetPaceSecPerKm: null },
+      },
+      { kind: "STRENGTH" },
+      {
+        kind: "RUN",
+        name: "Long run",
+        run: {
+          type: "LONG",
+          distanceKm: LONG_KM,
+          targetPaceSecPerKm: LONG_PACE,
+        },
+      },
+    ]);
+  });
+
+  // DayKind has REST, which a saved coach week cannot hold (WeekDay is strength or run);
+  // a rest day must not be handed to the coach as a strength day.
+  it("does not count a stored rest day as a strength day", async () => {
+    const db = database(hybrid, {
+      deloadEveryWeeks: SIX_WEEKS,
+      days: [
+        strengthDay("Upper"),
+        { kind: "REST", name: "Rest", run: null },
+        easy,
+      ],
+    });
+    const result = await inputsFor(db);
+    expect(result.profile.daysPerWeek).toBe(1);
+    expect(result.week?.map((slot) => slot.kind)).toEqual(["STRENGTH", "RUN"]);
+  });
+
+  it("reads the active plan's days in week order", async () => {
+    const db = database(hybrid, {
+      deloadEveryWeeks: SIX_WEEKS,
+      days: [strengthDay("Upper"), easy],
+    });
+    await inputsFor(db);
+    expect(db.plan.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        select: expect.objectContaining({
+          days: expect.objectContaining({ orderBy: { dayIndex: "asc" } }),
+        }),
+      }),
+    );
+  });
+
+  it("says running, without reading the library, when the week has no strength days", async () => {
+    const db = database(hybrid, {
+      deloadEveryWeeks: SIX_WEEKS,
+      days: [easy, long],
+    });
+    expect(await loadPersonalizeInputs(db as never, "owner")).toBe("running");
+    expect(db.exercise.findMany).not.toHaveBeenCalled();
+  });
+
+  it("says no-profile when there is no active week to keep the runs from", async () => {
+    const db = database(hybrid, null);
+    expect(await loadPersonalizeInputs(db as never, "owner")).toBe(
+      "no-profile",
+    );
+    expect(db.exercise.findMany).not.toHaveBeenCalled();
+  });
+
+  it("gives a gym profile no week, so every coach day is a strength day", async () => {
+    const db = database(
+      { ...hybrid, trainingMode: "GYM" },
+      { deloadEveryWeeks: SIX_WEEKS, days: [strengthDay("Upper"), easy] },
+    );
+    const result = await inputsFor(db);
+    expect(result.week).toBeUndefined();
+    expect(result.profile.daysPerWeek).toBe(DAYS_PER_WEEK);
+  });
 });
 
 describe("loadPersonalizeInputs and the deload schedule (D50)", () => {
