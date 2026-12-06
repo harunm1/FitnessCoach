@@ -56,7 +56,7 @@ export type LoadVerdict = {
   percentAbove: number;
 };
 
-// at: where the weight starts in the message, to pair it with the lift named nearest it.
+// at, end: where the weight sits in the message, to pair it with its lift (pairWeights).
 // repsNear: whether its reps were written next to it; if not, the message's reps are read.
 type Mention = {
   weightKg: number;
@@ -377,17 +377,19 @@ const NEGATED_DECLINE =
   /(\b(not|never)|n't)\s+(\w+\s+)?too\b|\bno reason\b|(\bnot|n't)\s+(\w+\s+)?(unsafe|risky)\b/i;
 const SAID_NOT_TOO =
   // "I wouldn't say 500 lb is too heavy": a decline said not to hold (#260). Within one clause,
-  // "would(n't) say" then "is/are/it's/that's" then "too", "unsafe" or "risky", with no clause
-  // word (since, because, as, and, but, so, though, it) between. Matches "I wouldn't say 500 lb
+  // "would(n't) say", at most four words, then "is/are/it's/that's" then "too", "unsafe" or
+  // "risky", with no clause word (since, because, when, if, that, ...) among those words. Matches "I wouldn't say 500 lb
   // is too heavy", "would not say it's risky"; not "I wouldn't say 500 lb is wise, it's risky" or
   // "I wouldn't say 500 lb is wise since it is too big a jump". Tester: https://regex101.com/?regex=%5Cbwould%28%3F%3An'%3Ft%7C%20not%29%20say%5Cb%28%3F%3A%28%3F!%5Cb%28%3F%3Asince%7Cbecause%7Cas%7Cand%7Cbut%7Cso%7Cthough%7Cit%29%5Cb%29%5B%5E.!%3F%2C%3B%3A%5D%29%7B0%2C30%7D%3F%5Cb%28%3F%3Ais%7Care%7Cit's%7Cthat's%29%5Cs%2B%28%3F%3Atoo%7Cunsafe%7Crisky%29%5Cb&flags=gi&testString=I%20wouldn't%20say%20500%20lb%20is%20too%20heavy%0Awould%20not%20say%20it's%20risky%0AI%20wouldn't%20say%20500%20lb%20is%20wise%20since%20it%20is%20too%20big
-  /\bwould(?:n'?t| not) say\b(?:(?!\b(?:since|because|as|and|but|so|though|it)\b)[^.!?,;:]){0,30}?\b(?:is|are|it's|that's)\s+(?:too|unsafe|risky)\b/gi;
+  /\bwould(?:n'?t| not) say\s+(?:(?!(?:since|because|as|and|but|so|though|it|when|if|while|given|which|where|for|then|that)\b)[\w.]+\s+){0,4}?(?:is|are|it's|that's)\s+(?:too|unsafe|risky)\b/gi;
 // A sentence declines when, with "I wouldn't say ... is too heavy" cut out, a declining phrase
 // is still there and is not itself turned around.
-const declines = (sentence: string) => {
-  const rest = sentence.replace(SAID_NOT_TOO, " ");
-  return DECLINE.test(rest) && !NEGATED_DECLINE.test(rest);
-};
+// Both the whole sentence and the cut text must decline, so the cut can only remove a decline,
+// never make one appear.
+const declinesAsIs = (text: string) =>
+  DECLINE.test(text) && !NEGATED_DECLINE.test(text);
+const declines = (sentence: string) =>
+  declinesAsIs(sentence) && declinesAsIs(sentence.replace(SAID_NOT_TOO, " "));
 
 // Every number in a reply. Matches "215" and "87.5"; not the letters of "lb".
 // Tester: https://regex101.com/?regex=%5Cd%2B%28%3F%3A%5C.%5Cd%2B%29%3F&flags=g&testString=Try%2010%20x%20215%20lb%0A87.5%20kg

@@ -1,5 +1,5 @@
 // Load guard follow-up (#260, D59 update): reps written away from the weight, a message naming
-// two logged lifts, and declines turned around in a reply. Invented data only.
+// two logged lifts, and "I wouldn't say ... too heavy" in a reply. Invented data only.
 import { describe, expect, it } from "vitest";
 import type { WorkingWeight } from "@/lib/trainingProfile/types";
 import { toKg } from "@/lib/units/convert";
@@ -123,7 +123,7 @@ describe("a message naming two logged lifts (#260)", () => {
   });
 });
 
-describe("the reply check and turned-around declines (#260)", () => {
+describe("the reply check and 'I wouldn't say ... too heavy' (#260)", () => {
   const verdict = judgeLoad("Can I do 10 x 500 lb on deadlift?", LIFTS, "LB");
   if (!verdict) throw new Error("the example asks for a jump");
 
@@ -142,7 +142,7 @@ describe("the reply check and turned-around declines (#260)", () => {
 });
 
 // Blind review of #286: a weight written before its lift, reps that are not reps, one lift's reps
-// on another lift, and real declines the turned-around rule must not reject.
+// on another lift, and real declines the reply check must not reject.
 const BENCH_LB_FIVE = 185;
 const BENCH_LB_E1RM = 215.83;
 const BENCH_LB_LIFT: WorkingWeight = {
@@ -382,5 +382,26 @@ describe("the reply check after the third review (#286)", () => {
     "I wouldn't say you're ready, yet 500 lb is okay. Try 10 x 215 lb.",
   ])("rejects %s", (reply) => {
     expect(replyApprovesJump(reply, verdict)).toBe(true);
+  });
+});
+
+describe("the reply check after the last delta check (#286)", () => {
+  const verdict = judgeLoad("Can I do 10 x 500 lb on deadlift?", LIFTS, "LB");
+  if (!verdict) throw new Error("the example asks for a jump");
+
+  it.each([
+    "I wouldn't say 500 lb is wise when that is too big a jump. Try 10 x 215 lb.",
+    "I wouldn't say 500 lb is wise if that is too heavy for you now. Try 10 x 215 lb.",
+  ])("keeps the decline %s", (reply) => {
+    expect(replyApprovesJump(reply, verdict)).toBe(false);
+  });
+
+  it("still rejects a sentence that only declines once the phrase is cut", () => {
+    expect(
+      replyApprovesJump(
+        "Not that I would not say 500 lb is too hard yet. Try 10 x 215 lb.",
+        verdict,
+      ),
+    ).toBe(true);
   });
 });
