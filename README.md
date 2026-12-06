@@ -135,6 +135,10 @@ Row-by-row checks against the course requirements are in [docs/report/FEATURE_AU
 
    ![Photo upload form](docs/img/user-guide-photo-upload.png)
 
+   ![A saved progress photo](docs/img/report/user-guide-photo-saved.png)
+
+   _The photo shown is a stock photo by Vitaly Gariev on Unsplash._
+
    ![Your data page with exports](docs/img/report/user-guide-exports.png)
 
 7. **Billing (test mode).** On `/account`, choose Monthly or Yearly and **Upgrade to PRO (test)**, pay with a Stripe sandbox card, then wait for billing status or select **Refresh billing status**. **Manage billing** opens the customer portal; cancellation at period end keeps PRO until the paid deadline.
@@ -192,7 +196,7 @@ Counts from GitHub on 6 December 2026: merged pull requests by author, commits o
 | Mohammad Harun (@harunm1)          | 13         | 77                | 17           |
 | Farnaz Moayyedian (@farnazmn)      | 10         | 19                | 9            |
 | Shubham Panchal (@shubham2110-lab) | 12         | 42                | 12           |
-| Nabeegh Khan (@nabeegh-khan)       | 83         | 413               | 26           |
+| Nabeegh Khan (@nabeegh-khan)       | 102        | 464               | 26           |
 
 **Mohammad Harun (@harunm1).** Built the workout flow, the interactive body map, the curated exercise library and cues and a coach-chat tie-break fix, and wrote the proposal motivation. Built joint-aware substitutions and the pain traffic light. Set up the production Vercel deployment and the Neon integration on his own accounts, on a call with Nabeegh and Farnaz, including production and preview environment variables. Configured the Resend SMTP provider for verification email and recorded the video demo.
 
