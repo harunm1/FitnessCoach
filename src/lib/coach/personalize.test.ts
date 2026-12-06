@@ -100,6 +100,10 @@ describe("personalizePlan", () => {
     expect(RUNNING_MESSAGE).not.toContain("Finish the quiz");
     expect(RUNNING_MESSAGE).not.toContain("gym plans only");
     expect(RUNNING_MESSAGE).toContain("stays as it is");
+    // A running-only week can hold one or two strength days (D9), which the button leaves
+    // alone, so the message must not say it rewrites "your" gym days (verifier, #239).
+    expect(RUNNING_MESSAGE).not.toContain("gym days of your week");
+    expect(RUNNING_MESSAGE).toContain("gym-and-running");
     expect(s.claim).not.toHaveBeenCalled();
     expect(s.generate).not.toHaveBeenCalled();
     expect(s.save).not.toHaveBeenCalled();

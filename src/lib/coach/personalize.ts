@@ -29,7 +29,7 @@ export const NO_PROFILE_MESSAGE =
 // D54 (#237): the coach rewrites strength days; a running week is built by rule from the
 // quiz (D8), so the button changes nothing for it and says so.
 export const RUNNING_MESSAGE =
-  "Personalize with the coach rewrites the gym days of your week. Your running week is already built from your quiz answers, so it stays as it is.";
+  "Personalize with the coach rewrites the gym days of a gym or gym-and-running week. A running week is built by rule from your quiz answers, so it stays as it is.";
 export const SAVE_FAILED_MESSAGE =
   "The new plan could not be saved, so your current plan stays. Try again in a minute.";
 
