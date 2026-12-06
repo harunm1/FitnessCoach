@@ -3,8 +3,8 @@ import { describe, expect, it, vi, type Mock } from "vitest";
 import {
   CACHED_MESSAGE,
   KEPT_MESSAGE,
-  NOT_GYM_MESSAGE,
-  NO_GYM_PROFILE_MESSAGE,
+  NO_PROFILE_MESSAGE,
+  RUNNING_MESSAGE,
   SAVE_FAILED_MESSAGE,
   SAVED_MESSAGE,
   UNAVAILABLE_MESSAGE,
@@ -80,25 +80,134 @@ describe("personalizePlan", () => {
     expect(s.save).not.toHaveBeenCalled();
   });
 
-  it("claims nothing and calls no model without a gym profile", async () => {
+  it("claims nothing and calls no model without a profile", async () => {
     const s = steps({ loadInputs: vi.fn().mockResolvedValue("no-profile") });
     expect(await personalizePlan(s)).toEqual({
       status: "error",
-      message: NO_GYM_PROFILE_MESSAGE,
+      message: NO_PROFILE_MESSAGE,
     });
     expect(s.claim).not.toHaveBeenCalled();
     expect(s.generate).not.toHaveBeenCalled();
   });
 
   // A runner who finished the quiz must not be told to redo it: that would replace their
-  // running week (verifier finding on #127).
-  it("tells a running or hybrid user the coach writes gym plans and their week stays", async () => {
-    const s = steps({ loadInputs: vi.fn().mockResolvedValue("not-gym") });
+  // running week (verifier finding on #127). D54 (#237): a hybrid user now gets a coach
+  // plan, so only a running week gets this answer, and it says what the button does.
+  it("tells a running user what the button rewrites and that their running week stays, with no claim or model call", async () => {
+    const s = steps({ loadInputs: vi.fn().mockResolvedValue("running") });
     const state = await personalizePlan(s);
-    expect(state).toEqual({ status: "error", message: NOT_GYM_MESSAGE });
-    expect(NOT_GYM_MESSAGE).not.toContain("Finish the quiz");
+    expect(state).toEqual({ status: "error", message: RUNNING_MESSAGE });
+    expect(RUNNING_MESSAGE).not.toContain("Finish the quiz");
+    expect(RUNNING_MESSAGE).not.toContain("gym plans only");
+    expect(RUNNING_MESSAGE).toContain("stays as it is");
+    // A running-only week can hold one or two strength days (D9), which the button leaves
+    // alone, so the message must not say it rewrites "your" gym days (verifier, #239).
+    expect(RUNNING_MESSAGE).not.toContain("gym days of your week");
+    expect(RUNNING_MESSAGE).toContain("gym-and-running");
     expect(s.claim).not.toHaveBeenCalled();
     expect(s.generate).not.toHaveBeenCalled();
+    expect(s.save).not.toHaveBeenCalled();
+  });
+
+  // D54 (#237), found in the demo video of 6 Dec: a gym-and-running user was refused.
+  describe("a hybrid week", () => {
+    const EASY_KM = 5;
+    const LONG_KM = 12;
+    const LONG_PACE = 360;
+    const STRENGTH_DAYS = 2;
+    const DELOAD_EVERY_WEEKS = 6;
+    const SETS = 3;
+    const REPS = 10;
+    const REST_SECONDS = 90;
+    const RPE = 7;
+    const exercise = {
+      sets: SETS,
+      reps: REPS,
+      restSeconds: REST_SECONDS,
+      rpe: RPE,
+    };
+    const easyRun = {
+      kind: "RUN" as const,
+      name: "Easy run",
+      run: {
+        type: "EASY" as const,
+        distanceKm: EASY_KM,
+        targetPaceSecPerKm: null,
+      },
+    };
+    const longRun = {
+      kind: "RUN" as const,
+      name: "Long run",
+      run: {
+        type: "LONG" as const,
+        distanceKm: LONG_KM,
+        targetPaceSecPerKm: LONG_PACE,
+      },
+    };
+    const upper = {
+      name: "Upper",
+      exercises: [{ exerciseId: "Pushups", ...exercise }],
+    };
+    const lower = {
+      name: "Lower",
+      exercises: [{ exerciseId: "Barbell_Squat", ...exercise }],
+    };
+    const strengthSlot = { kind: "STRENGTH" as const };
+    const hybridInputs = {
+      profile: {
+        daysPerWeek: STRENGTH_DAYS,
+        equipment: ["barbell"],
+        avoidMuscles: [],
+      },
+      library: [],
+      week: [strengthSlot, easyRun, strengthSlot, longRun],
+    };
+    const hybridPlan: GeneratedPlan = {
+      ...coachPlan,
+      plan: {
+        name: "Coach plan",
+        days: [upper, lower],
+        deloadEveryWeeks: DELOAD_EVERY_WEEKS,
+      },
+    };
+
+    it("asks the coach for the strength days and saves them with the old run days in their places", async () => {
+      const s = steps({
+        loadInputs: vi.fn().mockResolvedValue(hybridInputs),
+        generate: vi.fn().mockResolvedValue(hybridPlan),
+      });
+      expect(await personalizePlan(s)).toEqual({
+        status: "saved",
+        message: SAVED_MESSAGE,
+      });
+      expect(s.claim).toHaveBeenCalledTimes(1);
+      expect(s.generate).toHaveBeenCalledWith(hybridInputs.profile, []);
+      expect(s.save).toHaveBeenCalledWith({
+        name: "Coach plan",
+        days: [
+          { kind: "STRENGTH", ...upper },
+          easyRun,
+          { kind: "STRENGTH", ...lower },
+          longRun,
+        ],
+        deloadEveryWeeks: DELOAD_EVERY_WEEKS,
+      });
+    });
+
+    it("keeps the current week when the coach's day count does not match its strength days", async () => {
+      const s = steps({
+        loadInputs: vi.fn().mockResolvedValue(hybridInputs),
+        generate: vi.fn().mockResolvedValue({
+          ...hybridPlan,
+          plan: { name: "Coach plan", days: [upper] },
+        }),
+      });
+      expect(await personalizePlan(s)).toEqual({
+        status: "kept",
+        message: KEPT_MESSAGE,
+      });
+      expect(s.save).not.toHaveBeenCalled();
+    });
   });
 
   it("reports each swallowed failure to onError with its step, so it reaches the server log", async () => {
@@ -259,11 +368,12 @@ describe("personalizePlan with the real generatePlan", () => {
     expect(prompt).toContain("Bodyweight Squat");
     expect(prompt).not.toContain("Bodyweight_Squat");
     expect(s.save).toHaveBeenCalledTimes(1);
-    const saved = s.save.mock.calls[0]?.[0];
-    expect(saved?.days[0]?.exercises.map((e) => e.exerciseId)).toEqual([
-      "Pushups",
-      "Bodyweight_Squat",
-    ]);
+    const first = s.save.mock.calls[0]?.[0]?.days[0];
+    const ids =
+      first?.kind === "STRENGTH"
+        ? first.exercises.map((e) => e.exerciseId)
+        : [];
+    expect(ids).toEqual(["Pushups", "Bodyweight_Squat"]);
   });
 
   // Shubham's reproduction on #127: with the real generator and a mocked model, a plan of

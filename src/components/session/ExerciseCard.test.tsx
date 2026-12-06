@@ -218,6 +218,21 @@ describe("ExerciseCard", () => {
     expect(enqueue.mock.calls[0][0]).toMatchObject({ weightKg: "61.23" });
   });
 
+  it("queues an empty weight box as no weight when the unit is pounds", async () => {
+    render(<ExerciseCard {...base} weightUnit="LB" />);
+    fireEvent.change(screen.getByLabelText("Weight (lb) for set 1"), {
+      target: { value: "" },
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Log set 1" }));
+    });
+    expect(enqueue).toHaveBeenCalledTimes(1);
+    expect(enqueue.mock.calls[0][0]).toMatchObject({
+      setNumber: 1,
+      weightKg: null,
+    });
+  });
+
   it("does not grow the table when an added row is logged", () => {
     const logged = (setNumber: number) => ({
       id: setNumber,

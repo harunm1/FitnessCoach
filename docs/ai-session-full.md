@@ -1105,3 +1105,11 @@ His report of 5 December said the Explore by muscle panel was too small to read.
 **AI use:** the code and tests were written with an AI assistant on 26 November and never opened for review. On 6 December an AI assistant carried that commit onto current main, left out a link in a teammate's file, and re-ran the tests. A separate reviewer agent read the diff and found no error; its notes are recorded as known limits on the pull request.
 
 **Limits, said plainly:** a workout logged for today is stored at 17:00 UTC, as runs are. A second tab or a retry can save the same workout twice. "Today" is Toronto's day.
+
+## 6 December: coaching style picker (D57, #80)
+
+**What:** the coach screen has a "Coaching style" picker: technical (the default), supportive, direct, and strict (opt-in). A style changes one sentence of the coach's instructions, so only the wording of replies changes. The plan, the safety checks and the safety rules are the same for every style. The choice is kept in a cookie on the device.
+
+**AI use:** an AI assistant read the literature note and the chat prompt, chose a cookie over a new database column (a production migration the build does not run), and wrote D57, the tests and the code from my task file. The persona, prompt, request and page tests were run first and failed, then passed. A separate reviewer agent read the diff and found no error. It flagged three things, all fixed test-first: the strict sentence did not rule out urging training through pain, the picker kept the new style on screen after a failed save, and one paper in D57 was cited for something it does not test.
+
+**Limits, said plainly:** the choice is per device. No live model was run to see how well each style is followed, and the literature does not test these styles on this coach.

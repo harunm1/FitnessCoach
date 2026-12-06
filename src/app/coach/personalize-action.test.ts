@@ -36,7 +36,17 @@ import { personalizeWithCoach } from "./personalize-action";
 
 const UNAUTHORISED = 401;
 const COOLDOWN_SECONDS = 30;
-const slot = { sets: 3, reps: 10, restSeconds: 90, rpe: 7 } as const;
+const SETS = 3;
+const REPS = 10;
+const REST_SECONDS = 90;
+const RPE = 7;
+const EASY_KM = 5;
+const slot = {
+  sets: SETS,
+  reps: REPS,
+  restSeconds: REST_SECONDS,
+  rpe: RPE,
+} as const;
 const day = {
   name: "Day 1",
   exercises: [{ exerciseId: "Pushups", ...slot }],
@@ -117,6 +127,30 @@ describe("personalizeWithCoach", () => {
       deloadEveryWeeks: undefined,
     });
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/session");
+  });
+
+  // D54 (#237): a hybrid week saves the coach's strength days with the old run days.
+  it("saves a hybrid week through saveCoachWeek with the run days in their places", async () => {
+    const run = {
+      kind: "RUN" as const,
+      name: "Easy run",
+      run: {
+        type: "EASY" as const,
+        distanceKm: EASY_KM,
+        targetPaceSecPerKm: null,
+      },
+    };
+    mocks.loadInputs.mockResolvedValue({
+      profile: { daysPerWeek: 1, equipment: ["body only"], avoidMuscles: [] },
+      library: [],
+      week: [run, { kind: "STRENGTH" }],
+    });
+    expect((await personalizeWithCoach()).status).toBe("saved");
+    expect(mocks.saveCoachWeek).toHaveBeenCalledWith({ tag: "db" }, "owner", {
+      name: "Coach plan",
+      days: [run, { kind: "STRENGTH", ...day }],
+      deloadEveryWeeks: undefined,
+    });
   });
 
   // D12: deleting demoPlans or the log sink from the action must fail a test.
