@@ -17,6 +17,12 @@ const DAYS_AGO = 2;
 const REPLY_TIMEOUT_MS = 15_000;
 const STUB = "http://127.0.0.1:18028";
 const HTTP_OK = 200;
+const CANDIDATE_ORIGINS = [
+  "http://127.0.0.1:13100",
+  "http://localhost:13100",
+  "http://0.0.0.0:13100",
+  "http://127.0.0.1",
+];
 const TOO_BIG_TEXT = "too big a jump from your logged sets";
 
 // One finished workout two days ago with a single heavy set, and the account set to kilograms
@@ -67,7 +73,21 @@ async function askCoach(page: Page, text: string) {
     status = response.status();
     body = await response.text();
   }).toPass({ timeout: REPLY_TIMEOUT_MS });
-  expect(status, `coach said: ${body}`).toBe(HTTP_OK);
+  if (status !== HTTP_OK) {
+    // Diagnostic: which Origin does the route accept? (The route compares Origin with the
+    // origin Next builds for the request.) 403 means rejected, anything else got past it.
+    const seen: string[] = [];
+    for (const origin of CANDIDATE_ORIGINS) {
+      const probe = await page.request.post("/api/coach", {
+        headers: { origin, "content-type": "application/json" },
+        data: {},
+      });
+      seen.push(`${origin} -> ${probe.status()}`);
+    }
+    expect(status, `coach said: ${body}; probes: ${seen.join(", ")}`).toBe(
+      HTTP_OK,
+    );
+  }
   const log = page.getByRole("log", { name: "Conversation with the coach" });
   await expect(log).toContainText(text, { timeout: REPLY_TIMEOUT_MS });
   return log;
