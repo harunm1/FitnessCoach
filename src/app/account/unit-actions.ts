@@ -1,3 +1,5 @@
+// Server Actions that save the user's display units: the kg/lb switch on the session
+// screen and the units form on the account page.
 "use server";
 
 import { revalidatePath } from "next/cache";

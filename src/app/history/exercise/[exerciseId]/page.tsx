@@ -1,3 +1,5 @@
+// /history/exercise/<exerciseId>: every set the signed-in user logged of one exercise, with
+// a chart. An exercise they never logged is a 404.
 import { notFound } from "next/navigation";
 import { ExerciseHistoryView } from "@/components/history/ExerciseHistoryView";
 import { HistoryShell } from "@/components/history/HistoryShell";

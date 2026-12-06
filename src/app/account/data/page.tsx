@@ -1,3 +1,5 @@
+// The "Your data" page: the signed-in user's recent exports with their download links,
+// and the buttons that make a new one.
 import Link from "next/link";
 import { ExportButton } from "@/components/account/ExportButton";
 import { AccountTheme } from "@/components/auth/account-theme";

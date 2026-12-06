@@ -1,3 +1,5 @@
+// Server Actions that pause and resume the workout clock. The Pause and Resume buttons and
+// the idle check call them from the browser.
 "use server";
 
 import { z } from "zod";

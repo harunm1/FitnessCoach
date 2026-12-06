@@ -1,3 +1,5 @@
+// Server Action behind the export buttons on /account/data: checks the kind, makes the
+// export for the signed-in user and returns a message for the form.
 "use server";
 
 import { revalidatePath } from "next/cache";

@@ -1,3 +1,5 @@
+// GET /api/exports/<id>/download: sends the signed-in user's own export as a file download.
+// Another user's id answers 404, the same as an id that does not exist.
 import { getVerifiedUser } from "@/lib/auth/session";
 import { downloadResponse } from "@/lib/downloads/respond";
 import { exportContentType, exportFileName } from "@/lib/exports/names";

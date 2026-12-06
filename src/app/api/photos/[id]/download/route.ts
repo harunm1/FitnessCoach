@@ -1,3 +1,5 @@
+// GET /api/photos/<id>/download: sends the signed-in user's own progress photo as a file
+// download. Another user's photo answers 404, the same as one that does not exist.
 import { z } from "zod";
 import { getVerifiedUser } from "@/lib/auth/session";
 import { downloadResponse } from "@/lib/downloads/respond";
