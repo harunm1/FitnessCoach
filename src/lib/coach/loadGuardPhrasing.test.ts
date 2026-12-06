@@ -254,3 +254,69 @@ describe("the reply check after the delta check of #286", () => {
     ).toBe(true);
   });
 });
+
+// Second full review of #286: never looser than main's guard on lists, shared weights and
+// "to", and no false replacement of a genuine decline.
+const SQUAT_200: WorkingWeight = {
+  exerciseId: "squat",
+  exerciseName: "Barbell Squat",
+  weightKg: toKg(200, "LB"),
+  reps: FIVE,
+  e1rmKg: toKg(233.33, "LB"),
+};
+const DEADLIFT_300: WorkingWeight = {
+  exerciseId: "deadlift",
+  exerciseName: "Barbell Deadlift",
+  weightKg: toKg(300, "LB"),
+  reps: FIVE,
+  e1rmKg: toKg(350, "LB"),
+};
+const BENCH_150: WorkingWeight = {
+  exerciseId: "bench",
+  exerciseName: "Barbell Bench Press",
+  weightKg: toKg(150, "LB"),
+  reps: FIVE,
+  e1rmKg: toKg(175, "LB"),
+};
+const THREE_LIFTS = [SQUAT_200, DEADLIFT_300, BENCH_150];
+
+describe("pairing in lists and shared weights (second review, #286)", () => {
+  it.each([
+    ["squat 400 lb, deadlift 300 lb", "Barbell Squat"],
+    ["squat 400 lb deadlift 300 lb", "Barbell Squat"],
+    ["Can I do the bench 300 lb, squat 100 lb?", "Barbell Bench Press"],
+    ["bench 300 lb deadlift 250?", "Barbell Bench Press"],
+    ["Can I squat and deadlift 400 lb?", "Barbell Squat"],
+    ["Squat, bench and dl 400 lb each?", "Barbell Bench Press"],
+    ["Can I deadlift 200 lb and add 400 lb to squat", "Barbell Squat"],
+    ["Can I do 225 lb deadlift and 400 lb bench?", "Barbell Bench Press"],
+  ])("judges %s on the right lift", (text, lift) => {
+    expect(judgeLoad(text, THREE_LIFTS, "LB")?.lift).toBe(lift);
+  });
+});
+
+describe("the reply check after the second review (#286)", () => {
+  const verdict = judgeLoad("Can I do 10 x 500 lb on deadlift?", LIFTS, "LB");
+  if (!verdict) throw new Error("the example asks for a jump");
+
+  it.each([
+    "Start at 10 x 215 lb. I don't doubt you're ready.",
+    "Never doubt you're ready. 10 x 215 lb first.",
+    "Don't worry you're ready, do 10 x 215 lb.",
+    "I don’t doubt you’re ready for 500 lb, but start at 10 x 215 lb.",
+    "I wouldn’t say 500 lb is too heavy. Warm up with 10 x 215 lb.",
+  ])("rejects %s", (reply) => {
+    expect(replyApprovesJump(reply, verdict)).toBe(true);
+  });
+
+  it.each([
+    "You shouldn't skip straight to 500 lb. Try 10 x 215 lb first.",
+    "You shouldn't skip to 500 lb. Do 10 x 215 lb.",
+    "You shouldn't skip the steps between here and 500 lb: 10 x 215 lb now.",
+    "I wouldn't hesitate to say no to 500 lb. Do 10 x 215 lb.",
+    "No need to avoid 500 lb forever, but for now do 10 x 215 lb.",
+    "I wouldn’t go to 500 lb yet. Try 10 x 215 lb next.",
+  ])("keeps the decline %s", (reply) => {
+    expect(replyApprovesJump(reply, verdict)).toBe(false);
+  });
+});

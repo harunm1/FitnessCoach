@@ -128,8 +128,8 @@ export function namedLifts(text: string, lifts: WorkingWeight[]): NamedLift[] {
 }
 
 // Words that can stand between a weight and the lift it is for: "250 lb bench", "300 lb on
-// bench", "400 lb for my deadlift". Any other word ("and", "then") means the lift after the
-// weight is not its lift.
+// bench", "add 400 lb to squat". Any other word ("and", "then") or a comma or full stop means the
+// lift after the weight is not its lift.
 const BETWEEN_WEIGHT_AND_LIFT = new Set([
   "on",
   "of",
@@ -139,43 +139,48 @@ const BETWEEN_WEIGHT_AND_LIFT = new Set([
   "my",
   "a",
   "in",
+  "to",
+  "with",
+  "onto",
+  "into",
+  "per",
+  "as",
 ]);
 const MOST_WORDS_BETWEEN = 2;
+// A break between a weight and a lift after it. Matches the comma of "400 lb, deadlift" and the
+// stop of "300 lb. squat"; not the spaces of "250 lb bench". Tester: https://regex101.com/?regex=%5B%2C.%3B%3A!%3F%2F%5D&flags=&testString=400%20lb%2C%20deadlift%0A300%20lb.%20squat%0A250%20lb%20bench
+const BREAK = /[,.;:!?/]/;
 
-type Placed = { at: number; end: number };
+export type Placed = { at: number; end: number };
 
-// The lift named right after a weight ("250 lb bench"), if one is.
+const firstFrom = (n: NamedLift, from: number) =>
+  Math.min(...n.anchors.filter((a) => a >= from));
+
+// The lift named right after a weight ("250 lb bench", "400 lb to squat"), if one is.
 function liftRightAfter(
   weight: Placed,
   named: NamedLift[],
   text: string,
 ): NamedLift | undefined {
   const next = named
-    .map((n) => ({
-      n,
-      first: Math.min(...n.anchors.filter((a) => a >= weight.end)),
-    }))
+    .map((n) => ({ n, first: firstFrom(n, weight.end) }))
     .filter(({ first }) => Number.isFinite(first))
     .sort((a, b) => a.first - b.first)[0];
   if (!next) return undefined;
-  const between = [
-    ...text.slice(weight.end, next.first).toLowerCase().matchAll(WORD),
-  ].map((match) => match[0]);
+  const gap = text.slice(weight.end, next.first);
+  const between = [...gap.toLowerCase().matchAll(WORD)].map((m) => m[0]);
   const close =
+    !BREAK.test(gap) &&
     between.length <= MOST_WORDS_BETWEEN &&
     between.every((word) => BETWEEN_WEIGHT_AND_LIFT.has(word));
   return close ? next.n : undefined;
 }
 
-// The lift a weight belongs to: the lift named right after it ("250 lb bench"); otherwise the
-// one named nearest before it ("bench 250 lb"); with none before, the first one named after it.
-export function liftFor(
+// The lift named nearest before a weight, or with none before, the first one named after it.
+function nearestLift(
   weight: Placed,
   named: NamedLift[],
-  text: string,
 ): NamedLift | undefined {
-  const after = liftRightAfter(weight, named, text);
-  if (after) return after;
   const before = named
     .map((n) => ({
       n,
@@ -187,4 +192,49 @@ export function liftFor(
   return named
     .map((n) => ({ n, first: Math.min(...n.anchors) }))
     .sort((a, b) => a.first - b.first)[0]?.n;
+}
+
+type Pairing = {
+  claimed: Set<NamedLift>;
+  lastEnd: number;
+  lifts: NamedLift[][];
+};
+
+// The lifts each weight belongs to, weights read in order (#260):
+// 1. every lift named since the previous weight and not already claimed ("squat 400 lb,
+//    deadlift 300 lb"; "squat and deadlift 400 lb" gives the 400 lb to both);
+// 2. otherwise the lift named right after it ("225 lb deadlift and 400 lb bench");
+// 3. otherwise the lift named nearest before it, or the first one after it.
+// One named lift always gets every weight, as before #260.
+export function pairWeights(
+  weights: Placed[],
+  named: NamedLift[],
+  text: string,
+): NamedLift[][] {
+  return weights.reduce<Pairing>(
+    ({ claimed, lastEnd, lifts }, weight) => {
+      const open = named.filter((n) => !claimed.has(n));
+      const since = open.filter((n) =>
+        n.anchors.some((a) => a > lastEnd && a < weight.at),
+      );
+      const after = since.length
+        ? undefined
+        : liftRightAfter(weight, open, text);
+      const fallback = nearestLift(weight, named);
+      const mine = since.length
+        ? since
+        : after
+          ? [after]
+          : fallback
+            ? [fallback]
+            : [];
+      [...since, ...(after ? [after] : [])].forEach((n) => claimed.add(n));
+      return {
+        claimed,
+        lastEnd: Math.max(lastEnd, weight.end),
+        lifts: [...lifts, mine],
+      };
+    },
+    { claimed: new Set(), lastEnd: -1, lifts: [] },
+  ).lifts;
 }
