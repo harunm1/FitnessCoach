@@ -3,8 +3,8 @@
 import { MessageRole } from "@/generated/prisma/client";
 import { BODY_MAP_MUSCLE_NAMES } from "@/lib/body-map/muscles";
 import {
+  answerExerciseQuestion,
   buildExerciseChatMessages,
-  readAssistantReply,
   type ExerciseChatActionState,
   type ExerciseChatTurn,
 } from "@/lib/coach/exerciseChat";
@@ -123,7 +123,11 @@ export async function askExerciseCoach(
       history,
       parsedQuestion.data,
     );
-    const reply = readAssistantReply(await model(messages));
+    const reply = await answerExerciseQuestion(
+      exercise.name,
+      parsedQuestion.data,
+      () => model(messages),
+    );
     if (!reply) {
       return {
         status: "error",
