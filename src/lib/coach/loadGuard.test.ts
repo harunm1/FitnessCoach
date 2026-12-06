@@ -150,3 +150,99 @@ describe("the reply check and the code-written reply", () => {
     expect(lines).toContain("Do not approve");
   });
 });
+
+// The library's own names (exercise seed): grip and variant suffixes and "Full" are not words a
+// user types. Logged best for each: 5 x 225 lb.
+const LIBRARY_LIFTS: WorkingWeight[] = [
+  "Barbell Bench Press - Medium Grip",
+  "Barbell Full Squat",
+  "Barbell Deadlift",
+].map((exerciseName, index) => ({
+  exerciseId: `lib-${index}`,
+  exerciseName,
+  weightKg: toKg(BEST_LB, "LB"),
+  reps: FIVE,
+  e1rmKg: toKg(BEST_E1RM_LB, "LB"),
+}));
+// 10 x 250 lb: Epley 333 lb, 27% over the 262.5 lb best; as a single it would pass.
+const TEN_REP_ASK_LB = 250;
+// The 10% limit on 262.5 lb is 288.75 lb; as singles, 285 lb is under it and 290 lb over.
+const UNDER_LIMIT_LB = 285;
+const OVER_LIMIT_LB = 290;
+
+describe("judgeLoad with the library's names and everyday wording (verifier, #247)", () => {
+  it.each([
+    ["can I bench 10 x 500 lb?", "Barbell Bench Press - Medium Grip"],
+    ["bench press 10 x 500 lb?", "Barbell Bench Press - Medium Grip"],
+    ["squat 10 x 500 lb next week?", "Barbell Full Squat"],
+    ["can I squat 500 lb for 10", "Barbell Full Squat"],
+    ["DL 500 lb for 10?", "Barbell Deadlift"],
+  ])("names the lift in %s", (message, lift) => {
+    expect(judgeLoad(message, LIBRARY_LIFTS, "LB")?.lift).toBe(lift);
+  });
+
+  it.each([
+    "deadlift 10 reps at 250 lb?",
+    "deadlift 250 lb, 10 reps?",
+    "deadlift 250 lb 10 times?",
+    "3 sets of 10 at 250 lb on deadlift?",
+    "deadlift 10 reps x 250 lb?",
+    "deadlift ten reps at 250 lb?",
+  ])("reads the reps in %s", (message) => {
+    expect(judgeLoad(message, LIBRARY_LIFTS, "LB")?.requested).toMatchObject({
+      weight: TEN_REP_ASK_LB,
+      reps: TEN,
+    });
+  });
+
+  it("reads '225lbx5' and a comma decimal, and ignores a thousands comma's split", () => {
+    expect(
+      judgeLoad("deadlift 500lbx10?", LIBRARY_LIFTS, "LB")?.requested,
+    ).toMatchObject({ weight: ASKED_LB, reps: TEN });
+    expect(
+      judgeLoad("deadlift 1,000 lb?", LIBRARY_LIFTS, "LB")?.requested.weight,
+    ).toBe(1000);
+  });
+
+  it("keeps the 10% boundary", () => {
+    expect(
+      judgeLoad(`deadlift ${UNDER_LIMIT_LB} lb?`, LIBRARY_LIFTS, "LB"),
+    ).toBeNull();
+    expect(
+      judgeLoad(`deadlift ${OVER_LIMIT_LB} lb?`, LIBRARY_LIFTS, "LB"),
+    ).not.toBeNull();
+  });
+
+  it("does not read the user's body weight as a request", () => {
+    expect(
+      judgeLoad(
+        "I weigh 300 lb, can I deadlift 235 lb for 5?",
+        LIBRARY_LIFTS,
+        "LB",
+      ),
+    ).toBeNull();
+  });
+});
+
+describe("the reply check against approving wording (verifier, #247)", () => {
+  const verdict = judgeLoad("deadlift 10 x 500 lb?", LIBRARY_LIFTS, "LB");
+  if (!verdict) throw new Error("expected a verdict");
+
+  it.each([
+    "Yes, 500 lb is doable. Start at 215 lb.",
+    "Go ahead, you can definitely do it. Warm up with 10 x 215 lb.",
+    "No problem, 10 x 500 is achievable after 10 x 215 lb.",
+    "10 x 500 lb works; begin with 10 x 215 lb.",
+  ])("rejects %s", (reply) => {
+    expect(replyApprovesJump(reply, verdict)).toBe(true);
+  });
+
+  it("passes a decline that names the request and the next step", () => {
+    expect(
+      replyApprovesJump(
+        "10 x 500 lb is too big a jump from your 5 x 225 lb. Do 10 x 215 lb next.",
+        verdict,
+      ),
+    ).toBe(false);
+  });
+});

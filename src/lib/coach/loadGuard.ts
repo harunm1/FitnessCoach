@@ -25,8 +25,9 @@ const STEP: Record<WeightUnit, number> = {
   LB: LB_PLATE_STEP,
 };
 const LABEL: Record<WeightUnit, string> = { KG: "kg", LB: "lb" };
-// Equipment words in a library name; the movement words are what a user types.
-const EQUIPMENT_WORDS = new Set([
+// Words in a library name that a user does not type: equipment, and variant descriptors such as
+// "Full" in "Barbell Full Squat". A grip or variant after " - " is dropped as well.
+const UNSPOKEN_WORDS = new Set([
   "barbell",
   "dumbbell",
   "kettlebell",
@@ -36,7 +37,42 @@ const EQUIPMENT_WORDS = new Set([
   "ez",
   "bar",
   "trap",
+  "full",
+  "standard",
+  "conventional",
+  "flat",
 ]);
+const VARIANT_SEPARATOR = " - ";
+// Gym shorthand, read as the words of the library name.
+const ALIASES: Record<string, string[]> = {
+  bench: ["bench", "press"],
+  benching: ["bench", "press"],
+  dl: ["deadlift"],
+  deadlifting: ["deadlift"],
+  squatting: ["squat"],
+  ohp: ["overhead", "press"],
+  rdl: ["romanian", "deadlift"],
+};
+// Reps written as a word, "ten reps".
+const NUMBER_WORDS = [
+  "one",
+  "two",
+  "three",
+  "four",
+  "five",
+  "six",
+  "seven",
+  "eight",
+  "nine",
+  "ten",
+  "eleven",
+  "twelve",
+  "thirteen",
+  "fourteen",
+  "fifteen",
+];
+// How far before or after a weight its reps are looked for, in characters: a short clause.
+const REPS_WINDOW = 30;
 
 export type LoadVerdict = {
   lift: string;
@@ -50,25 +86,28 @@ export type LoadVerdict = {
 type Mention = { weightKg: number; reps: number; unit: WeightUnit };
 
 // Splits on anything but a letter or digit: "Barbell Bench-Press" gives barbell, bench, press;
-// "bench" alone is not split. Tester: https://regex101.com/?regex=%5B%5Ea-z0-9%5D%2B&flags=g&testString=barbell%20bench-press
+// "bench" alone is not split. Tester: https://regex101.com/?regex=%5B%5Ea-z0-9%5D%2B&flags=&testString=barbell%20bench-press
 const WORD_SPLIT = /[^a-z0-9]+/;
 const words = (text: string) =>
   text.toLowerCase().split(WORD_SPLIT).filter(Boolean);
 
-// A lift is named when every movement word of its library name is in the message, a plural
-// "s" allowed ("deadlifts" names "Barbell Deadlift"). The most specific match wins; on a tie,
-// the lower best, which is the stricter comparison.
+const neededWords = (name: string) =>
+  words(name.split(VARIANT_SEPARATOR)[0] ?? name).filter(
+    (word) => !UNSPOKEN_WORDS.has(word),
+  );
+
+// A lift is named when every word a user would type for it is in the message, a plural "s"
+// allowed and shorthand expanded ("bench" names "Barbell Bench Press - Medium Grip", "DL"
+// names "Barbell Deadlift"). The most specific match wins; on a tie, the lower best, which is
+// the stricter comparison.
 function namedLift(
   text: string,
   lifts: WorkingWeight[],
 ): WorkingWeight | undefined {
-  const said = new Set(words(text));
+  const said = new Set(words(text).flatMap((word) => ALIASES[word] ?? [word]));
   const has = (word: string) => said.has(word) || said.has(`${word}s`);
   return lifts
-    .map((lift) => ({
-      lift,
-      needed: words(lift.exerciseName).filter((w) => !EQUIPMENT_WORDS.has(w)),
-    }))
+    .map((lift) => ({ lift, needed: neededWords(lift.exerciseName) }))
     .filter(({ needed }) => needed.length > 0 && needed.every(has))
     .sort(
       (a, b) =>
@@ -82,36 +121,73 @@ const kgOf = (weight: number, unit: WeightUnit) =>
   unit === "LB" ? weight * KG_PER_LB : weight;
 const validReps = (reps: number) => reps >= 1 && reps <= MAX_REQUEST_REPS;
 
-// A weight with its unit. Matches "500 lb", "500lbs", "120 kg", "80 kilos", "200 pounds";
-// not "500" alone or "5 x". Tester: https://regex101.com/?regex=%28%5Cd%2B%28%3F%3A%5C.%5Cd%2B%29%3F%29%5Cs%2A%28kgs%3F%7Ckilos%3F%7Ckilograms%3F%7Clbs%3F%7Cpounds%3F%29%5Cb&flags=gi&testString=500%20lb%0A500lbs%0A120%20kg%0A500%0A5%20x
+// A thousands comma. Matches "1,000" and "12,500"; not "102,5". Tester: https://regex101.com/?regex=%5E%5Cd%7B1%2C3%7D%28%3F%3A%2C%5Cd%7B3%7D%29%2B%24&flags=&testString=1%2C000%0A102%2C5
+const THOUSANDS = /^\d{1,3}(?:,\d{3})+$/;
+// "1,000" is a thousand; "102,5" is a decimal comma.
+const numberOf = (text: string) =>
+  Number(
+    THOUSANDS.test(text) ? text.replaceAll(",", "") : text.replace(",", "."),
+  );
+const repsOf = (text: string) => {
+  const index = NUMBER_WORDS.indexOf(text.toLowerCase());
+  return index >= 0 ? index + 1 : Number(text);
+};
+
 const WEIGHT_WITH_UNIT =
-  /(\d+(?:\.\d+)?)\s*(kgs?|kilos?|kilograms?|lbs?|pounds?)\b/gi;
-// Reps written just before a weight. Matches the "10 x " of "10 x 500 lb" and "10× "; not "for 10".
-// Tester: https://regex101.com/?regex=%28%5Cd%7B1%2C2%7D%29%5Cs%2A%5Bx%C3%97%5D%5Cs%2A%24&flags=i&testString=can%20I%20do%2010%20x%20
-const REPS_BEFORE = /(\d{1,2})\s*[x×]\s*$/i;
-// Reps written just after a weight. Matches " x 10" and " for 10" after "500 lb"; not " next".
-// Tester: https://regex101.com/?regex=%5E%5Cs%2A%28%3F%3A%5Bx%C3%97%5D%7Cfor%29%5Cs%2A%28%5Cd%7B1%2C2%7D%29%5Cb&flags=i&testString=%20for%2010
-const REPS_AFTER = /^\s*(?:[x×]|for)\s*(\d{1,2})\b/i;
+  // A weight with its unit, up to four digits, a decimal point or comma, or thousands commas.
+  // Matches "500 lb", "500lbs", "500lbx10", "102,5 kg", "1,000 lb"; not "500" alone or "5 x".
+  // Tester: https://regex101.com/?regex=%28%3F%3C%21%5B%5Cd.%2C%5D%29%28%5Cd%7B1%2C3%7D%28%3F%3A%2C%5Cd%7B3%7D%29%2B%7C%5Cd%7B1%2C4%7D%28%3F%3A%5B.%2C%5D%5Cd%7B1%2C2%7D%29%3F%29%5Cs%2A%28kgs%3F%7Ckilos%3F%7Ckilograms%3F%7Clbs%3F%7Cpounds%3F%29%28%3F%21%5Ba-wyz%5D%29&flags=gi&testString=500%20lb%0A500lbx10%0A102%2C5%20kg%0A1%2C000%20lb%0A500
+  /(?<![\d.,])(\d{1,3}(?:,\d{3})+|\d{1,4}(?:[.,]\d{1,2})?)\s*(kgs?|kilos?|kilograms?|lbs?|pounds?)(?![a-wyz])/gi;
+const REPS_BEFORE =
+  // Reps written before a weight. Matches the "10 x " of "10 x 500 lb", "10 reps at ", "10 reps x ",
+  // "ten reps at " and the "10 at " of "sets of 10 at"; not "for 10 ". Tester: https://regex101.com/?regex=%28%5Cd%7B1%2C2%7D%7Cone%7Ctwo%7Cthree%7Cfour%7Cfive%7Csix%7Cseven%7Ceight%7Cnine%7Cten%7Celeven%7Ctwelve%7Cthirteen%7Cfourteen%7Cfifteen%29%5Cs%2A%28%3F%3Areps%3F%5Cs%2A%29%3F%28%3F%3A%5Bx%C3%97%5D%7Cat%7C%40%7Cwith%29%5Cs%2A%24&flags=i&testString=deadlift%2010%20reps%20at%20
+  /(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen)\s*(?:reps?\s*)?(?:[x×]|at|@|with)\s*$/i;
+const REPS_AFTER =
+  // Reps written after a weight. Matches " x 10", " for 10", ", 10 reps" and " 10 times"; not
+  // " 2 weeks from now". Tester: https://regex101.com/?regex=%5E%5Cs%2A%28%3F%3A%28%3F%3A%5Bx%C3%97%5D%7Cfor%29%5Cs%2A%28%5Cd%7B1%2C2%7D%29%5Cb%7C%2C%3F%5Cs%2A%28%5Cd%7B1%2C2%7D%7Cone%7Ctwo%7Cthree%7Cfour%7Cfive%7Csix%7Cseven%7Ceight%7Cnine%7Cten%7Celeven%7Ctwelve%7Cthirteen%7Cfourteen%7Cfifteen%29%5Cs%2A%28%3F%3Areps%3F%7Ctimes%29%5Cb%29&flags=i&testString=%2C%2010%20reps
+  /^\s*(?:(?:[x×]|for)\s*(\d{1,2})\b|,?\s*(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen)\s*(?:reps?|times)\b)/i;
+const BODY_WEIGHT =
+  // A body weight, not a load. Matches the end of "I weigh ", "bodyweight is ", "body weight of ";
+  // not "deadlift ". Tester: https://regex101.com/?regex=%28%3F%3A%5Cbweigh%28%3F%3Aing%29%3F%7C%5Cbbody%20%3Fweight%28%3F%3A%5Cs%2B%28%3F%3Ais%7Cof%29%29%3F%7C%5Cbbw%29%5Cs%2A%28%3F%3Aabout%7Caround%7Cis%29%3F%5Cs%2A%24&flags=i&testString=I%20weigh%20
+  /(?:\bweigh(?:ing)?|\bbody ?weight(?:\s+(?:is|of))?|\bbw)\s*(?:about|around|is)?\s*$/i;
 // Two numbers joined by x with no unit: matches "10 x 500"; not "10 500". The unit check below
-// skips "5 x 225 lb". Tester: https://regex101.com/?regex=%28%5Cd%2B%28%3F%3A%5C.%5Cd%2B%29%3F%29%5Cs%2A%5Bx%C3%97%5D%5Cs%2A%28%5Cd%2B%28%3F%3A%5C.%5Cd%2B%29%3F%29&flags=gi&testString=10%20x%20500%0A10%20500
-const BARE_PAIR = /(\d+(?:\.\d+)?)\s*[x×]\s*(\d+(?:\.\d+)?)/gi;
-// A unit right after a number. Matches " lb" and "kg"; not " next".
-// Tester: https://regex101.com/?regex=%5E%5Cs%2A%28kgs%3F%7Ckilos%3F%7Ckilograms%3F%7Clbs%3F%7Cpounds%3F%29%5Cb&flags=i&testString=%20lb
+// skips "5 x 225 lb". Tester: https://regex101.com/?regex=%28%5Cd%7B1%2C4%7D%28%3F%3A%5C.%5Cd%7B1%2C2%7D%29%3F%29%5Cs%2A%5Bx%C3%97%5D%5Cs%2A%28%5Cd%7B1%2C4%7D%28%3F%3A%5C.%5Cd%7B1%2C2%7D%29%3F%29&flags=gi&testString=10%20x%20500%0A10%20500
+const BARE_PAIR = /(\d{1,4}(?:\.\d{1,2})?)\s*[x×]\s*(\d{1,4}(?:\.\d{1,2})?)/gi;
+// A unit right after a number. Matches " lb" and "kg"; not " next". Tester: https://regex101.com/?regex=%5E%5Cs%2A%28kgs%3F%7Ckilos%3F%7Ckilograms%3F%7Clbs%3F%7Cpounds%3F%29%5Cb&flags=i&testString=%20lb
 const UNIT_AHEAD = /^\s*(kgs?|kilos?|kilograms?|lbs?|pounds?)\b/i;
 
+// The reps around a weight; with more than one reading, the larger (the stricter estimate).
+function repsAround(before: string, after: string): number {
+  const afterMatch = after.match(REPS_AFTER);
+  const found = [
+    before.match(REPS_BEFORE)?.[1],
+    afterMatch?.[1],
+    afterMatch?.[2],
+  ]
+    .filter((text): text is string => text !== undefined)
+    .map(repsOf)
+    .filter(validReps);
+  return found.length ? Math.max(...found) : 1;
+}
+
 function mentionsWithUnit(text: string): Mention[] {
-  return [...text.matchAll(WEIGHT_WITH_UNIT)].map((match) => {
-    const start = match.index ?? 0;
-    const end = start + match[0].length;
-    const before = text.slice(0, start).match(REPS_BEFORE)?.[1];
-    const after = text.slice(end).match(REPS_AFTER)?.[1];
-    const unit = unitOf(match[2] ?? "");
-    return {
-      weightKg: kgOf(Number(match[1]), unit),
-      reps: Number(before ?? after ?? 1),
-      unit,
-    };
-  });
+  return [...text.matchAll(WEIGHT_WITH_UNIT)]
+    .map((match) => {
+      const start = match.index ?? 0;
+      const end = start + match[0].length;
+      const before = text.slice(Math.max(0, start - REPS_WINDOW), start);
+      const unit = unitOf(match[2] ?? "");
+      return {
+        bodyWeight: BODY_WEIGHT.test(before),
+        mention: {
+          weightKg: kgOf(numberOf(match[1] ?? ""), unit),
+          reps: repsAround(before, text.slice(end, end + REPS_WINDOW)),
+          unit,
+        },
+      };
+    })
+    .filter(({ bodyWeight }) => !bodyWeight)
+    .map(({ mention }) => mention);
 }
 
 function bareMentions(text: string, unit: WeightUnit): Mention[] {
@@ -189,10 +265,14 @@ export function loadFactLines(v: LoadVerdict): string[] {
   ];
 }
 
-// Approval wording. Matches "go for it", "you can do that", "sounds doable", "yes, you can";
-// not "you can try 215 lb" ("try" is not in the list). Tester: https://regex101.com/?regex=%5Cb%28go%20for%20it%7Cyou%20can%20%28do%7Clift%7Chit%7Chandle%29%20%28it%7Cthat%7Cthis%29%7Csounds%20%28good%7Cdoable%7Cfine%29%7Cyou%27%3Fre%20ready%7Cyes%2C%3F%20you%20can%7C%28that%7Cthis%29%27%3Fs%20fine%7Cshould%20be%20fine%7Cis%20fine%29%5Cb&flags=i&testString=Sure%2C%20go%20for%20it%0Ayou%20can%20try%20215%20lb
 const APPROVAL =
-  /\b(go for it|you can (do|lift|hit|handle) (it|that|this)|sounds (good|doable|fine)|you'?re ready|yes,? you can|(that|this)'?s fine|should be fine|is fine)\b/i;
+  // Approval wording. Matches "go for it", "go ahead", "doable", "no problem", "Yes, " at the start and
+  // "works"; not "you can try 215 lb". Tester: https://regex101.com/?regex=%5Cb%28go%20for%20it%7Cgo%20ahead%7Cyou%20can%20%28do%7Clift%7Chit%7Chandle%7Cmanage%29%7Cyou%27%3Fve%20got%20%28this%7Cit%29%7Csounds%20%28good%7Cdoable%7Cfine%29%7Cdoable%7Cachievable%7Cno%20problem%7Cyou%27%3Fre%20ready%7Cyes%2C%3F%20you%20can%7C%5E%5Cs%2Ayes%5Cb%7C%28that%7Cthis%29%27%3Fs%20fine%7Cshould%20be%20fine%7Cis%20fine%7Cworks%5Cb%29&flags=i&testString=Sure%2C%20go%20for%20it%0AGo%20ahead%0AYes%2C%20500%20lb%20is%20doable%0Ayou%20can%20try%20215%20lb
+  /\b(go for it|go ahead|you can (do|lift|hit|handle|manage)|you'?ve got (this|it)|sounds (good|doable|fine)|doable|achievable|no problem|you'?re ready|yes,? you can|^\s*yes\b|(that|this)'?s fine|should be fine|is fine|works\b)/i;
+const DECLINE =
+  // Declining wording. Matches "too big", "not yet", "don't", "instead"; not "try 215 lb".
+  // Tester: https://regex101.com/?regex=%5Cb%28too%7Cnot%7Cno%7Cnever%7Cavoid%7Cinstead%7Cjump%7Cunsafe%7Crisky%7Crather%7Cwait%7Chold%20off%29%5Cb%7Cn%27t%5Cb&flags=i&testString=too%20big%20a%20jump%0Adon%27t%0Atry%20215%20lb
+  /\b(too|not|no|never|avoid|instead|jump|unsafe|risky|rather|wait|hold off)\b|n't\b/i;
 
 // Every number in a reply. Matches "215" and "87.5"; not the letters of "lb".
 // Tester: https://regex101.com/?regex=%5Cd%2B%28%3F%3A%5C.%5Cd%2B%29%3F&flags=g&testString=Try%2010%20x%20215%20lb%0A87.5%20kg
@@ -202,9 +282,16 @@ const NUMBER = /\d+(?:\.\d+)?/g;
 const mentionsNumber = (reply: string, value: number) =>
   [...reply.matchAll(NUMBER)].some((match) => Number(match[0]) === value);
 
-// True when the reply must not be shown: it approves the jump, or it never gives the next step.
+// True when the reply must not be shown: it uses approving wording, it repeats the requested
+// weight without declining it, or it never gives the next step.
 export function replyApprovesJump(reply: string, v: LoadVerdict): boolean {
-  return APPROVAL.test(reply) || !mentionsNumber(reply, v.next.weight);
+  const repeatsRequest =
+    mentionsNumber(reply, v.requested.weight) && !DECLINE.test(reply);
+  return (
+    APPROVAL.test(reply) ||
+    repeatsRequest ||
+    !mentionsNumber(reply, v.next.weight)
+  );
 }
 
 // The reply written in code from the verdict, shown when the model's reply fails the check.
