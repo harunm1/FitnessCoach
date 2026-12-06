@@ -3,7 +3,13 @@
 // (STUB_CHAT_REPLY), so a reply that says "too big a jump" can only be the one the code wrote
 // from the athlete's own logged sets. A step inside the 10% ceiling is left alone.
 import { randomUUID } from "node:crypto";
-import { expect, test, type Page, type Response } from "@playwright/test";
+import {
+  expect,
+  test,
+  type Page,
+  type Request,
+  type Response,
+} from "@playwright/test";
 import { Client } from "pg";
 import { testDatabaseURL } from "../helpers/database-url";
 import { STUB_CHAT_REPLY } from "../helpers/model-stub";
@@ -51,11 +57,15 @@ async function logBestBench(db: Client, userId: string, prefix: string) {
 }
 
 // A page that is not hydrated yet submits the form as a plain GET and sends nothing, so the
-// message is typed and sent again until the browser has really posted it to the coach.
+// message is typed and sent again until the browser has really posted it to the coach. Only the
+// sending is retried: the coach allows five messages a minute, and a reply takes seconds, so
+// waiting for the reply must not trigger another send.
 const SEND_ATTEMPT_MS = 4_000;
 const isCoachPost = (response: Response) =>
   response.url().endsWith("/api/coach") &&
   response.request().method() === "POST";
+const isCoachPostRequest = (request: Request) =>
+  request.url().endsWith("/api/coach") && request.method() === "POST";
 
 // Sends one message from the coach page and waits for the saved conversation to show it.
 async function askCoach(page: Page, text: string) {
@@ -67,20 +77,23 @@ async function askCoach(page: Page, text: string) {
     });
     await route.fulfill({ response });
   });
-  let status = 0;
-  let body = "";
+  // Replaced by every attempt; toPass fails the test if no attempt ever sends.
+  let reply = new Promise<Response>(() => undefined);
   await expect(async () => {
     await page.goto("/coach");
     await page.getByLabel("Message the coach").fill(text);
-    const posted = page.waitForResponse(isCoachPost, {
+    reply = page.waitForResponse(isCoachPost, { timeout: REPLY_TIMEOUT_MS });
+    reply.catch(() => undefined); // an attempt that never sends must not crash the run
+    const sent = page.waitForRequest(isCoachPostRequest, {
       timeout: SEND_ATTEMPT_MS,
     });
     await page.getByRole("button", { name: "Send", exact: true }).click();
-    const response = await posted;
-    status = response.status();
-    body = await response.text();
+    await sent;
   }).toPass({ timeout: REPLY_TIMEOUT_MS });
-  expect(status, `coach said: ${body}`).toBe(HTTP_OK);
+  const response = await reply;
+  expect(response.status(), `coach said: ${await response.text()}`).toBe(
+    HTTP_OK,
+  );
   const log = page.getByRole("log", { name: "Conversation with the coach" });
   await expect(log).toContainText(text, { timeout: REPLY_TIMEOUT_MS });
   return log;
