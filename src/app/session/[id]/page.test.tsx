@@ -185,4 +185,62 @@ describe("/session/[id] in a deload week (D50)", () => {
     expect(html).not.toContain("Deload week");
     expect(html).toContain("log Bench press in 3 sets");
   });
+
+  describe("readiness check made at Start (D56)", () => {
+    const slot = (id: number, name: string) => ({
+      ...workout.planDay.exercises[0],
+      id,
+      exerciseId: name,
+      exercise: { ...workout.planDay.exercises[0].exercise, name },
+    });
+    const withDay = (readiness: string | null, count = 4) => ({
+      ...workout,
+      readiness,
+      planDay: {
+        ...workout.planDay,
+        exercises: Array.from({ length: count }, (_, i) =>
+          slot(i + 1, `Lift ${i + 1}`),
+        ),
+      },
+    });
+
+    it("tired: one set fewer and a note that says so", async () => {
+      loadOpenWorkout.mockResolvedValue(withDay("TIRED"));
+      const html = await render("42");
+      expect(html).toContain("log Lift 1 in 2 sets");
+      expect(html).toContain("Lowered for a tired day");
+    });
+
+    it("sore: the same sets, with the note", async () => {
+      loadOpenWorkout.mockResolvedValue(withDay("SORE"));
+      const html = await render("42");
+      expect(html).toContain("log Lift 1 in 3 sets");
+      expect(html).toContain("Lowered for a sore day");
+    });
+
+    it("short on time: the first half of the exercises, all their sets", async () => {
+      loadOpenWorkout.mockResolvedValue(withDay("SHORT_ON_TIME"));
+      const html = await render("42");
+      expect(html).toContain("log Lift 2 in 3 sets");
+      expect(html).not.toContain("Lift 3");
+      expect(html).toContain("Shortened for a day with little time");
+    });
+
+    it("no choice, or a value the app never writes, changes nothing", async () => {
+      for (const value of [null, "FINE"]) {
+        loadOpenWorkout.mockResolvedValue(withDay(value));
+        const html = await render("42");
+        expect(html).toContain("log Lift 4 in 3 sets");
+        expect(html).not.toContain('role="note"');
+      }
+    });
+
+    it("applies after a deload week: three sets halve to two, then tired keeps two", async () => {
+      loadOpenWorkout.mockResolvedValue({
+        ...withDay("TIRED"),
+        startedAt: IN_DELOAD_WEEK,
+      });
+      expect(await render("42")).toContain("log Lift 1 in 2 sets");
+    });
+  });
 });
