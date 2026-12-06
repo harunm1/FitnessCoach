@@ -1,4 +1,4 @@
-# FitnessCoach: project notes (working README until 5 December)
+# FitnessCoach: team working notes (the working README until 5 December)
 
 The final report is the root [README.md](../README.md). This file keeps the setup, deploy and status notes the team used before it; the status section is dated 10 November.
 
@@ -76,8 +76,8 @@ prisma/           schema, migrations and seed
 tests/            integration (PostgreSQL) and browser (Playwright) tests
 eval/             coach evaluation runner and recorded results
 scripts/          admin and test-database helpers
-docs/             architecture, plan, research, coach evaluation, meetings, proposal section drafts
-ece1724_group18_project_proposal.md   final proposal (submitted on Quercus)
+docs/             architecture, plan, research, coach evaluation, meetings
+docs/proposal/ece1724_group18_project_proposal.md   final proposal (submitted on Quercus)
 ```
 
 ## Local Development

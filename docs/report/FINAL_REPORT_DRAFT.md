@@ -166,7 +166,7 @@ The [feature evidence audit](FEATURE_AUDIT.md) checks every row against the reco
 
    ![Photo upload form](../img/user-guide-photo-upload.png)
 
-   ![Your data page with export buttons and past exports](../img/user-guide-photo-saved.png)
+   ![Your data page with export buttons and past exports](../img/user-guide-your-data.png)
 
 7. **Billing (test mode).** When billing is enabled, open `/account`, choose Monthly or Yearly and select **Upgrade to PRO (test)**. Check the recurring amount and interval on Stripe Checkout; use a sandbox card, never a real card. After returning, wait for verified billing status or select **Refresh billing status**. Canceling Checkout does not upgrade access. **Manage billing** opens the customer portal for payment-method changes or cancellation; cancellation at period end retains PRO until the displayed paid deadline. If the account says billing changes are disabled for the demo, checkout is unavailable there.
 
@@ -196,7 +196,7 @@ On macOS or Linux use `cp .env.example .env`. The expected local `DATABASE_URL` 
 
 **Setup verification (30 November to 1 December).** A fresh local clone at `3c81182` installed dependencies, applied all 23 migrations and seeded 876 exercises. A browser walkthrough passed signup, Mailpit delivery, verification, sign-in, FREE status and trial activation using an isolated database and alternate local ports. Node 22.20.0 completed this check but produced dependency-engine warnings; use the supported minimum above. On 1 December, a sandbox payment and portal cancellation were checked locally, which exposed a cancellation-field mapping bug; the fix (`325e6a1`) was merged on 3 December (#212) and deployed by Vercel, and the live portal cancellation has not been repeated since. See [setup verification evidence](SETUP_VERIFICATION.md).
 
-**Environment (`.env.example` lists most names; `COACH_DEMO_MODE` and `GEMINI_MODEL` are documented in `docs/PROJECT_README.md`, Coach keys).** `DATABASE_URL`; `BETTER_AUTH_SECRET` (32 or more characters) and `BETTER_AUTH_URL`; `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM` (Mailpit works locally); `GROQ_API_KEY`, `GEMINI_API_KEY`, optional `COACH_PROVIDER`, `COACH_DEMO_MODE=1` and `GEMINI_MODEL=gemini-3.5-flash-lite` for the demo; `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` for photos; Stripe keys and price ids as in `docs/BILLING.md`. Optional local demo logins for the four tiers are created when `DEMO_PASSWORD` is set (never on Vercel).
+**Environment (`.env.example` lists most names; `COACH_DEMO_MODE` and `GEMINI_MODEL` are documented in `docs/TEAM_WORKING_NOTES.md`, Coach keys).** `DATABASE_URL`; `BETTER_AUTH_SECRET` (32 or more characters) and `BETTER_AUTH_URL`; `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM` (Mailpit works locally); `GROQ_API_KEY`, `GEMINI_API_KEY`, optional `COACH_PROVIDER`, `COACH_DEMO_MODE=1` and `GEMINI_MODEL=gemini-3.5-flash-lite` for the demo; `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` for photos; Stripe keys and price ids as in `docs/BILLING.md`. Optional local demo logins for the four tiers are created when `DEMO_PASSWORD` is set (never on Vercel).
 
 **Database.** `prisma/schema.prisma` and `prisma/migrations` define the data model; `npm run db:seed` loads the exercise library (free-exercise-db) with cues and common mistakes for the most used exercises. Ordinary setup applies committed migrations; do not reset an existing database or remove its volume.
 
@@ -214,13 +214,13 @@ On macOS or Linux use `cp .env.example .env`. The expected local `DATABASE_URL` 
 
 ## 8. Deployment Information
 
-Live URL: https://fitness-coach-psi-olive.vercel.app (Vercel Hobby, owned by Mohammad's account; Neon Free PostgreSQL in Washington D.C. next to Vercel's `iad1` functions). `vercel.json` sets the build command to `scripts/vercel-build.ts`, which checks that `DATABASE_URL` and `DATABASE_URL_UNPOOLED` point at the same Neon branch, runs `prisma migrate deploy`, seeds the exercise library (with no demo logins), and runs `next build`. Each push to `main` redeploys production and applies new migrations; each pull request gets a preview URL and its own Neon branch. Environment variables and the one-time setup are in `docs/PROJECT_README.md` "Deploy" (D19). Sources checked on 5 and 20 November 2026 are listed under D19.
+Live URL: https://fitness-coach-psi-olive.vercel.app (Vercel Hobby, owned by Mohammad's account; Neon Free PostgreSQL in Washington D.C. next to Vercel's `iad1` functions). `vercel.json` sets the build command to `scripts/vercel-build.ts`, which checks that `DATABASE_URL` and `DATABASE_URL_UNPOOLED` point at the same Neon branch, runs `prisma migrate deploy`, seeds the exercise library (with no demo logins), and runs `next build`. Each push to `main` redeploys production and applies new migrations; each pull request gets a preview URL and its own Neon branch. Environment variables and the one-time setup are in `docs/TEAM_WORKING_NOTES.md` "Deploy" (D19). Sources checked on 5 and 20 November 2026 are listed under D19.
 
 Known limits: the free tiers of Groq, Gemini, Neon and Vercel rate-limit or cap usage, which is why the coach has a fallback chain and a demo mode; sign-up sends verification email through Resend using Nodemailer; a coach streaming fault seen on the live app on 21 November was fixed in PR #124, merged 22 November.
 
 ## 9. AI Assistance and Verification (summary)
 
-Four representative interactions, one per member, are in [`ai-session.md`](../../ai-session.md); the full log is [`docs/ai-session-full.md`](../ai-session-full.md). This is the summary.
+Four representative interactions, one per member, are in [`ai-session.md`](../../ai-session.md).
 
 - **Where AI helped.** Drafting and reviewing code and tests (for example the streaming route, the verifier tests and the repeated-set-save tests), reading library documentation, debugging, and checking sources for the research notes. Architecture choices were made by the team from evidence in `docs/RESEARCH.md` and `docs/COACH_EVAL.md`, with AI used to explore options.
 - **A representative mistake.** On 21 November the live coach chat failed with `coach: stream failed unknown` and then a rate-limit message. A first reading pointed at the model providers and their keys. A local run with the deployed provider order showed both answering normally, and a throwaway route under `next dev` showed that `revalidatePath` throws inside a streamed response after the exchange was saved, so saved replies were reported as unsaved and each resend counted against the app's own limit. The regression test failed on `main` before the fix (PR #124, issue #123).

@@ -9,7 +9,7 @@ Design and engineering:
 - `ENGINEERING_PRACTICES.md`: engineering practices taken from the course lectures and assignments, such as forms, file storage and authentication.
 - `RESEARCH.md` and `COMPETITORS.md`: the research behind the design and the teardown of JEFIT, Hevy, Google Health and JuggernautAI.
 - `LOCAL_DEVELOPMENT.md`: running the app locally with accounts, access tiers and billing.
-- `PROJECT_README.md`: the working README the team used before the final report.
+- `TEAM_WORKING_NOTES.md`: the team's working notes until 5 December: status as of 10 November, setup, deploy steps and how we work.
 
 Features:
 
@@ -23,6 +23,5 @@ Features:
 Presenting and reporting:
 
 - `COURSE_PRESENTATION_REQUIREMENTS.md`, `PRESENTATION.md`, `DEMO_SCRIPT.md`, `STUDY_GUIDE.md` and `FitnessCoach_Presentation.pptx`: the course requirements, the presentation plan, the demo click path, the study guide for questions and the slides.
-- `ai-session-full.md`: the full log of AI use.
 
 Folders: `audits/`, `checkpoints/`, `meetings/`, `design-reviews/`, `proposal/`, `papers/`, `report/`, `demo/` and the two image folders `img/` and `img/report/`. Each has its own README.

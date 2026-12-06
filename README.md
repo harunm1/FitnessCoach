@@ -135,10 +135,6 @@ Row-by-row checks against the course requirements are in [docs/report/FEATURE_AU
 
    ![Photo upload form](docs/img/user-guide-photo-upload.png)
 
-   ![A saved form photo](docs/img/report/user-guide-photo-saved.png)
-
-   _The photo shown is AI-generated._
-
    ![Your data page with exports](docs/img/report/user-guide-exports.png)
 
 7. **Billing (test mode).** On `/account`, choose Monthly or Yearly and **Upgrade to PRO (test)**, pay with a Stripe sandbox card, then wait for billing status or select **Refresh billing status**. **Manage billing** opens the customer portal; cancellation at period end keeps PRO until the paid deadline.
@@ -179,7 +175,7 @@ Known limits: the free tiers of Groq, Gemini, Neon and Vercel rate-limit or cap 
 
 ## 9. AI Assistance and Verification (summary)
 
-Four interactions, one per member, are in [`ai-session.md`](ai-session.md); the full log is [`docs/ai-session-full.md`](docs/ai-session-full.md).
+Four interactions, one per member, are in [`ai-session.md`](ai-session.md).
 
 - **Where AI helped.** The team used AI to draft and review code and tests (the streaming route, verifier tests, repeated-set-save tests, billing and photo tests), to read library documentation, to debug and to check sources. Architecture choices were made from evidence in `docs/RESEARCH.md` and `docs/COACH_EVAL.md`, with AI used to explore options.
 - **A representative mistake.** While checking Stripe cancellation, the AI's first guidance gave a `stripe listen` command that the installed Stripe CLI rejected because it named no events. Running it showed the error; the documented command now lists the events with `--events`, and the cancellation fix itself was accepted only after a regression test failed on the old mapping and a sandbox run showed the notice (`ai-session.md`, 1 December). In another session a blind reviewer found that one AI-drafted test passed on `main` too, so it proved nothing until it was fixed (22 November).

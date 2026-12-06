@@ -1,6 +1,6 @@
 # AI session log
 
-This is the AI interaction record the course handout asks for: four representative interactions that shaped the project, one per team member, in date order. Each follows the handout's format: a session title, the **Prompt**, the **AI Response**, and **What Your Team Did With It**, with a short note first on what the member already knew before asking. Where an exchange was long, the prompt and response are summarized in the member's own words rather than pasted. Every entry we kept is in the full log, [docs/ai-session-full.md](docs/ai-session-full.md).
+This is the AI interaction record the course handout asks for: four representative interactions that shaped the project, one per team member, in date order. Each follows the handout's format: a session title, the **Prompt**, the **AI Response**, and **What Your Team Did With It**, with a short note first on what the member already knew before asking. Where an exchange was long, the prompt and response are summarized in the member's own words rather than pasted.
 
 ## 31 October 2026: onboarding quiz validation edge cases (Mohammad)
 
