@@ -6,6 +6,7 @@ import type { CoachContext } from "./chat";
 import { dayKey } from "@/lib/progress/dates";
 import { loadCoachData, type CoachData } from "./tools";
 import { loadWorkoutDays, memoryFromFor } from "./tools/workoutDays";
+import { SHARED_EXERCISES } from "@/lib/exercises/visibility";
 
 type Db = Pick<
   PrismaClient,
@@ -123,6 +124,7 @@ async function musclesToAvoid(
   const text = (injuries ?? "").trim().toLowerCase();
   if (text === "") return [];
   const library = await db.exercise.findMany({
+    where: SHARED_EXERCISES, // own rows have no muscles (D65)
     select: { primaryMuscles: true, secondaryMuscles: true },
   });
   const names = new Set(

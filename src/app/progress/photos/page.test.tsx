@@ -70,6 +70,8 @@ describe("progress photos page", () => {
     expect(exerciseFindMany).not.toHaveBeenCalled();
     await render();
     expect(exerciseFindMany).toHaveBeenCalledWith({
+      // The shared library and the signed-in user's own exercises only (D65, #281).
+      where: { OR: [{ ownerId: null }, { ownerId: "session-owner" }] },
       select: { id: true, name: true },
       orderBy: { name: "asc" },
     });

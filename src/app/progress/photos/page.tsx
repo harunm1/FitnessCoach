@@ -16,6 +16,7 @@ import {
 import { GALLERY_PAGE_SIZE, MAX_PHOTOS_PER_USER } from "@/lib/photos/limits";
 import { prisma } from "@/lib/prisma";
 import { getPhotoStorage } from "@/lib/storage";
+import { sharedOrOwn } from "@/lib/exercises/visibility";
 
 // Links expire, so build the page fresh on every visit.
 export const dynamic = "force-dynamic";
@@ -63,6 +64,7 @@ export default async function ProgressPhotosPage({
     }),
     // What a form photo can be linked to (D39).
     prisma.exercise.findMany({
+      where: sharedOrOwn(user.id), // the library and this user's own (D65)
       select: { id: true, name: true },
       orderBy: { name: "asc" },
     }),

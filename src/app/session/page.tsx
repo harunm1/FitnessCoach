@@ -20,6 +20,7 @@ import { deloadStatus } from "@/lib/plans/deloadSchedule";
 import { deloadRunKm, deloadSets } from "@/lib/plans/deloadWeek";
 import { formatDistance } from "@/lib/units/convert";
 import { loadUnitPrefs } from "@/lib/units/prefs";
+import { SHARED_EXERCISES } from "@/lib/exercises/visibility";
 
 export const dynamic = "force-dynamic";
 
@@ -77,6 +78,7 @@ export default async function SessionPage() {
   const bodyMapExercises = plan
     ? await prisma.exercise.findMany({
         where: {
+          ...SHARED_EXERCISES, // library only (D65)
           OR: [
             { primaryMuscles: { hasSome: [...BODY_MAP_MUSCLE_NAMES] } },
             { secondaryMuscles: { hasSome: [...BODY_MAP_MUSCLE_NAMES] } },
