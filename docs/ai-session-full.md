@@ -1089,3 +1089,19 @@ His report of 5 December said the Explore by muscle panel was too small to read.
 **AI use:** an AI assistant found that the kilogram calculator from 24 November (D28) had no screen. It wrote D53, the tests and the pound wrapper and component from my task file. The tests were run first and failed, then passed. A separate reviewer agent read the diff before review and found no error. It flagged that the helper still showed plates after the last set, and that the card tests covered only set 1. Both were fixed test-first, and a second agent checked the fixed lines.
 
 **Limits, said plainly:** the 45 lb bar is a gym convention. The bar and plates cannot be changed on screen. EZ, trap and Smith bars get no helper. The warm-up ramp is a gym convention, not a studied protocol.
+
+## 6 December: "Personalize with the coach" for gym-and-running users (D54, #237)
+
+**What:** a user whose week has gym and run days can now press "Personalize with the coach". The coach rewrites the gym days only, in the same places in the week, and every run day is saved back unchanged. A running-only user still gets no model call, and the message now says what the button does for them instead of "gym plans only".
+
+**AI use:** an AI assistant wrote D54 from my task file (found in my review of the demo video), then the tests, which ran first and failed, then the merge module and the loader changes. A separate reviewer agent read the diff and found no error. It flagged that the running message said the button rewrites "your" gym days, which is wrong for a running week with one or two gym days. That was fixed test-first, and a second agent checked the fixed lines.
+
+**Limits, said plainly:** the week is read before the model call, so a quiz retaken during that call can be overwritten. A stored rest day is left out of the saved week. The model writes no run days; runs stay rule-built (D8).
+
+## 6 December: log a past workout (D49, #194)
+
+**What:** History links to "Log a past workout": a run or a strength workout that already happened, saved without Start and Finish.
+
+**AI use:** the code and tests were written with an AI assistant on 26 November and never opened for review. On 6 December an AI assistant carried that commit onto current main, left out a link in a teammate's file, and re-ran the tests. A separate reviewer agent read the diff and found no error; its notes are recorded as known limits on the pull request.
+
+**Limits, said plainly:** a workout logged for today is stored at 17:00 UTC, as runs are. A second tab or a retry can save the same workout twice. "Today" is Toronto's day.
