@@ -1,9 +1,9 @@
 // The coach conversation in the database (#63): loading it, the coach's context, and saving one exchange, always by user id.
 import type { PrismaClient } from "@/generated/prisma/client";
-import { unitsFromRow } from "@/lib/units/convert";
+import { unitsFromRow, type WeightUnit } from "@/lib/units/convert";
 import { getNextPlanDayIndex } from "@/lib/workout/progression";
 import type { CoachContext } from "./chat";
-import { runCoachTools, type ToolResult } from "./tools";
+import { loadCoachData, type CoachData } from "./tools";
 
 type Db = Pick<
   PrismaClient,
@@ -75,26 +75,35 @@ export async function coachContextFor(
     },
   });
   if (!profile) return null;
-  const [avoidMuscles, sessionLines, toolResults] = await Promise.all([
+  const [avoidMuscles, sessionLines, data] = await Promise.all([
     musclesToAvoid(db, profile.injuries),
     nextSessionLines(db, userId),
-    toolResultsFor(db, userId, now),
+    coachDataFor(db, userId, now),
   ]);
-  return { ...profile, avoidMuscles, sessionLines, toolResults };
+  return {
+    ...profile,
+    avoidMuscles,
+    sessionLines,
+    toolResults: data.results,
+    // For the load guard (D59): this user's own working weights, in the unit they type in.
+    workingWeights: data.workingWeights,
+    weightUnit: data.weightUnit,
+  };
 }
 
 // The user's own data, in their weight unit (D36, D43): training profile, recent workouts with
 // imports flagged, working weights and the body-weight trend.
-async function toolResultsFor(
+async function coachDataFor(
   db: Db,
   userId: string,
   now: Date,
-): Promise<ToolResult[]> {
+): Promise<CoachData & { weightUnit: WeightUnit }> {
   const units = await db.user.findUnique({
     where: { id: userId },
     select: { weightUnit: true, distanceUnit: true },
   });
-  return runCoachTools(db, userId, unitsFromRow(units).weightUnit, now);
+  const { weightUnit } = unitsFromRow(units);
+  return { ...(await loadCoachData(db, userId, weightUnit, now)), weightUnit };
 }
 
 // The injury text never goes to a model (practice 6). Code picks the library's muscle
