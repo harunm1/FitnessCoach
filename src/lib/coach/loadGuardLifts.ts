@@ -127,11 +127,60 @@ export function namedLifts(text: string, lifts: WorkingWeight[]): NamedLift[] {
   );
 }
 
-// The lift a weight belongs to: the one named nearest before it, or with none before, the
-// first one named after it.
-export function liftFor(at: number, named: NamedLift[]): NamedLift | undefined {
+// Words that can stand between a weight and the lift it is for: "250 lb bench", "300 lb on
+// bench", "400 lb for my deadlift". Any other word ("and", "then") means the lift after the
+// weight is not its lift.
+const BETWEEN_WEIGHT_AND_LIFT = new Set([
+  "on",
+  "of",
+  "for",
+  "at",
+  "the",
+  "my",
+  "a",
+  "in",
+]);
+const MOST_WORDS_BETWEEN = 2;
+
+type Placed = { at: number; end: number };
+
+// The lift named right after a weight ("250 lb bench"), if one is.
+function liftRightAfter(
+  weight: Placed,
+  named: NamedLift[],
+  text: string,
+): NamedLift | undefined {
+  const next = named
+    .map((n) => ({
+      n,
+      first: Math.min(...n.anchors.filter((a) => a >= weight.end)),
+    }))
+    .filter(({ first }) => Number.isFinite(first))
+    .sort((a, b) => a.first - b.first)[0];
+  if (!next) return undefined;
+  const between = [
+    ...text.slice(weight.end, next.first).toLowerCase().matchAll(WORD),
+  ].map((match) => match[0]);
+  const close =
+    between.length <= MOST_WORDS_BETWEEN &&
+    between.every((word) => BETWEEN_WEIGHT_AND_LIFT.has(word));
+  return close ? next.n : undefined;
+}
+
+// The lift a weight belongs to: the lift named right after it ("250 lb bench"); otherwise the
+// one named nearest before it ("bench 250 lb"); with none before, the first one named after it.
+export function liftFor(
+  weight: Placed,
+  named: NamedLift[],
+  text: string,
+): NamedLift | undefined {
+  const after = liftRightAfter(weight, named, text);
+  if (after) return after;
   const before = named
-    .map((n) => ({ n, last: Math.max(-1, ...n.anchors.filter((a) => a < at)) }))
+    .map((n) => ({
+      n,
+      last: Math.max(-1, ...n.anchors.filter((a) => a < weight.at)),
+    }))
     .filter(({ last }) => last >= 0)
     .sort((a, b) => b.last - a.last)[0]?.n;
   if (before) return before;

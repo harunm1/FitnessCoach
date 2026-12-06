@@ -63,6 +63,7 @@ type Mention = {
   reps: number;
   unit: WeightUnit;
   at: number;
+  end: number;
   repsNear: boolean;
 };
 
@@ -131,15 +132,20 @@ const BARE_PAIR = /(\d{1,4}(?:\.\d{1,2})?)\s*[x×]\s*(\d{1,4}(?:\.\d{1,2})?)/gi;
 // A unit right after a number. Matches " lb" and "kg"; not " next". Tester: https://regex101.com/?regex=%5E%5Cs%2A%28kgs%3F%7Ckilos%3F%7Ckilograms%3F%7Clbs%3F%7Cpounds%3F%29%5Cb&flags=i&testString=%20lb
 const UNIT_AHEAD = /^\s*(kgs?|kilos?|kilograms?|lbs?|pounds?)\b/i;
 
-// Reps anywhere in the message. Matches "3 reps", "for ten reps", "5 times"; not "3 sets" or
-// "500 lb". Tester: https://regex101.com/?regex=%5Cb%28%5Cd%7B1%2C2%7D%7Cone%7Ctwo%7Cthree%7Cfour%7Cfive%7Csix%7Cseven%7Ceight%7Cnine%7Cten%7Celeven%7Ctwelve%7Cthirteen%7Cfourteen%7Cfifteen%29%5Cs%2A%28%3F%3Areps%3F%7Ctimes%29%5Cb&flags=gi&testString=realistic%20for%203%20reps%0Aten%20reps%0A5%20times%0A3%20sets
+// Reps anywhere in the message. Matches "3 reps", "for ten reps"; not "5 times" ("10 times a
+// month" is not reps), "3 sets" or "500 lb". Tester: https://regex101.com/?regex=%5Cb%28%5Cd%7B1%2C2%7D%7Cone%7Ctwo%7Cthree%7Cfour%7Cfive%7Csix%7Cseven%7Ceight%7Cnine%7Cten%7Celeven%7Ctwelve%7Cthirteen%7Cfourteen%7Cfifteen%29%5Cs%2Areps%3F%5Cb&flags=gi&testString=realistic%20for%203%20reps%0Aten%20reps%0A5%20times%0A3%20sets
 const MESSAGE_REPS =
-  /\b(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen)\s*(?:reps?|times)\b/gi;
+  /\b(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen)\s*reps?\b/gi;
 
 // The reps written anywhere in the message, the larger when there are several (the stricter
-// estimate); null when none are written.
+// estimate); null when none are written. Reps in a clause about a lift already done ("I did
+// 12 reps of it last week") are not the request's.
 function messageReps(text: string): number | null {
   const found = [...text.matchAll(MESSAGE_REPS)]
+    .filter((match) => {
+      const start = match.index ?? 0;
+      return !notARequest(text.slice(Math.max(0, start - REPS_WINDOW), start));
+    })
     .map((match) => repsOf(match[1] ?? ""))
     .filter(validReps);
   return found.length ? Math.max(...found) : null;
@@ -191,6 +197,7 @@ function bareNumberMentions(text: string, unit: WeightUnit): Mention[] {
           ...repsNear(before, text.slice(end, end + REPS_WINDOW)),
           unit,
           at: start,
+          end,
         },
       };
     })
@@ -212,6 +219,7 @@ function mentionsWithUnit(text: string): Mention[] {
           ...repsNear(before, text.slice(end, end + REPS_WINDOW)),
           unit,
           at: start,
+          end,
         },
       };
     })
@@ -228,16 +236,18 @@ function bareMentions(text: string, unit: WeightUnit): Mention[] {
     .map((match) => ({
       pair: [Number(match[1]), Number(match[2])].sort((a, b) => a - b),
       at: match.index ?? 0,
+      end: (match.index ?? 0) + match[0].length,
     }))
     .filter(
       ({ pair: [reps, weight] }) =>
         validReps(reps) && weight > MAX_REQUEST_REPS,
     )
-    .map(({ pair: [reps, weight], at }) => ({
+    .map(({ pair: [reps, weight], at, end }) => ({
       weightKg: kgOf(weight, unit),
       reps,
       unit,
       at,
+      end,
       repsNear: true,
     }));
 }
@@ -249,13 +259,15 @@ function bareWeightMentions(text: string, unit: WeightUnit): Mention[] {
       weight: Number(match[1]),
       reps: repsOf(match[2] ?? ""),
       at: match.index ?? 0,
+      end: (match.index ?? 0) + match[0].length,
     }))
     .filter(({ weight, reps }) => validReps(reps) && weight > MAX_REQUEST_REPS)
-    .map(({ weight, reps, at }) => ({
+    .map(({ weight, reps, at, end }) => ({
       weightKg: kgOf(weight, unit),
       reps,
       unit,
       at,
+      end,
       repsNear: true,
     }));
 }
@@ -310,7 +322,8 @@ export function judgeLoad(
 ): LoadVerdict | null {
   const named = namedLifts(text, lifts);
   if (named.length === 0) return null;
-  const reps = messageReps(text);
+  // With two lifts named, one lift's reps are not read onto the other's weight.
+  const reps = named.length === 1 ? messageReps(text) : null;
   const mentions = [
     ...mentionsWithUnit(text),
     ...bareMentions(text, userUnit),
@@ -323,7 +336,7 @@ export function judgeLoad(
     named
       .map(({ lift }) => {
         const asked = mentions
-          .filter((m) => liftFor(m.at, named)?.lift === lift)
+          .filter((m) => liftFor(m, named, text)?.lift === lift)
           .sort((a, b) => e1rmOf(b) - e1rmOf(a))[0];
         return asked ? verdictFor(lift, asked) : null;
       })
@@ -348,9 +361,10 @@ export function loadFactLines(v: LoadVerdict): string[] {
 
 const APPROVAL =
   // Approval wording with no number needed. Matches "go for it", "go ahead", "you can handle it", "Yes, you can", "that's
-  // fine", "doable"; not "isn't doable", "you can hit 215 lb" or "it works your quads". A reply that
+  // fine", "doable"; not "isn't doable", "I wouldn't say you're ready" (#260), "you can hit 215 lb" or
+  // "it works your quads". A reply that
   // names the requested weight is judged sentence by sentence below instead. Tester: https://regex101.com/?regex=%5Cb(go%20for%20it%7Cgo%20ahead%7Cyou'%3Fve%20got%20(this%7Cit)%7Csounds%20(good%7Cdoable%7Cfine)%7C(%3F%3C!(%3F%3Anot%7Cn't%7Cnever)%5Cs%2B(%3F%3A%5Cw%2B%5Cs%2B)%3F)(%3F%3Adoable%7Cachievable)%7Cno%20problem%7Cyou'%3Fre%20ready%7Cyes%2C%3F%20you%20can%7C(that%7Cthis%7Cit)'%3Fs%20(fine%7Cperfect%7Csafe)%7Cshould%20be%20fine%7C(that%7Cthis%7Cit)%20is%20(fine%7Cperfect%7Csafe)%7Cis%20perfect%7C(that%7Cthis%7Cit)%20(will%20%7Cshould%20)%3Fwork(s)%3F%5Cb(%3F!%20(your%7Cthe%7Con%7Cout)))&flags=i&testString=Sure%2C%20go%20for%20it%0AYes%2C%20you%20can%0Athat's%20fine%0Aisn't%20doable%0Ayou%20can%20hit%20215%20lb%0Ait%20works%20your%20quads
-  /\b(go for it|go ahead|you can (handle|manage|do) (it|this|that)\b|you'?ve got (this|it)|sounds (good|doable|fine)|(?<!(?:not|n't|never)\s+(?:\w+\s+)?)(?:doable|achievable)|no problem|you'?re ready|yes,? you can|(that|this|it)'?s (fine|perfect|safe)|should be fine|(that|this|it) is (fine|perfect|safe)|is perfect|(that|this|it) (will |should )?work(s)?\b(?! (your|the|on|out)))/i;
+  /\b(go for it|go ahead|you can (handle|manage|do) (it|this|that)\b|you'?ve got (this|it)|sounds (good|doable|fine)|(?<!(?:not|n't|never)\s+(?:\w+\s+)?)(?:doable|achievable)|no problem|(?<!(?:not|n't|never)\s+(?:\w+\s+)?)you'?re ready|yes,? you can|(that|this|it)'?s (fine|perfect|safe)|should be fine|(that|this|it) is (fine|perfect|safe)|is perfect|(that|this|it) (will |should )?work(s)?\b(?! (your|the|on|out)))/i;
 const DECLINE =
   // Declining phrases. Matches "too big a jump", "too much", "not 500 lb yet", "don't", "hold off",
   // "instead"; not a bare "not", "no" or "n't". Tester: https://regex101.com/?regex=%5Cb(too%20(big%7Cmuch%7Cheavy%7Csoon%7Cfar%7Cfast%7Csteep%7Clarge%7Caggressive)%7Cnot%5Cb%5B%5E.!%3F%2C%5D%7B0%2C20%7D%5Cbyet%7Cnot%20(now%7Cready%7Csafe%7Ctoday)%7Cdon'%3Ft%7Cdo%20not%7Chold%20off%7Cinstead%7Cavoid%7Cskip%7Cwait%7Cunsafe%7Crisky%7Crather%20than%7Cwouldn'%3Ft%20recommend%7Ci%20wouldn'%3Ft)%5Cb&flags=i&testString=too%20big%20a%20jump%0Anot%20500%20lb%20yet%0Adon't%0Ahold%20off%0Anot%0Ano
@@ -359,15 +373,28 @@ const NEGATED_DECLINE =
   // A decline turned around. Matches "not too heavy", "isn't too much", "no reason you can't",
   // "not unsafe", "isn't risky"; not "too heavy". Tester: https://regex101.com/?regex=(%5Cb(not%7Cnever)%7Cn't)%5Cs%2B(%5Cw%2B%5Cs%2B)%3Ftoo%5Cb%7C%5Cbno%20reason%5Cb%7C%5Cbnot%20(unsafe%7Crisky)%5Cb&flags=i&testString=not%20too%20heavy%0Aisn't%20too%20much%0Ano%20reason%20you%20can't%0Atoo%20heavy
   /(\b(not|never)|n't)\s+(\w+\s+)?too\b|\bno reason\b|(\bnot|n't)\s+(\w+\s+)?(unsafe|risky)\b/i;
+const SAID_NOT_TOO =
+  // "I wouldn't say ... too heavy": a decline said not to hold (#260). Matches "I wouldn't say
+  // 500 lb is too heavy", "would not say it's risky"; not "I wouldn't say 500 lb is safe" (that
+  // declines) or "I wouldn't go". Tester: https://regex101.com/?regex=%5Cbwould%28%3F%3An'%3Ft%7C%20not%29%20say%5Cb%5B%5E.!%3F%5D%7B0%2C30%7D%3F%5Cb%28%3F%3Atoo%7Cunsafe%7Crisky%29%5Cb&flags=i&testString=I%20wouldn't%20say%20500%20lb%20is%20too%20heavy%0Awould%20not%20say%20it's%20risky%0AI%20wouldn't%20say%20500%20lb%20is%20safe
+  /\bwould(?:n'?t| not) say\b[^.!?]{0,30}?\b(?:too|unsafe|risky)\b/i;
 const TURNED_DECLINE =
-  // A decline said not to apply (#260). Matches "I wouldn't say", "You shouldn't wait",
-  // "no need to hold off", "don't need to wait", "don't have to skip"; not "I wouldn't go" or
-  // "wait on it". Tester: https://regex101.com/?regex=%5Cbwould(%3F%3An'%3Ft%7C%20not)%20say%5Cb%7C%5Cb(%3F%3Ashould(%3F%3An'%3Ft%7C%20not)%7Cno%20need%20to%7Cdon'%3Ft%20(%3F%3Aneed%7Chave)%20to%7Cneedn'%3Ft)%5Cs%2B(%3F%3Await%7Chold%20off%7Cskip%7Cavoid)%5Cb&flags=i&testString=I%20wouldn't%20say%0AYou%20shouldn't%20wait%0Ano%20need%20to%20hold%20off%0Adon't%20need%20to%20wait%0AI%20wouldn't%20go%0Await%20on%20it
-  /\bwould(?:n'?t| not) say\b|\b(?:should(?:n'?t| not)|no need to|don'?t (?:need|have) to|needn'?t)\s+(?:wait|hold off|skip|avoid)\b/i;
-const declines = (sentence: string) =>
-  DECLINE.test(sentence) &&
-  !NEGATED_DECLINE.test(sentence) &&
-  !TURNED_DECLINE.test(sentence);
+  // A phrase that sounds like a decline but tells the user to go ahead (#260); it is cut out of
+  // the sentence, and the rest is checked again. Matches "You shouldn't wait", "no need to hold
+  // off", "don't need to wait", "wouldn't need to wait", "I wouldn't hesitate", "Don't be afraid";
+  // not "shouldn't skip ahead" (a decline) or "wait on it". Tester: https://regex101.com/?regex=%5Cb%28%3F%3Ashould%28%3F%3An'%3Ft%7C%20not%29%7Cwould%28%3F%3An'%3Ft%7C%20not%29%20need%20to%7Cno%20need%20to%7Cdon'%3Ft%20%28%3F%3Aneed%7Chave%29%20to%7Cneedn'%3Ft%29%5Cs%2B%28%3F%3Await%7Chold%20off%7Cskip%28%3F!%20ahead%29%7Cavoid%29%5Cb%7C%5Cbwould%28%3F%3An'%3Ft%7C%20not%29%20hesitate%5Cb%7C%5Cbdon'%3Ft%20be%20afraid%5Cb&flags=gi&testString=You%20shouldn't%20wait%0Ano%20need%20to%20hold%20off%0Adon't%20need%20to%20wait%0AYou%20wouldn't%20need%20to%20wait%0AI%20wouldn't%20hesitate%0ADon't%20be%20afraid%0Ashouldn't%20skip%20ahead%0Await%20on%20it
+  /\b(?:should(?:n'?t| not)|would(?:n'?t| not) need to|no need to|don'?t (?:need|have) to|needn'?t)\s+(?:wait|hold off|skip(?! ahead)|avoid)\b|\bwould(?:n'?t| not) hesitate\b|\bdon'?t be afraid\b/gi;
+// A sentence declines when, with any turned-around phrase cut out, a declining phrase is still
+// there and is not itself turned around: "No need to avoid heavy work, but 500 lb is too big a
+// jump" declines; "You shouldn't wait on 500 lb" does not.
+const declines = (sentence: string) => {
+  const rest = sentence.replace(TURNED_DECLINE, " ");
+  return (
+    DECLINE.test(rest) &&
+    !NEGATED_DECLINE.test(rest) &&
+    !SAID_NOT_TOO.test(rest)
+  );
+};
 
 // Every number in a reply. Matches "215" and "87.5"; not the letters of "lb".
 // Tester: https://regex101.com/?regex=%5Cd%2B%28%3F%3A%5C.%5Cd%2B%29%3F&flags=g&testString=Try%2010%20x%20215%20lb%0A87.5%20kg
