@@ -1,4 +1,10 @@
-import { formatWeight, type WeightUnit } from "@/lib/units/convert";
+import {
+  formatDistance,
+  formatPace,
+  formatWeight,
+  type DistanceUnit,
+  type WeightUnit,
+} from "@/lib/units/convert";
 // Pure helpers for the history pages (D29): names, lengths, set labels and the best set. No database, no React.
 
 import { DEFAULT_TIME_ZONE } from "@/lib/progress/dates";
@@ -12,6 +18,24 @@ const DATE_FORMAT = new Intl.DateTimeFormat("en", {
 });
 
 type SetValues = { reps: number; weightKg: number | null; rpe: number | null };
+
+// What a list card says after the minutes: a run's distance and pace, otherwise the set
+// count, or "No sets logged" when a strength workout has none (live: '0 sets' read as a bug).
+export function rowDetail(
+  row: {
+    sets: number;
+    run: { distanceKm: number; seconds: number | null } | null;
+  },
+  distanceUnit: DistanceUnit,
+): string {
+  if (row.run) {
+    const pace = formatPace(row.run.distanceKm, row.run.seconds, distanceUnit);
+    const distance = formatDistance(row.run.distanceKm, distanceUnit);
+    return pace ? `${distance} · ${pace}` : distance;
+  }
+  if (row.sets === 0) return "No sets logged";
+  return `${row.sets} ${row.sets === 1 ? "set" : "sets"}`;
+}
 
 export function workoutName(workout: {
   planDayName: string | null;
