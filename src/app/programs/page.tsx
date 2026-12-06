@@ -1,3 +1,5 @@
+// /programs: the user's saved programs as folders, and the choice of a template to start
+// from or to build with the coach.
 import { AccountTheme } from "@/components/auth/account-theme";
 import { AppNav } from "@/components/nav/AppNav";
 import ProgramBuilder from "@/components/programs/ProgramBuilder";

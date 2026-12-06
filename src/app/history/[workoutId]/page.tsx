@@ -1,3 +1,5 @@
+// /history/<workoutId>: one finished workout in full. Only its owner can open it; any other
+// id, an open workout or a junk id is a 404.
 import { notFound } from "next/navigation";
 import { HistoryShell } from "@/components/history/HistoryShell";
 import { WorkoutDetailView } from "@/components/history/WorkoutDetailView";

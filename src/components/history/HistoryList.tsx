@@ -1,3 +1,5 @@
+// The list of finished workouts on /history, newest first, each row a link to the workout,
+// with links to the next and previous page.
 import Link from "next/link";
 import { minutesLabel } from "@/lib/workout/duration";
 import type { HistoryRow } from "@/lib/history/types";

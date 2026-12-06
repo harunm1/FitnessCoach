@@ -1,3 +1,5 @@
+// Takes a photo with the device camera: a phone opens its own camera app, a computer shows
+// a webcam preview. The camera is asked for only after the user taps Take photo.
 "use client";
 
 import { useEffect, useRef, useState, type ChangeEvent } from "react";

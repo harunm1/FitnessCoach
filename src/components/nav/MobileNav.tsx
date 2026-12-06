@@ -1,3 +1,5 @@
+// The phone menu: below 1024 px wide a Menu button opens a side sheet with the same links
+// and foot as the sidebar.
 "use client";
 
 import { useState } from "react";

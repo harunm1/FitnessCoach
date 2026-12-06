@@ -1,3 +1,5 @@
+// Server Action that logs a run by hand from the Progress page. The user comes from the
+// session; the run is saved as a finished workout and completes the plan's next run day.
 "use server";
 
 import { revalidatePath } from "next/cache";

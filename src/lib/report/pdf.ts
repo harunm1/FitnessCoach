@@ -1,3 +1,5 @@
+// Lays the monthly report out as a PDF with pdf-lib: US Letter, the standard Helvetica
+// fonts, weights in the user's unit.
 import {
   PDFDocument,
   StandardFonts,

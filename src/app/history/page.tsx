@@ -1,3 +1,4 @@
+// /history: the signed-in user's finished workouts, newest first, in pages.
 import { HistoryList } from "@/components/history/HistoryList";
 import { HistoryShell } from "@/components/history/HistoryShell";
 import { requireUser } from "@/lib/auth/session";

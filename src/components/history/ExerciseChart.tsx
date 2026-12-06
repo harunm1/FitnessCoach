@@ -1,3 +1,5 @@
+// Line chart of one exercise's top weight and estimated one-rep max for each workout,
+// drawn as SVG that follows the light and dark themes.
 import { niceScale, tickDates, type ChartPoint } from "@/lib/history/chart";
 import { DEFAULT_TIME_ZONE } from "@/lib/progress/dates";
 import {

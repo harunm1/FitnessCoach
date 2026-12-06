@@ -1,3 +1,5 @@
+// Makes one data export for a user: checks the hourly limit, builds the CSV or PDF, stores
+// the file and records it, then removes the user's older exports past the newest ones kept.
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { attachmentDisposition } from "@/lib/downloads/disposition";

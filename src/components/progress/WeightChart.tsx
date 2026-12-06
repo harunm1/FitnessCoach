@@ -1,3 +1,5 @@
+// Line chart of the user's weigh-ins over time, drawn as SVG on the server, with a text
+// label for screen readers.
 import {
   dayLabel,
   weightChart,

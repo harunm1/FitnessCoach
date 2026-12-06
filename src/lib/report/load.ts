@@ -1,3 +1,5 @@
+// Reads what the monthly report needs for one user and one Toronto month: the month's
+// finished sets and the heaviest earlier weight for each exercise.
 import "server-only";
 import { prisma } from "@/lib/prisma";
 import { inMonth, monthOf, monthSearchWindow } from "./month";

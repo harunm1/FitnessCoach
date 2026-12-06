@@ -1,3 +1,5 @@
+// Checks a body weight entry typed into the weight form: the day, the weight in the user's
+// unit and the optional note.
 import { z } from "zod";
 
 import {

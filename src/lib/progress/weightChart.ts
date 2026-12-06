@@ -1,3 +1,5 @@
+// The geometry of the weight chart: turns weigh-ins into point positions in a box, with
+// room above and below so a flat week is not drawn as a wild swing.
 export type WeightPoint = { date: string; weightKg: number };
 
 export type ChartSize = { width: number; height: number; padding: number };

@@ -1,3 +1,4 @@
+// shadcn/ui Sheet (base-nova): a side panel built on the Base UI dialog. The phone menu uses it.
 "use client";
 
 import * as React from "react";

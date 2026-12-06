@@ -1,3 +1,5 @@
+// The body of the exercise history page: the best set, the chart, and each workout's sets,
+// newest first.
 import Link from "next/link";
 import type { ExerciseHistory } from "@/lib/history/types";
 import { chartPoints } from "@/lib/history/chart";

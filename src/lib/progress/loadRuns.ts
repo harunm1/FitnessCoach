@@ -1,3 +1,5 @@
+// Loads a user's latest finished runs for the Progress page, newest first: runs logged by
+// hand and runs saved with a session.
 import "server-only";
 import { prisma } from "@/lib/prisma";
 import { dayKey } from "./dates";

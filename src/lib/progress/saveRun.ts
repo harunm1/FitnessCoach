@@ -1,3 +1,5 @@
+// Saves a run logged by hand as a finished workout with its run log in one write, attached
+// to the plan's next run day when there is one.
 import "server-only";
 import { prisma } from "@/lib/prisma";
 import { dayKey } from "./dates";

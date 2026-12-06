@@ -1,3 +1,6 @@
+// /session/<id>: one workout and nothing else: its exercises with their sets, the rest
+// timer and cues, and the bar with the clock and Finish. A missing, finished or another
+// user's workout goes back to /session.
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { weekdayLabel } from "@/lib/programs/weekdays";

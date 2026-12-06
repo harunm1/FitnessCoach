@@ -1,3 +1,5 @@
+// The pages in the app menu, in menu order, and the links built from them. The sidebar and
+// the phone menu both use them.
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
 import {

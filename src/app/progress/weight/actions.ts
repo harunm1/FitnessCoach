@@ -1,3 +1,5 @@
+// Server Action that logs one body weight from the Progress page. The user comes from the
+// session, and logging a day again replaces that day.
 "use server";
 
 import { revalidatePath } from "next/cache";
