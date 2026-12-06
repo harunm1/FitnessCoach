@@ -36,6 +36,22 @@ export function planFromPrompt(prompt: string): unknown {
   };
 }
 
+// What the stub says in the coach chat: it approves whatever was asked and gives no next step,
+// so a spec can tell the model's own words from a reply the load guard (D59) wrote in code.
+export const STUB_CHAT_REPLY =
+  "That works for me. Keep every rep clean and add weight slowly.";
+
+// The reply as Groq streams it (server-sent events, one word a piece, then [DONE]).
+export function chatStreamBody(reply: string): string {
+  const events = reply
+    .split(" ")
+    .map((word, index) => (index === 0 ? word : ` ${word}`))
+    .map((piece) =>
+      JSON.stringify({ choices: [{ delta: { content: piece } }] }),
+    );
+  return [...events, "[DONE]"].map((data) => `data: ${data}\n\n`).join("");
+}
+
 type Mode = "ok" | "down";
 let mode: Mode = "ok";
 
@@ -61,7 +77,14 @@ export function startStub(port: number) {
           response.end('{"error":{"message":"stub provider is down"}}');
           return;
         }
-        const prompt = JSON.parse(body).messages?.[0]?.content ?? "";
+        const parsed = JSON.parse(body);
+        // The coach chat asks for a stream; the plan generator does not.
+        if (parsed.stream === true) {
+          response.setHeader("Content-Type", "text/event-stream");
+          response.end(chatStreamBody(STUB_CHAT_REPLY));
+          return;
+        }
+        const prompt = parsed.messages?.[0]?.content ?? "";
         response.end(
           JSON.stringify({
             choices: [
