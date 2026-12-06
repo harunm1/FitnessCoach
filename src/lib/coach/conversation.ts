@@ -3,7 +3,10 @@ import type { PrismaClient } from "@/generated/prisma/client";
 import { unitsFromRow, type WeightUnit } from "@/lib/units/convert";
 import { getNextPlanDayIndex } from "@/lib/workout/progression";
 import type { CoachContext } from "./chat";
+import { dayKey } from "@/lib/progress/dates";
 import { loadCoachData, type CoachData } from "./tools";
+import { daysBefore } from "./tools/period";
+import { loadWorkoutDays, MEMORY_DAYS } from "./tools/workoutDays";
 
 type Db = Pick<
   PrismaClient,
@@ -75,10 +78,11 @@ export async function coachContextFor(
     },
   });
   if (!profile) return null;
-  const [avoidMuscles, sessionLines, data] = await Promise.all([
+  const [avoidMuscles, sessionLines, data, workoutDays] = await Promise.all([
     musclesToAvoid(db, profile.injuries),
     nextSessionLines(db, userId),
     coachDataFor(db, userId, now),
+    loadWorkoutDays(db, userId, now),
   ]);
   return {
     ...profile,
@@ -88,6 +92,10 @@ export async function coachContextFor(
     // For the load guard (D59): this user's own working weights, in the unit they type in.
     workingWeights: data.workingWeights,
     weightUnit: data.weightUnit,
+    // For coach memory by date (D60): this user's own workout days, and the window they cover.
+    workoutDays,
+    today: dayKey(now),
+    memoryFrom: dayKey(daysBefore(MEMORY_DAYS, now)),
   };
 }
 

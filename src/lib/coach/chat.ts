@@ -41,6 +41,23 @@ import {
   replyApprovesJump,
   type LoadVerdict,
 } from "./loadGuard";
+import { namedDay, pastDayLines, type WorkoutDay } from "./pastDay";
+
+// The lines for a day the message names (D60), or none: the message names no day, or the
+// context carries no workout days.
+function pastDayFacts(ctx: CoachContext, text: string): string[] {
+  if (!ctx.workoutDays || !ctx.today || !ctx.memoryFrom) return [];
+  const day = namedDay(text, ctx.today);
+  return day === null
+    ? []
+    : pastDayLines(
+        day,
+        ctx.workoutDays,
+        ctx.workingWeights ?? [],
+        ctx.weightUnit ?? "KG",
+        ctx.memoryFrom,
+      );
+}
 import { screenUserMessage, type SafetyClassifier } from "./safetyScreen";
 import type { ToolResult } from "./tools/types";
 
@@ -79,6 +96,11 @@ export type CoachContext = {
   // user's: they come from the session's user id only.
   workingWeights?: WorkingWeight[];
   weightUnit?: WeightUnit;
+  // Coach memory by date (D60): the same user's workout days, today's day and the first day
+  // they cover, all as "2026-10-24". Only a day the message names reaches the prompt.
+  workoutDays?: WorkoutDay[];
+  today?: string;
+  memoryFrom?: string;
   // Today's or the next session, as short lines such as "Bench press 3 x 10".
   sessionLines: string[];
 };
@@ -425,7 +447,10 @@ export async function prepareTurn(
   const verdict =
     judgeLoad(text, ctx.workingWeights ?? [], ctx.weightUnit ?? "KG") ??
     undefined;
-  const facts = verdict ? loadFactLines(verdict) : [];
+  const facts = [
+    ...(verdict ? loadFactLines(verdict) : []),
+    ...pastDayFacts(ctx, text),
+  ];
   return {
     messages: buildChatMessages(
       buildCoachSystemPrompt(ctx, facts),
