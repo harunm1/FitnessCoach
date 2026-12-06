@@ -5,6 +5,7 @@ import { HistoryShell } from "@/components/history/HistoryShell";
 import { requireUser } from "@/lib/auth/session";
 import { loadHistoryPage } from "@/lib/history/load";
 import { parsePage } from "@/lib/history/params";
+import { loadUnitPrefs } from "@/lib/units/prefs";
 import { navAvatar } from "./avatar";
 
 // New workouts appear as they are finished, so build the list on every visit.
@@ -22,9 +23,10 @@ export default async function HistoryPage({
   const { page: pageParam } = await searchParams;
   // A repeated ?page= arrives as an array; only one page is shown.
   const page = parsePage(Array.isArray(pageParam) ? pageParam[0] : pageParam);
-  const [{ rows, hasNext }, avatarUrl] = await Promise.all([
+  const [{ rows, hasNext }, avatarUrl, units] = await Promise.all([
     loadHistoryPage(user.id, page),
     navAvatar(user.id),
+    loadUnitPrefs(user.id),
   ]);
   return (
     <HistoryShell
@@ -41,7 +43,7 @@ export default async function HistoryPage({
           Log a past workout
         </Link>
       </div>
-      <HistoryList hasNext={hasNext} page={page} rows={rows} />
+      <HistoryList hasNext={hasNext} page={page} rows={rows} units={units} />
     </HistoryShell>
   );
 }
