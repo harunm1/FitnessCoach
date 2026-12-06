@@ -2,12 +2,14 @@
 // time" lowers the session in code. Pure: the stored plan is never changed, the lighter
 // session is derived when the workout is shown, as a deload week is (D50). The set and
 // exercise counts are our choice, not sourced numbers (D56).
+import { DELOAD_EFFORT_RPE_MAX } from "@/lib/plans/deloadWeek";
+
 export const READINESS_LEVELS = ["TIRED", "SORE", "SHORT_ON_TIME"] as const;
 export type Readiness = (typeof READINESS_LEVELS)[number];
 
 // Effort target for a tired or sore day on the reps-in-reserve scale (D17): about 3 reps
 // short of failure, the same cue as a deload week (D50).
-export const READINESS_RPE_MAX = 7;
+export const READINESS_RPE_MAX = DELOAD_EFFORT_RPE_MAX;
 const MIN_SETS_WHEN_TIRED = 2;
 const HALF = 2;
 
@@ -41,7 +43,3 @@ export function readinessSlots<T>(level: Readiness | null, slots: T[]): T[] {
   if (level !== "SHORT_ON_TIME") return slots;
   return slots.slice(0, Math.ceil(slots.length / HALF));
 }
-
-// Tired and sore days ask for an easier effort; a short day does not.
-export const readinessCapsEffort = (level: Readiness | null): boolean =>
-  level === "TIRED" || level === "SORE";

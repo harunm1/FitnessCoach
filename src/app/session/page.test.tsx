@@ -114,6 +114,35 @@ describe("/session (landing)", () => {
     expect(html).not.toContain("Finish workout");
     expect(html).not.toContain("Running distance");
   });
+
+  it("offers the readiness choice inside the Start form on a strength day (D56)", async () => {
+    prisma.workout.findFirst.mockResolvedValue(null);
+    const html = renderToStaticMarkup(await SessionPage());
+    expect(html).toContain("How are you feeling today?");
+    expect(html).toContain('value="SHORT_ON_TIME"');
+    const form = html.slice(html.indexOf("<form"), html.indexOf("</form>"));
+    expect(form).toContain('name="readiness"');
+    expect(form).toContain("Start workout");
+  });
+
+  it("hides the readiness choice on a run day (D56)", async () => {
+    prisma.workout.findFirst.mockResolvedValue(null);
+    prisma.plan.findFirst.mockResolvedValue({
+      ...plan,
+      days: [
+        {
+          id: RUN_DAY_ID,
+          dayIndex: 0,
+          name: "Easy run",
+          weekdays: [],
+          exercises: [],
+          run: { type: "EASY", distanceKm: RUN_KM, targetPaceSecPerKm: null },
+        },
+      ],
+    });
+    const html = renderToStaticMarkup(await SessionPage());
+    expect(html).not.toContain('name="readiness"');
+  });
 });
 
 describe("/session in a deload week (D50)", () => {
