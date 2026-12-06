@@ -29,6 +29,12 @@ const { requirePermission, AccessDeniedError, revalidatePath, chatModel, db } =
       profileRow: null as null | Record<string, unknown>,
       // When the user last cleared what the coach remembers (D61).
       coachMemoryClearedAt: null as Date | null,
+      planChanges: [] as {
+        userId: string;
+        createdAt: Date;
+        source: string;
+        _count: { days: number };
+      }[],
       conversation: {
         findFirst: vi.fn(async ({ where }: { where: { userId: string } }) => {
           const latest = db.conversations
@@ -127,7 +133,13 @@ const { requirePermission, AccessDeniedError, revalidatePath, chatModel, db } =
         ),
       },
       profile: { findUnique: vi.fn(async () => db.profileRow) },
-      plan: { findFirst: vi.fn(async () => null) },
+      plan: {
+        findFirst: vi.fn(async () => null),
+        // Plan changes (D62): only the session user's plans are ever asked for.
+        findMany: vi.fn(async ({ where }: { where: { userId: string } }) =>
+          db.planChanges.filter((plan) => plan.userId === where.userId),
+        ),
+      },
       // No finished workouts, imports or weigh-ins: the coach's tools (D36, D43) find none.
       workout: {
         count: vi.fn(async () => 0),
@@ -184,6 +196,7 @@ beforeEach(() => {
   coachAttempts.clear();
   db.conversations.length = 0;
   db.coachMemoryClearedAt = null;
+  db.planChanges.length = 0;
   db.messages.length = 0;
   db.profileRow = {
     goal: "MUSCLE",
@@ -423,6 +436,57 @@ describe("sendCoachMessage", () => {
 
       expect(systemPrompt()).toContain("No pain reported in this period.");
       expect(systemPrompt()).not.toContain("Pain reported on");
+    });
+
+    it("puts a stated preference and a plan change in the next turn's prompt, never another user's (D62)", async () => {
+      const said = (
+        conversationId: number,
+        userId: string,
+        content: string,
+      ) => {
+        db.conversations.push({
+          id: conversationId,
+          userId,
+          updatedAt: new Date(),
+        });
+        db.messages.push({
+          id: db.messages.length + 1,
+          conversationId,
+          role: "USER",
+          content,
+          createdAt: new Date(Date.now() - TWO_DAYS_MS),
+        });
+      };
+      said(1, "owner", "I hate burpees, they bore me");
+      said(2, "someone-else", "I love kettlebells");
+      const FOUR_DAYS = 4;
+      db.planChanges.push(
+        {
+          userId: "owner",
+          createdAt: new Date(Date.now() - TWO_DAYS_MS),
+          source: "COACH",
+          _count: { days: FOUR_DAYS },
+        },
+        {
+          userId: "someone-else",
+          createdAt: new Date(Date.now() - TWO_DAYS_MS),
+          source: "TEMPLATE",
+          _count: { days: FOUR_DAYS },
+        },
+      );
+
+      await sendCoachMessage(
+        idle,
+        form({ message: "How many sets of squats?" }),
+      );
+
+      expect(systemPrompt()).toContain("Said they dislike burpees on ");
+      expect(systemPrompt()).toContain(
+        "new plan from the coach, 4 training days a week.",
+      );
+      expect(systemPrompt()).not.toContain("kettlebells");
+      expect(systemPrompt()).not.toContain("program template");
+      expect(systemPrompt()).not.toContain("bore me");
     });
   });
 
