@@ -12,7 +12,7 @@ Plans:
 
 Chat and safety:
 
-- `chat.ts` and `chatStream.ts`: one coach chat turn, with a fixed order of checks, and the streamed version that sends the reply a sentence at a time. `exerciseChat.ts` is the chat about one exercise, and `conversation.ts` loads and saves the conversation by user id.
+- `chat.ts` and `chatStream.ts`: one coach chat turn, with a fixed order of checks, and the streamed version that sends the reply a sentence at a time. `exerciseChat.ts` is the chat about one exercise; `bodyMapFollowUp.ts` is its four tap-only follow-up questions after a set and `exerciseTurn.ts` turns a typed question or those answers into the saved turn (D58); and `conversation.ts` loads and saves the conversation by user id.
 - `safetyScreen.ts`, `safetyModel.ts`, `guardrails.ts` and `distress.ts`: the layered safety screen: a model check that can only raise the response, a word list as the deterministic floor, and the check-in for distress. Crisis and red-flag messages get a fixed reply with no chat call.
 - `painTrafficLight.ts`, `jointSubstitutions.ts` and `exerciseJointMappings.ts`: the pain rule (repeat, hold or stop) and joint-aware exercise swaps. `planSafetyNote.ts` is the note shown when the profile lists an injury.
 - `attemptLimit.ts`: the per-user limit on coach messages.

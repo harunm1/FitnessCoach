@@ -53,6 +53,7 @@ function dbWith(overrides: Overrides) {
     },
     setLog: { findMany: vi.fn(async () => []) },
     bodyWeight: { findMany: vi.fn(async () => weighIns) },
+    message: { findMany: vi.fn(async () => []) },
     ...rest,
     workout,
   } as unknown as Parameters<typeof coachContextFor>[0];
@@ -322,6 +323,7 @@ describe("coachContextFor reads the user's own data (D43)", () => {
       "getRecentWorkouts",
       "getExerciseHistory",
       "getBodyWeightTrend",
+      "getEarlierReports",
     ]);
   });
 
@@ -334,11 +336,14 @@ describe("coachContextFor reads the user's own data (D43)", () => {
       ...vi.mocked(db.workout.aggregate).mock.calls,
       ...vi.mocked(db.bodyWeight.findMany).mock.calls,
       ...vi.mocked(db.setLog.findMany).mock.calls,
+      ...vi.mocked(db.message.findMany).mock.calls,
     ].map(([args]) => args as { where: Record<string, unknown> });
-    expect(calls.length).toBeGreaterThanOrEqual(5);
+    expect(calls.length).toBeGreaterThanOrEqual(6);
     for (const { where } of calls) {
       const owner =
-        where.userId ?? (where.workout as { userId?: string })?.userId;
+        where.userId ??
+        (where.workout as { userId?: string })?.userId ??
+        (where.conversation as { userId?: string })?.userId;
       expect(owner).toBe("owner");
     }
   });

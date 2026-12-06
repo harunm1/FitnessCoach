@@ -14,6 +14,7 @@
 // Each model call writes one coachLog record (#41) with no user text or reply in it;
 // a failure is recorded by a provider's own fixed message or by the error's name.
 // Only the model call itself is caught: a bug while building the prompt throws.
+import { DEFAULT_PERSONA, personaPromptLines, type Persona } from "./persona";
 import {
   okOutcome,
   splitServed,
@@ -82,6 +83,8 @@ export type CoachContext = {
   weightUnit?: WeightUnit;
   // Today's or the next session, as short lines such as "Bench press 3 x 10".
   sessionLines: string[];
+  // The wording style the user chose (#80, D57); absent means the default.
+  persona?: Persona;
 };
 
 // What the user types is capped before any rule or model sees it
@@ -353,6 +356,7 @@ export function buildCoachSystemPrompt(
     "When you give sets, reps or load for an exercise in the session below, use the sets and reps the plan gives that exercise, and do not suggest a different scheme unless the user asks to change the plan.",
     "Never add recovery, rest-time or injury advice the user did not ask about, apart from the stop-and-see-a-professional line above.",
     "Give no diet, calorie, supplement or meal advice. Only if the user asks about diet, calories, supplements or meals, say it is outside what you coach and suggest a registered dietitian. Never mention nutrition otherwise.",
+    ...personaPromptLines(ctx.persona ?? DEFAULT_PERSONA),
     "",
     `Goal: ${ctx.goal}. Level: ${ctx.level}. Days a week: ${ctx.daysPerWeek}.`,
     `Equipment: ${ctx.equipment.map(asData).filter(Boolean).join(", ") || "body weight only"}.`,
