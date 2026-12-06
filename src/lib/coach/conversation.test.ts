@@ -47,7 +47,6 @@ function dbWith(overrides: Overrides) {
   };
   return {
     profile: { findUnique: vi.fn(async () => profile) },
-    plan: { findFirst: vi.fn(async () => null) },
     user: {
       findUnique: vi.fn(async () => ({ weightUnit: "KG", distanceUnit: "KM" })),
     },
@@ -55,6 +54,12 @@ function dbWith(overrides: Overrides) {
     bodyWeight: { findMany: vi.fn(async () => weighIns) },
     message: { findMany: vi.fn(async () => []) },
     ...rest,
+    // Plan changes (D62) read plans with findMany; a test may give its own findFirst.
+    plan: {
+      findFirst: vi.fn(async () => null),
+      findMany: vi.fn(async () => []),
+      ...(rest.plan as Record<string, unknown> | undefined),
+    },
     workout,
   } as unknown as Parameters<typeof coachContextFor>[0];
 }
@@ -324,6 +329,8 @@ describe("coachContextFor reads the user's own data (D43)", () => {
       "getExerciseHistory",
       "getBodyWeightTrend",
       "getEarlierReports",
+      "getStatedPreferences",
+      "getPlanChanges",
     ]);
   });
 
@@ -337,6 +344,7 @@ describe("coachContextFor reads the user's own data (D43)", () => {
       ...vi.mocked(db.bodyWeight.findMany).mock.calls,
       ...vi.mocked(db.setLog.findMany).mock.calls,
       ...vi.mocked(db.message.findMany).mock.calls,
+      ...vi.mocked(db.plan.findMany).mock.calls,
     ].map(([args]) => args as { where: Record<string, unknown> });
     expect(calls.length).toBeGreaterThanOrEqual(6);
     for (const { where } of calls) {

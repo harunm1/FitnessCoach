@@ -1,12 +1,15 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { requireUser, findMany, loadAvatar, messages } = vi.hoisted(() => ({
-  requireUser: vi.fn(),
-  findMany: vi.fn(),
-  loadAvatar: vi.fn(),
-  messages: vi.fn(),
-}));
+const { requireUser, findMany, loadAvatar, messages, plans } = vi.hoisted(
+  () => ({
+    plans: vi.fn(),
+    requireUser: vi.fn(),
+    findMany: vi.fn(),
+    loadAvatar: vi.fn(),
+    messages: vi.fn(),
+  }),
+);
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/auth/session", () => ({ requireUser }));
 vi.mock("@/lib/prisma", () => ({
@@ -14,6 +17,7 @@ vi.mock("@/lib/prisma", () => ({
     dataExport: { findMany },
     message: { findMany: messages },
     user: { findUnique: async () => ({ coachMemoryClearedAt: null }) },
+    plan: { findMany: plans },
   },
 }));
 vi.mock("./memoryActions", () => ({ clearCoachMemory: vi.fn() }));
@@ -36,9 +40,31 @@ beforeEach(() => {
   loadAvatar.mockResolvedValue(null);
   findMany.mockResolvedValue([]);
   messages.mockResolvedValue([]);
+  plans.mockResolvedValue([]);
 });
 
 describe("Your data page", () => {
+  it("shows stated preferences and plan changes, for the session user only (#84, D62)", async () => {
+    const FOUR_DAYS = 4;
+    messages.mockResolvedValue([
+      {
+        content: "I hate burpees, honestly",
+        createdAt: new Date(),
+        bodyRegion: null,
+        exercise: null,
+      },
+    ]);
+    plans.mockResolvedValue([
+      { createdAt: new Date(), source: "COACH", _count: { days: FOUR_DAYS } },
+    ]);
+    const html = await render();
+    expect(plans.mock.calls[0][0].where.userId).toBe("session-owner");
+    expect(html).toContain("Said they dislike burpees on ");
+    expect(html).toContain("new plan from the coach, 4 training days a week.");
+    expect(html).not.toContain("honestly");
+    expect(html).not.toContain("Respect these when suggesting");
+  });
+
   it("shows what the coach remembers, read for the session user only (#84, D61)", async () => {
     messages.mockResolvedValue([
       {

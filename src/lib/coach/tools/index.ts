@@ -6,7 +6,9 @@ import { loadTrainingProfile } from "@/lib/trainingProfile/load";
 import type { WeightUnit } from "@/lib/units/convert";
 import { getBodyWeightTrend } from "./bodyWeightTrend";
 import { getEarlierReports } from "./earlierReports";
+import { getPlanChanges } from "./planChanges";
 import { getRecentWorkouts } from "./recentWorkouts";
+import { getStatedPreferences } from "./statedPreferences";
 import { profileResults } from "./trainingProfile";
 import type { ToolResult } from "./types";
 
@@ -14,7 +16,7 @@ export type { ToolName, ToolResult } from "./types";
 
 export type ToolsDb = Pick<
   PrismaClient,
-  "workout" | "setLog" | "bodyWeight" | "message" | "user"
+  "workout" | "setLog" | "bodyWeight" | "message" | "user" | "plan"
 >;
 
 export async function runCoachTools(
@@ -23,12 +25,15 @@ export async function runCoachTools(
   unit: WeightUnit,
   now: Date,
 ): Promise<ToolResult[]> {
-  const [profile, recent, weight, reports] = await Promise.all([
-    loadTrainingProfile(db, userId, now),
-    getRecentWorkouts(db, userId, unit, now),
-    getBodyWeightTrend(db, userId, unit, now),
-    getEarlierReports(db, userId, now),
-  ]);
+  const [profile, recent, weight, reports, preferences, planChanges] =
+    await Promise.all([
+      loadTrainingProfile(db, userId, now),
+      getRecentWorkouts(db, userId, unit, now),
+      getBodyWeightTrend(db, userId, unit, now),
+      getEarlierReports(db, userId, now),
+      getStatedPreferences(db, userId, now),
+      getPlanChanges(db, userId, now),
+    ]);
   const [training, lifts] = profileResults(profile, unit, now);
-  return [training, recent, lifts, weight, reports];
+  return [training, recent, lifts, weight, reports, preferences, planChanges];
 }
