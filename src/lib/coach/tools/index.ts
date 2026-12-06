@@ -3,6 +3,7 @@
 // The order is the order the prompt lists them in.
 import type { PrismaClient } from "@/generated/prisma/client";
 import { loadTrainingProfile } from "@/lib/trainingProfile/load";
+import type { WorkingWeight } from "@/lib/trainingProfile/types";
 import type { WeightUnit } from "@/lib/units/convert";
 import { getBodyWeightTrend } from "./bodyWeightTrend";
 import { getEarlierReports } from "./earlierReports";
@@ -17,12 +18,19 @@ export type ToolsDb = Pick<
   "workout" | "setLog" | "bodyWeight" | "message" | "user"
 >;
 
-export async function runCoachTools(
+// The tool results and, for the load guard (D59), the same working weights as structured data,
+// from one read of the training profile.
+export type CoachData = {
+  results: ToolResult[];
+  workingWeights: WorkingWeight[];
+};
+
+export async function loadCoachData(
   db: ToolsDb,
   userId: string,
   unit: WeightUnit,
   now: Date,
-): Promise<ToolResult[]> {
+): Promise<CoachData> {
   const [profile, recent, weight, reports] = await Promise.all([
     loadTrainingProfile(db, userId, now),
     getRecentWorkouts(db, userId, unit, now),
@@ -30,5 +38,17 @@ export async function runCoachTools(
     getEarlierReports(db, userId, now),
   ]);
   const [training, lifts] = profileResults(profile, unit, now);
-  return [training, recent, lifts, weight, reports];
+  return {
+    results: [training, recent, lifts, weight, reports],
+    workingWeights: profile.workingWeights,
+  };
+}
+
+export async function runCoachTools(
+  db: ToolsDb,
+  userId: string,
+  unit: WeightUnit,
+  now: Date,
+): Promise<ToolResult[]> {
+  return (await loadCoachData(db, userId, unit, now)).results;
 }
