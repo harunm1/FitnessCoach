@@ -125,6 +125,10 @@ Row-by-row checks against the course requirements are in [docs/report/FEATURE_AU
 
    ![Photo upload form](docs/img/user-guide-photo-upload.png)
 
+   ![A saved form photo](docs/img/report/user-guide-photo-saved.png)
+
+   _The photo shown is AI-generated._
+
    ![Your data page with exports](docs/img/report/user-guide-exports.png)
 
 7. **Billing (test mode).** On `/account`, choose Monthly or Yearly and **Upgrade to PRO (test)**, pay with a Stripe sandbox card, then wait for billing status or select **Refresh billing status**. **Manage billing** opens the customer portal; cancellation at period end keeps PRO until the paid deadline.
