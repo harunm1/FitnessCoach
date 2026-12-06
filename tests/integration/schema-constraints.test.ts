@@ -721,3 +721,27 @@ describe("deload schedule checks", () => {
     await expect(planWith(data)).rejects.toThrow(checkViolation(constraint));
   });
 });
+
+describe("workout readiness (D56)", () => {
+  const workoutWith = async (readiness: string | null) => {
+    const user = await createUser();
+    const { planId, planDayId } = await createPlanDay(user.id);
+    return db.workout.create({
+      data: { userId: user.id, planId, planDayId, readiness },
+    });
+  };
+
+  it("keeps a workout saved with no readiness (every workout before D56)", async () => {
+    expect((await workoutWith(null)).readiness).toBeNull();
+  });
+
+  it.each(["TIRED", "SORE", "SHORT_ON_TIME"])("accepts %s", async (level) => {
+    expect((await workoutWith(level)).readiness).toBe(level);
+  });
+
+  it("rejects a level the app never writes", async () => {
+    await expect(workoutWith("FINE")).rejects.toThrow(
+      checkViolation("Workout_readiness_check"),
+    );
+  });
+});

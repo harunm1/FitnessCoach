@@ -3,8 +3,8 @@
 import { MessageRole } from "@/generated/prisma/client";
 import { BODY_MAP_MUSCLE_NAMES } from "@/lib/body-map/muscles";
 import {
+  answerExerciseQuestion,
   buildExerciseChatMessages,
-  readAssistantReply,
   type ExerciseChatActionState,
   type ExerciseChatTurn,
 } from "@/lib/coach/exerciseChat";
@@ -119,9 +119,13 @@ export async function askExerciseCoach(
       history,
       turn.question,
     );
-    // A pain answer gets the fixed pain reply; no model is asked (D58).
-    const reply = model
-      ? readAssistantReply(await model(messages))
+    // A pain answer gets the fixed pain reply; no model is asked (D58). Every other turn
+    // goes through the video and address handling of the exercise chat (D55).
+    const ask = model;
+    const reply = ask
+      ? await answerExerciseQuestion(exercise.name, turn.question, () =>
+          ask(messages),
+        )
       : (turn.fixedReply ?? null);
     if (!reply) {
       return {

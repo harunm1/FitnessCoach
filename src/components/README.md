@@ -7,6 +7,7 @@ The React components, grouped by feature in the sub-folders. The files here are 
 - `RestTimer.tsx`, `WorkoutElapsedTime.tsx`, `LocalTime.tsx`: the rest countdown, the workout clock and a time shown in the user's own time zone.
 - `RunMetricsForm.tsx` and `WeightUnitSwitch.tsx`: the form for a run's distance and time, and the kg or lb switch.
 - `ExerciseCoachChat.tsx` and `ExerciseCueDetails.tsx`: the chat about one exercise, and its cues and common mistakes.
+- `ExerciseVideoLink.tsx`: the "How-to videos" link for one exercise, a YouTube search built in code (D55).
 - `ExerciseFollowUp.tsx`: the body-map follow-up, four questions answered by buttons before the coach answers (D58).
 - `WhyThisPlan.tsx`: the "Why this plan" panel, which says which source made the plan and which rules it meets.
 
