@@ -44,6 +44,8 @@ model User {
   tier                     Tier         @default(FREE)
   trialEndsAt              DateTime?
   lastCoachPlanRequestedAt DateTime?
+  // When the user last cleared what the coach remembers (#84, D61); earlier reports are not read.
+  coachMemoryClearedAt     DateTime?
   // Display units only (D30): every stored weight is kg and every distance km.
   weightUnit               WeightUnit   @default(LB)
   distanceUnit             DistanceUnit @default(KM)
