@@ -638,7 +638,7 @@ The billing work lives on its own branch. The sign-in and tiers PR only has mile
 
 **AI Response:** AI identified the relevant files: `src/lib/billing/stripe.ts` reads the Stripe subscription, `service.ts` stores the billing state, `runtime.ts` supplies it to the account page, and `src/components/auth/billing-controls.tsx` displays the notice. A read-only sandbox check found that Stripe had set `cancel_at` to the subscription item's period-end timestamp while leaving `cancel_at_period_end` false. The gateway only read the boolean. AI added a regression test that failed on that case, then changed the mapping to recognize a matching cancellation timestamp too, without changing the paid-access calculation. Earlier guidance also needed correction: my installed Stripe CLI rejected a listener command without explicit event selection, so the report command was updated with `--events`.
 
-**What Your Team Did With It:** I ran the local sandbox flow and supplied the screenshots, then checked the account again after the AI-assisted fix. It showed cancellation at the end of the paid period while keeping PRO through the paid deadline. I asked for the bug fix to be committed separately from the report; it is commit `56d302b`. The final checks passed: 48 billing tests, typecheck, changed-file lint and formatting. A read-only database check also found five successfully processed webhook events. These checks establish the local result, not deployment or future renewal and expiry behavior. I used the observed results to revise the verification notes instead of accepting the initial explanation or claiming that reaching Checkout proved the whole billing flow.
+**What Your Team Did With It:** I ran the local sandbox flow and supplied the screenshots, then checked the account again after the AI-assisted fix. It showed cancellation at the end of the paid period while keeping PRO through the paid deadline. I asked for the bug fix to be committed separately from the report. The original commit was reverted when the work moved to review; the fix on main is `325e6a1`, merged through #212. The final checks passed: 48 billing tests, typecheck, changed-file lint and formatting. A read-only database check also found five successfully processed webhook events. These checks establish the local result, not deployment or future renewal and expiry behavior. I used the observed results to revise the verification notes instead of accepting the initial explanation or claiming that reaching Checkout proved the whole billing flow.
 
 ## Farnaz
 
@@ -1038,6 +1038,34 @@ The Programs page already described each template's deload variant ("Deload week
 
 **Tools:** git, gh, Vitest, tsc, ESLint, Prettier, Prisma (generate, migrate diff), PubMed search, an independent reviewer agent.
 
+## 5 December: Explore by muscle readability on /session (#228)
+
+His report of 5 December said the Explore by muscle panel was too small to read. I measured before changing anything: 10 px labels, 12 to 14 px panel text, and three colour pairs under the WCAG AA ratio of 4.5:1 (grey text about 3.7:1, white on the selected muscle's orange about 3.0:1, the green Coach panel label about 2.3:1 on the dark card).
+
+**AI use:** an AI assistant wrote a small contrast helper and tests first, which failed on main (7 failures), then changed only BodyMap.tsx: panel text to the page's body size, labels to the 14 px floor, faded text to 70 percent, the selected fill to the darker orange already used for its border, and the label colour to the theme's accent. A separate reviewer with no sight of the work found one more failure, the empty-state sentence at 4.37:1 in light mode, which the tests missed because they always picked a muscle first; a test for the empty and no-match panels was added and failed before the fix. The same reviewer, on the updated branch, found the coach chat inside the panel still at 14 px with one 60 percent hint line (4.37:1); a test that renders the chat with a conversation and an error failed first, then the chat moved to body size and 70 percent.
+
+**Limits, said plainly:** the tests read Tailwind classes, not the browser's computed styles; colours set through CSS variables were checked by hand (7.82:1 light, 10.07:1 dark). Other pages still use 10 px badges.
+
+**Tools:** git, gh, Vitest, tsc, ESLint, Prettier, WCAG 2.2 contrast definition (w3.org, read 5 Dec), an independent reviewer agent.
+
+## 5 December: error states on every main route, a root fallback and an app 404 (D51, #221)
+
+**What:** `/progress`, `/session`, `/history` and `/account` now have their own error state with Try again; a failing root layout shows `global-error.tsx`; unknown pages and missing workouts show an app-styled 404; every server error writes one log line with its route and digest and nothing personal.
+
+**AI use:** an AI assistant wrote D51, the tests and the code from my task file and ran the checks. The tests were written first and failed because the modules did not exist; then they passed. A separate reviewer with no sight of the work read the diff before the pull request.
+
+**Limits, said plainly:** client-side errors are not logged; Try again does not keep form input; the forced-failure Playwright test from the issue is not written.
+
+**Tools:** git, gh, Vitest, tsc, ESLint, Prettier, the bundled Next.js docs, an independent reviewer agent.
+
+## 5 December: short answers on the session page's exercise chat (#142)
+
+**What:** the "Ask the coach" chat on an exercise (body map and workout page) now follows the /coach chat's rules: 2 to 4 sentences under 80 words unless asked, no recovery, rest, warm-up or injury advice nobody asked for, and diet only when asked, with a pointer to a dietitian. The pain rule stays and is named as the one exception. The prompt is labelled `exercise-v2` in code; exercise chat replies are not stored with a version.
+
+**AI use:** an AI assistant found that the /coach prompt already had these rules (#146) and the exercise chat did not, then wrote the tests and the prompt change from my task file. The tests were run first and failed; then they passed. A separate reviewer read the diff before the pull request.
+
+**Limits, said plainly:** the tests check the prompt's wording, not a live model's replies; no model was called.
+
 ## 5 December: skip a failing model provider for a while (D52, #222)
 
 **What:** after Groq or Gemini fails with a rate limit, a server error, a timeout or a network drop, the next minute of plan, chat and streamed chat calls ask the other provider first, so users do not each wait out the failing one. An answer clears it; a request error does not trigger it.
@@ -1045,5 +1073,11 @@ The Programs page already described each template's deload variant ("Deload week
 **AI use:** an AI assistant read the existing fallback chain, found that fallback on 429, 5xx and timeout already existed and that the missing piece was this memory, and wrote D52, the tests (mocked providers, no network) and the code from my task file. The wiring tests were run against the old `providers.ts` (3 of 4 failed) and the program-adapt test before its fix (it failed), then all passed. A separate reviewer agent read the diff before the pull request was opened; its findings (wiring tests, a separate memory for program adaptation, wording) were applied.
 
 **Limits, said plainly:** the memory is per server instance, and one failing request reorders providers for that instance for a minute; the 30 s timeout was not changed because no latency data was measured.
+
+## 5 December: pace reads "min/km" (part of #174)
+
+**What:** paces read "6:00 min/km" or "9:39 min/mi" instead of "6:00 /km" on the progress, history and run screens and in the run-saved message.
+
+**AI use:** an AI assistant changed the two pace formatters and the tests that held the old wording; the updated tests failed against the old formatters, then passed. A separate reviewer agent read the first version of the change; it found that whole minutes ("32") could not be typed, because the time box formats every digit as h:mm:ss as you type. That box is a teammate's work, so the optional-seconds half of #174 was taken out of this change and left open for its owner.
 
 **Tools:** git, gh, Vitest, tsc, ESLint, Prettier, an independent reviewer agent.
