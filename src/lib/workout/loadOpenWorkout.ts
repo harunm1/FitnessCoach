@@ -19,6 +19,8 @@ export async function loadOpenWorkout(
     select: {
       id: true,
       startedAt: true,
+      // The readiness check made at Start (D56).
+      readiness: true,
       activeBankedSeconds: true,
       activeSince: true,
       plan: {
