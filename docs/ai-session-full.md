@@ -1047,3 +1047,37 @@ His report of 5 December said the Explore by muscle panel was too small to read.
 **Limits, said plainly:** the tests read Tailwind classes, not the browser's computed styles; colours set through CSS variables were checked by hand (7.82:1 light, 10.07:1 dark). Other pages still use 10 px badges.
 
 **Tools:** git, gh, Vitest, tsc, ESLint, Prettier, WCAG 2.2 contrast definition (w3.org, read 5 Dec), an independent reviewer agent.
+
+## 5 December: error states on every main route, a root fallback and an app 404 (D51, #221)
+
+**What:** `/progress`, `/session`, `/history` and `/account` now have their own error state with Try again; a failing root layout shows `global-error.tsx`; unknown pages and missing workouts show an app-styled 404; every server error writes one log line with its route and digest and nothing personal.
+
+**AI use:** an AI assistant wrote D51, the tests and the code from my task file and ran the checks. The tests were written first and failed because the modules did not exist; then they passed. A separate reviewer with no sight of the work read the diff before the pull request.
+
+**Limits, said plainly:** client-side errors are not logged; Try again does not keep form input; the forced-failure Playwright test from the issue is not written.
+
+**Tools:** git, gh, Vitest, tsc, ESLint, Prettier, the bundled Next.js docs, an independent reviewer agent.
+
+## 5 December: short answers on the session page's exercise chat (#142)
+
+**What:** the "Ask the coach" chat on an exercise (body map and workout page) now follows the /coach chat's rules: 2 to 4 sentences under 80 words unless asked, no recovery, rest, warm-up or injury advice nobody asked for, and diet only when asked, with a pointer to a dietitian. The pain rule stays and is named as the one exception. The prompt is labelled `exercise-v2` in code; exercise chat replies are not stored with a version.
+
+**AI use:** an AI assistant found that the /coach prompt already had these rules (#146) and the exercise chat did not, then wrote the tests and the prompt change from my task file. The tests were run first and failed; then they passed. A separate reviewer read the diff before the pull request.
+
+**Limits, said plainly:** the tests check the prompt's wording, not a live model's replies; no model was called.
+
+## 5 December: skip a failing model provider for a while (D52, #222)
+
+**What:** after Groq or Gemini fails with a rate limit, a server error, a timeout or a network drop, the next minute of plan, chat and streamed chat calls ask the other provider first, so users do not each wait out the failing one. An answer clears it; a request error does not trigger it.
+
+**AI use:** an AI assistant read the existing fallback chain, found that fallback on 429, 5xx and timeout already existed and that the missing piece was this memory, and wrote D52, the tests (mocked providers, no network) and the code from my task file. The wiring tests were run against the old `providers.ts` (3 of 4 failed) and the program-adapt test before its fix (it failed), then all passed. A separate reviewer agent read the diff before the pull request was opened; its findings (wiring tests, a separate memory for program adaptation, wording) were applied.
+
+**Limits, said plainly:** the memory is per server instance, and one failing request reorders providers for that instance for a minute; the 30 s timeout was not changed because no latency data was measured.
+
+## 5 December: pace reads "min/km" (part of #174)
+
+**What:** paces read "6:00 min/km" or "9:39 min/mi" instead of "6:00 /km" on the progress, history and run screens and in the run-saved message.
+
+**AI use:** an AI assistant changed the two pace formatters and the tests that held the old wording; the updated tests failed against the old formatters, then passed. A separate reviewer agent read the first version of the change; it found that whole minutes ("32") could not be typed, because the time box formats every digit as h:mm:ss as you type. That box is a teammate's work, so the optional-seconds half of #174 was taken out of this change and left open for its owner.
+
+**Tools:** git, gh, Vitest, tsc, ESLint, Prettier, an independent reviewer agent.
