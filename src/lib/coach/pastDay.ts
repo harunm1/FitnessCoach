@@ -131,13 +131,14 @@ export function namedDay(text: string, today: string): string | null {
 }
 
 const OWN_TRAINING =
-  // A question about what the user did. Matches "what did I do", "did I", "how was my", "my workout",
-  // "was it too heavy", "I lifted"; not "what will the weather be". Tester: https://regex101.com/?regex=%5Cb(what%20did%20i%7Cdid%20i%7Chow%20(was%7Cdid)%20(my%7Ci%7Cit)%7Cmy%20(workout%7Csession%7Ctraining%7Clifts%3F%7Csets%3F%7Crun)%7Cwas%20it%7Ci%20(did%7Clifted%7Ctrained%7Cran))%5Cb&flags=i&testString=what%20did%20I%20do%20on%2024%20Oct%0Ahow%20was%20my%20workout%0Awas%20it%20too%20heavy%0Awhat%20will%20the%20weather%20be
-  /\b(what did i|did i|how (was|did) (my|i|it)|my (workout|session|training|lifts?|sets?|run)|was it|i (did|lifted|trained|ran))\b/i;
+  // A question about the user's training, by its words. Matches "what did I do", "my workout",
+  // "too heavy", "how many sets", "I lifted", "my run"; not "did I win the lottery" or "was it
+  // raining". Tester: https://regex101.com/?regex=%5Cb(what%20did%20i%20(do%7Ctrain%7Clift)%7Cworkouts%3F%7Csessions%3F%7Ctrain(ed%7Cing)%3F%7Clift(ed%7Cs%7Cing)%3F%7Csets%3F%7Creps%7Csquats%3F%7Cbench(ed)%3F%7Cdeadlifts%3F%7Cpress(ed)%3F%7Cweights%3F%7Ctoo%20heavy%7Ctoo%20light%7Cgym%7Crun%7Cran%7Cexercises%3F)%5Cb&flags=i&testString=what%20did%20I%20do%20on%2024%20Oct%0Ahow%20was%20my%20workout%0Awas%20it%20too%20heavy%0Adid%20I%20win%20the%20lottery%0Awas%20it%20raining
+  /\b(what did i (do|train|lift)|workouts?|sessions?|train(ed|ing)?|lift(ed|s|ing)?|sets?|reps|squats?|bench(ed)?|deadlifts?|press(ed)?|weights?|too heavy|too light|gym|run|ran|exercises?)\b/i;
 
 // True when the message names a past day and asks about the user's own training on it.
 export function asksAboutOwnDay(
-  text: string,
+  text: string, // the user's message
   today: string | undefined,
 ): boolean {
   return (

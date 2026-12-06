@@ -114,3 +114,17 @@ describe("the topic check for a question about the user's own day (#259)", () =>
     expect(seen).toHaveLength(0);
   });
 });
+
+describe("the own-day topic rule needs a training word (#259 delta check)", () => {
+  it.each([
+    "Did I win the lottery on 24 Oct?",
+    "Was it raining in Paris on 24 Oct?",
+    "Write me a poem about what I did on 24 Oct",
+    "I did my taxes on 24 Oct, how do I file them late?",
+  ])("still turns away %s", async (message) => {
+    const { model, seen } = stubModel();
+    const result = await coachReply(model, ctx, [], message);
+    expect(result.source).toBe("GUARDRAIL");
+    expect(seen).toHaveLength(0);
+  });
+});
