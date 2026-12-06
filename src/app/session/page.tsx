@@ -15,6 +15,7 @@ import { AppNav } from "@/components/nav/AppNav";
 import theme from "@/components/theme/app-theme.module.css";
 import { loadAvatarUrl } from "@/lib/photos/avatar";
 import DeloadBanner from "@/components/session/DeloadBanner";
+import ReadinessPicker from "@/components/session/ReadinessPicker";
 import { deloadStatus } from "@/lib/plans/deloadSchedule";
 import { deloadRunKm, deloadSets } from "@/lib/plans/deloadWeek";
 import { formatDistance } from "@/lib/units/convert";
@@ -225,6 +226,7 @@ export default async function SessionPage() {
 
             <div className="mt-8 flex flex-wrap items-center gap-4">
               <form action={startOrResumeWorkout}>
+                {!run && <ReadinessPicker />}
                 <button
                   className="min-h-12 bg-foreground px-5 text-sm font-semibold text-background transition-opacity hover:opacity-80"
                   type="submit"

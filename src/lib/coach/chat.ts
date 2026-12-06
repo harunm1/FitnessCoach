@@ -34,6 +34,7 @@ import {
   type ProviderEvent,
 } from "./providers";
 import { screenUserMessage, type SafetyClassifier } from "./safetyScreen";
+import { asksForVideo, COACH_VIDEO_REPLY } from "../exercises/videoLink";
 import type { ToolResult } from "./tools/types";
 
 export type ChatSource = "COACH" | "GUARDRAIL" | "UNAVAILABLE";
@@ -388,6 +389,13 @@ export async function prepareTurn(
     }));
 
   const guard = await screenUserMessage(text, classify);
+  // A video request gets the pointer to each exercise's search link, never a model
+  // reply, so the chat cannot hand out an invented address (#173, D55). It replaces
+  // only an allowed turn or the off-topic redirect ("send me a video" names no
+  // exercise); every safety reply still comes first.
+  const allowedOrOffTopic =
+    guard.action === "ALLOW" || guard.action === "OFF_TOPIC";
+  if (allowedOrOffTopic && asksForVideo(text)) return fixed(COACH_VIDEO_REPLY);
   // Only the off-topic redirect is relaxed for an in-context follow-up; crisis,
   // red-flag, pain, diagnosis, eating, self-worth and nutrition replies stand.
   const followUp = guard.action === "OFF_TOPIC" && isFollowUp(text, recent);

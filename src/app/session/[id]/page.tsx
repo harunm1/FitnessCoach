@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { weekdayLabel } from "@/lib/programs/weekdays";
 import { prisma } from "@/lib/prisma";
 import ExerciseCueDetails from "@/components/ExerciseCueDetails";
+import ExerciseVideoLink from "@/components/ExerciseVideoLink";
 import ExerciseCard from "@/components/session/ExerciseCard";
 import CheckInPanel from "@/components/session/CheckInPanel";
 import DiscardWorkoutButton from "@/components/session/DiscardWorkoutButton";
@@ -25,6 +26,12 @@ import { loadAvatarUrl } from "@/lib/photos/avatar";
 import DeloadBanner from "@/components/session/DeloadBanner";
 import { deloadStatus, skippableWeek } from "@/lib/plans/deloadSchedule";
 import { deloadSets } from "@/lib/plans/deloadWeek";
+import {
+  parseReadiness,
+  READINESS_NOTES,
+  readinessSets,
+  readinessSlots,
+} from "@/lib/workout/readiness";
 
 export const dynamic = "force-dynamic";
 
@@ -52,8 +59,11 @@ export default async function WorkoutPage({
   const deload = workout.plan
     ? deloadStatus(workout.plan, workout.startedAt)
     : null;
+  // The readiness check made at Start (D56): a deload week comes first, then the readiness
+  // change is applied to the result. The stored plan is never changed.
+  const readiness = parseReadiness(workout.readiness);
   const plannedSets = (sets: number) =>
-    deload?.isDeload ? deloadSets(sets) : sets;
+    readinessSets(readiness, deload?.isDeload ? deloadSets(sets) : sets);
   const units = await loadUnitPrefs(user.id);
   const avatarUrl = await loadAvatarUrl(user.id);
   const workingWeights = await loadWorkingWeightsFor(
@@ -117,12 +127,17 @@ export default async function WorkoutPage({
             canSkip={skippableWeek(workout.plan, new Date()) !== null}
           />
         )}
+        {readiness && (
+          <p className="m-0 mb-4 text-sm text-foreground/70" role="note">
+            {READINESS_NOTES[readiness]}
+          </p>
+        )}
         <SessionSync userId={user.id} />
         <CheckInPanel workoutId={workout.id} />
 
         <section aria-label={`${day.name} exercises`}>
           <ol className="divide-y divide-foreground/15 border-y border-foreground/15">
-            {day.exercises.map((slot, index) => {
+            {readinessSlots(readiness, day.exercises).map((slot, index) => {
               const sets = loggedByExercise.get(slot.exerciseId) ?? [];
               return (
                 <li className="grid gap-3 py-5" key={slot.id}>
@@ -159,6 +174,7 @@ export default async function WorkoutPage({
                     cues={slot.exercise.cues}
                     commonMistakes={slot.exercise.commonMistakes}
                   />
+                  <ExerciseVideoLink exerciseName={slot.exercise.name} />
                   <div>
                     <ExerciseCard
                       key={`${slot.exerciseId}-${units.weightUnit}`}

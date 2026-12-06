@@ -297,6 +297,9 @@ model Workout {
   source              String    @default("live")
   // The imported workout's start time and title, so uploading a file twice adds nothing.
   importKey           String?
+  // The readiness check before a strength session (D56): TIRED, SORE or SHORT_ON_TIME, null
+  // for none. The workout page derives the lighter session from it; the plan never changes.
+  readiness           String?
 
   sets          SetLog[]
   queuedSetKeys QueuedSetKey[]
