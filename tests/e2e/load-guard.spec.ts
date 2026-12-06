@@ -71,11 +71,15 @@ const isCoachPostRequest = (request: Request) =>
 async function askCoach(page: Page, text: string) {
   // Chromium keeps its own Origin on a continued request, so the request is sent from the test
   // (same cookies) with the origin the server expects, and its reply handed to the page.
+  // The body is read here: a fulfilled response's body can no longer be read from the page side
+  // (Network.getResponseBody finds no data), so the failure message uses this copy.
+  let replyText = "";
   await page.route("**/api/coach", async (route) => {
     const response = await route.fetch({
       headers: { ...route.request().headers(), origin: SERVER_ORIGIN },
     });
-    await route.fulfill({ response });
+    replyText = await response.text();
+    await route.fulfill({ response, body: replyText });
   });
   // Replaced by every attempt; toPass fails the test if no attempt ever sends.
   let reply = new Promise<Response>(() => undefined);
@@ -91,9 +95,7 @@ async function askCoach(page: Page, text: string) {
     await sent;
   }).toPass({ timeout: REPLY_TIMEOUT_MS });
   const response = await reply;
-  expect(response.status(), `coach said: ${await response.text()}`).toBe(
-    HTTP_OK,
-  );
+  expect(response.status(), `coach said: ${replyText}`).toBe(HTTP_OK);
   const log = page.getByRole("log", { name: "Conversation with the coach" });
   await expect(log).toContainText(text, { timeout: REPLY_TIMEOUT_MS });
   return log;
