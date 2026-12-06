@@ -1,4 +1,10 @@
+import { checkUserMessage } from "./guardrails";
 import type { CoachChatMessage } from "./providers";
+import {
+  asksForVideo,
+  exerciseVideoReply,
+  removeWebAddresses,
+} from "../exercises/videoLink";
 
 export type ExerciseChatTurn = {
   role: "USER" | "ASSISTANT";
@@ -72,7 +78,30 @@ export function buildExerciseChatMessages(
   ];
 }
 
+const MAX_REPLY_CHARS = 2000;
+
 export function readAssistantReply(reply: string): string | null {
   const answer = reply.trim();
-  return answer.length > 0 && answer.length <= 2000 ? answer : null;
+  return answer.length > 0 && answer.length <= MAX_REPLY_CHARS ? answer : null;
+}
+
+// One answer in the exercise panel (#173, D55): a video request gets the fixed pointer to
+// this exercise's "How-to videos" link with no model call, and any web address the
+// model writes is removed before the reply is read, so no invented link is shown.
+// The video reply never replaces a message the word list flags for safety (pain, crisis
+// and the rest): those still reach the model as before. Off-topic is not a safety flag.
+export async function answerExerciseQuestion(
+  exerciseName: string,
+  question: string,
+  ask: () => Promise<string>,
+): Promise<string | null> {
+  const { action } = checkUserMessage(question);
+  const safe = action === "ALLOW" || action === "OFF_TOPIC";
+  if (safe && asksForVideo(question)) {
+    return exerciseVideoReply(exerciseName);
+  }
+  // Over the length limit is refused first: address removal is bounded by that length.
+  const raw = (await ask()).trim();
+  if (raw.length > MAX_REPLY_CHARS) return null;
+  return readAssistantReply(removeWebAddresses(raw));
 }

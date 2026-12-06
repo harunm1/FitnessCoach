@@ -128,6 +128,13 @@ describe("/session/[id]", () => {
     expect(html).toContain('href="/coach"');
   });
 
+  it("links each exercise to its how-to video search (#173, D55)", async () => {
+    loadOpenWorkout.mockResolvedValue(workout);
+    const html = await render("42");
+    expect(html).toContain("How-to videos");
+    expect(html).toContain("youtube.com/results?search_query=Bench%20press");
+  });
+
   it("offers Discard workout for the open workout (D47)", async () => {
     loadOpenWorkout.mockResolvedValue(workout);
     expect(await render("42")).toContain("Discard workout");
