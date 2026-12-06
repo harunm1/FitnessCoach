@@ -1,3 +1,5 @@
+// The body weight part of the Progress page: the form, a summary in words, the line chart
+// and the latest weigh-ins as text.
 import { dayLabel, weightSummary } from "@/lib/progress/weightChart";
 import type { WeightEntry } from "@/lib/progress/weight";
 import {

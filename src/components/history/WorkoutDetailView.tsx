@@ -1,3 +1,5 @@
+// One finished workout in full: date, duration, volume and records, a card for each
+// exercise with its sets and a link to its history, and the notes.
 import Link from "next/link";
 import { minutesLabel } from "@/lib/workout/duration";
 import type { WorkoutDetail } from "@/lib/history/types";

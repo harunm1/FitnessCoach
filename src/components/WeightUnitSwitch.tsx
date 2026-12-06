@@ -1,3 +1,5 @@
+// A small kg/lb switch next to the weight box on the session screen. It saves the account
+// setting without leaving the workout.
 "use client";
 
 import { useState, useTransition } from "react";

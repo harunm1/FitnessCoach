@@ -1,3 +1,4 @@
+// A progress photo thumbnail that opens the photo full size in a modal dialog.
 "use client";
 
 import { Dialog } from "@base-ui/react/dialog";

@@ -1,3 +1,5 @@
+// The run log part of the Progress page: the form to log a run by hand and the latest runs
+// as text, each with its pace.
 import type { RecentRun } from "@/lib/progress/loadRuns";
 import { MAX_EFFORT } from "@/lib/progress/runLimits";
 import { dayLabel } from "@/lib/progress/weightChart";

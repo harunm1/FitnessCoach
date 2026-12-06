@@ -1,3 +1,5 @@
+// The form that logs one weigh-in. The browser limits are hints; the Server Action checks
+// every field again.
 "use client";
 
 import { useActionState } from "react";
