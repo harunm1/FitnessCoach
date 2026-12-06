@@ -48,8 +48,11 @@ const ALIASES: Record<string, string[]> = {
   bench: ["bench", "press"],
   benching: ["bench", "press"],
   dl: ["deadlift"],
+  benched: ["bench", "press"],
   deadlifting: ["deadlift"],
+  deadlifted: ["deadlift"],
   squatting: ["squat"],
+  squatted: ["squat"],
   ohp: ["overhead", "press"],
   rdl: ["romanian", "deadlift"],
 };
@@ -109,39 +112,35 @@ const EQUIPMENT = [
 ];
 const DEFAULT_EQUIPMENT = "barbell";
 
-// 0 when the lift uses the equipment the message names (barbell when it names none), else 1.
-function equipmentRank(name: string, said: Set<string>): number {
-  const nameWords = new Set(words(name));
+// Whether a lift fits the equipment the message names. With none named, only a barbell lift or
+// one with no equipment in its name fits: "bench" alone means the barbell bench in a gym, so a
+// logged dumbbell bench is not the user's best for it.
+function equipmentFits(name: string, said: Set<string>): boolean {
+  const nameEquipment = words(name).filter((word) => EQUIPMENT.includes(word));
   const named = EQUIPMENT.filter((word) => said.has(word));
-  const wanted = named.length ? named : [DEFAULT_EQUIPMENT];
-  return wanted.some((word) => nameWords.has(word)) ? 0 : 1;
+  if (named.length) return nameEquipment.some((word) => named.includes(word));
+  return (
+    nameEquipment.length === 0 || nameEquipment.includes(DEFAULT_EQUIPMENT)
+  );
 }
 
 // A lift is named when every word a user would type for it is in the message, a plural "s"
 // allowed and shorthand expanded ("bench" names "Barbell Bench Press - Medium Grip", "DL"
-// names "Barbell Deadlift"). The most specific match wins, then the equipment the message
-// names (barbell when none; a named equipment the user has not logged gives no lift), then the
-// lower best, which is the stricter comparison.
+// names "Barbell Deadlift"), and its equipment fits. The most specific match wins; on a tie,
+// the lower best, which is the stricter comparison.
 function namedLift(
   text: string,
   lifts: WorkingWeight[],
 ): WorkingWeight | undefined {
   const said = new Set(words(text).flatMap((word) => ALIASES[word] ?? [word]));
   const has = (word: string) => said.has(word) || said.has(`${word}s`);
-  const namesEquipment = EQUIPMENT.some((word) => said.has(word));
   return lifts
-    .map((lift) => ({
-      lift,
-      needed: neededWords(lift.exerciseName),
-      rank: equipmentRank(lift.exerciseName, said),
-    }))
+    .map((lift) => ({ lift, needed: neededWords(lift.exerciseName) }))
     .filter(({ needed }) => needed.length > 0 && needed.every(has))
-    .filter(({ rank }) => !namesEquipment || rank === 0)
+    .filter(({ lift }) => equipmentFits(lift.exerciseName, said))
     .sort(
       (a, b) =>
-        b.needed.length - a.needed.length ||
-        a.rank - b.rank ||
-        a.lift.e1rmKg - b.lift.e1rmKg,
+        b.needed.length - a.needed.length || a.lift.e1rmKg - b.lift.e1rmKg,
     )[0]?.lift;
 }
 
@@ -179,7 +178,20 @@ const SETS_BY_REPS =
 const REPS_AFTER =
   // Reps written after a weight. Matches " x 10", " for 10", " for ten", " for sets of 8", ", 10 reps"
   // and " 10 times"; not " 2 weeks from now". Tester: https://regex101.com/?regex=%5E%5Cs*(%3F%3A(%3F%3A%5Bx%C3%97%5D%7Cfor)%5Cs*(%3F%3Asets%3F%5Cs%2Bof%5Cs*)%3F(%5Cd%7B1%2C2%7D%7Cone%7Ctwo%7Cthree%7Cfour%7Cfive%7Csix%7Cseven%7Ceight%7Cnine%7Cten%7Celeven%7Ctwelve%7Cthirteen%7Cfourteen%7Cfifteen)%5Cb%7C%2C%3F%5Cs*(%5Cd%7B1%2C2%7D%7Cone%7Ctwo%7Cthree%7Cfour%7Cfive%7Csix%7Cseven%7Ceight%7Cnine%7Cten%7Celeven%7Ctwelve%7Cthirteen%7Cfourteen%7Cfifteen)%5Cs*(%3F%3Areps%3F%7Ctimes)%5Cb)&flags=i&testString=%20for%20sets%20of%208%0A%20for%20ten%0A%2C%2010%20reps%0A%202%20weeks%20from%20now
-  /^\s*(?:(?:[x×]|for)\s*(?:sets?\s+of\s*)?(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen)\b|,?\s*(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen)\s*(?:reps?|times)\b)/i;
+  /^\s*(?:(?:[x×]|for)\s*(?:sets?\s+of\s*)?(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen)\b|,?\s*(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen)\s*(?:reps?|times)\b|,?\s*\d{1,2}\s*sets?\s+of\s*(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen)\b)/i;
+const BARE_NUMBER =
+  // A three-digit number with no unit at the end of a question or before a time word. Matches the
+  // "500" of "deadlift 500?", "500 next week", "500 by 2027"; not "500 lb", "2027" or "1.500".
+  // Tester: https://regex101.com/?regex=(%3F%3C!%5B%5Cd.%2C%3A%2F-%5D)(%5Cd%7B3%7D)(%3F!%5B%5Cd.%2C%3A%2F-%5D)(%3F%3D%5Cs*%24%7C%5Cs*%5B%3F!%3B%5D%7C%5Cs*%5B.%2C%5D(%3F!%5Cd)%7C%5Cs%2B(%3F%3Afor%7Cnext%7Cthis%7Ctoday%7Ctomorrow%7Cnow%7Csoon%7Cby%7Con%7Creps%3F%7Ctimes)%5Cb)&flags=gi&testString=Can%20I%20deadlift%20500%3F%0A500%20next%20week%0A500%20by%202027%0A500%20lb%0A1.500
+  /(?<![\d.,:/-])(\d{3})(?![\d.,:/-])(?=\s*$|\s*[?!;]|\s*[.,](?!\d)|\s+(?:for|next|this|today|tomorrow|now|soon|by|on|reps?|times)\b)/gi;
+const PAST_CUE =
+  // A clause about a lift already done, not a request. Matches "My deadlift PR is ", "I benched ",
+  // "last week I did "; not "can I do ". Tester: https://regex101.com/?regex=%5Cb(pr%7Cpb%7Cpersonal%20(best%7Crecord)%7Cdid%7Cbenched%7Csquatted%7Cdeadlifted%7Cpressed%7Clifted%7Cused%20to%7Clast%20(week%7Cmonth%7Cyear)%7Conce%7Cwas)%5Cb&flags=i&testString=My%20deadlift%20PR%20is%20%0AI%20benched%20%0Alast%20week%20I%20did%20%0Acan%20I%20do%20
+  /\b(pr|pb|personal (best|record)|did|benched|squatted|deadlifted|pressed|lifted|used to|last (week|month|year)|once|was)\b/i;
+const CLAUSE_START =
+  // The text after the last clause break. Matches the ", can I do " of "225 lb last week, can I do ";
+  // not a comma inside "1,000". Tester: https://regex101.com/?regex=(%3F%3A%5E%7C%5B%3B%3F!%5D%7C%5B.%2C%5D(%3F!%5Cd))%5B%5E%3B%3F!.%2C%5D*%24&flags=&testString=225%20lb%20last%20week%2C%20can%20I%20do%20%0A1%2C000
+  /(?:^|[;?!]|[.,](?!\d))[^;?!.,]*$/;
 const BARE_WEIGHT_FOR_REPS =
   // A weight with no unit, then its reps. Matches "405 for 8" and "405 x 8"; not "405 lb for 8"
   // or the "2026-10" of a date. Tester: https://regex101.com/?regex=(%3F%3C!%5B%5Cd.%2C%5D)(%5Cd%7B2%2C4%7D(%3F%3A%5C.%5Cd%7B1%2C2%7D)%3F)%5Cs*(%3F%3Afor%7C%5Bx%C3%97%5D)%5Cs*(%3F%3Asets%3F%5Cs%2Bof%5Cs*)%3F(%5Cd%7B1%2C2%7D%7Cone%7Ctwo%7Cthree%7Cfour%7Cfive%7Csix%7Cseven%7Ceight%7Cnine%7Cten%7Celeven%7Ctwelve%7Cthirteen%7Cfourteen%7Cfifteen)%5Cb&flags=gi&testString=squat%20405%20for%208%0A405%20x%208%0A405%20lb%20for%208%0A2026-10-24
@@ -202,11 +214,40 @@ function repsAround(before: string, after: string): number {
     before.match(SETS_BY_REPS)?.[1],
     afterMatch?.[1],
     afterMatch?.[2],
+    afterMatch?.[3],
   ]
     .filter((text): text is string => text !== undefined)
     .map(repsOf)
     .filter(validReps);
   return found.length ? Math.max(...found) : 1;
+}
+
+// A weight that is a body weight ("I'm 300 lb") or a lift already done ("my PR is 500 lb") is
+// not a request. Only the weight's own clause is read, so "225 lb last week, can I do 500 lb"
+// still judges the 500.
+function notARequest(before: string): boolean {
+  const clause = before.match(CLAUSE_START)?.[0] ?? before;
+  return BODY_WEIGHT.test(before) || PAST_CUE.test(clause);
+}
+
+// "Can I deadlift 500?": a three-digit number with no unit, read in the user's unit.
+function bareNumberMentions(text: string, unit: WeightUnit): Mention[] {
+  return [...text.matchAll(BARE_NUMBER)]
+    .map((match) => {
+      const start = match.index ?? 0;
+      const end = start + match[0].length;
+      const before = text.slice(Math.max(0, start - REPS_WINDOW), start);
+      return {
+        skip: notARequest(before),
+        mention: {
+          weightKg: kgOf(Number(match[1]), unit),
+          reps: repsAround(before, text.slice(end, end + REPS_WINDOW)),
+          unit,
+        },
+      };
+    })
+    .filter(({ skip }) => !skip)
+    .map(({ mention }) => mention);
 }
 
 function mentionsWithUnit(text: string): Mention[] {
@@ -217,7 +258,7 @@ function mentionsWithUnit(text: string): Mention[] {
       const before = text.slice(Math.max(0, start - REPS_WINDOW), start);
       const unit = unitOf(match[2] ?? "");
       return {
-        bodyWeight: BODY_WEIGHT.test(before),
+        bodyWeight: notARequest(before),
         mention: {
           weightKg: kgOf(numberOf(match[1] ?? ""), unit),
           reps: repsAround(before, text.slice(end, end + REPS_WINDOW)),
@@ -276,6 +317,7 @@ export function judgeLoad(
     ...mentionsWithUnit(text),
     ...bareMentions(text, userUnit),
     ...bareWeightMentions(text, userUnit),
+    ...bareNumberMentions(text, userUnit),
   ]
     .filter((mention) => validReps(mention.reps))
     .sort((a, b) => e1rmOf(b) - e1rmOf(a))[0];
@@ -320,13 +362,20 @@ export function loadFactLines(v: LoadVerdict): string[] {
 }
 
 const APPROVAL =
-  // Approval wording. Matches "go for it", "go ahead", "doable", "no problem", "Yes, " at the start and
-  // "works"; not "you can try 215 lb". Tester: https://regex101.com/?regex=%5Cb%28go%20for%20it%7Cgo%20ahead%7Cyou%20can%20%28do%7Clift%7Chit%7Chandle%7Cmanage%29%7Cyou%27%3Fve%20got%20%28this%7Cit%29%7Csounds%20%28good%7Cdoable%7Cfine%29%7Cdoable%7Cachievable%7Cno%20problem%7Cyou%27%3Fre%20ready%7Cyes%2C%3F%20you%20can%7C%5E%5Cs%2Ayes%5Cb%7C%28that%7Cthis%29%27%3Fs%20fine%7Cshould%20be%20fine%7Cis%20fine%7Cworks%5Cb%29&flags=i&testString=Sure%2C%20go%20for%20it%0AGo%20ahead%0AYes%2C%20500%20lb%20is%20doable%0Ayou%20can%20try%20215%20lb
-  /\b(go for it|go ahead|you can (do|lift|hit|handle|manage)|you'?ve got (this|it)|sounds (good|doable|fine)|doable|achievable|no problem|you'?re ready|yes,? you can|^\s*yes\b|(that|this|it)'?s (fine|perfect|safe)|should be fine|(that|this|it) is (fine|perfect|safe)|is perfect|(that|this|it) (will |should )?work(s)?\b(?! (your|the|on|out)))/i;
+  // Approval wording with no number needed. Matches "go for it", "go ahead", "Yes, you can", "that's
+  // fine", "doable"; not "isn't doable", "you can hit 215 lb" or "it works your quads". A reply that
+  // names the requested weight is judged sentence by sentence below instead. Tester: https://regex101.com/?regex=%5Cb(go%20for%20it%7Cgo%20ahead%7Cyou'%3Fve%20got%20(this%7Cit)%7Csounds%20(good%7Cdoable%7Cfine)%7C(%3F%3C!(%3F%3Anot%7Cn't%7Cnever)%5Cs%2B(%3F%3A%5Cw%2B%5Cs%2B)%3F)(%3F%3Adoable%7Cachievable)%7Cno%20problem%7Cyou'%3Fre%20ready%7Cyes%2C%3F%20you%20can%7C(that%7Cthis%7Cit)'%3Fs%20(fine%7Cperfect%7Csafe)%7Cshould%20be%20fine%7C(that%7Cthis%7Cit)%20is%20(fine%7Cperfect%7Csafe)%7Cis%20perfect%7C(that%7Cthis%7Cit)%20(will%20%7Cshould%20)%3Fwork(s)%3F%5Cb(%3F!%20(your%7Cthe%7Con%7Cout)))&flags=i&testString=Sure%2C%20go%20for%20it%0AYes%2C%20you%20can%0Athat's%20fine%0Aisn't%20doable%0Ayou%20can%20hit%20215%20lb%0Ait%20works%20your%20quads
+  /\b(go for it|go ahead|you'?ve got (this|it)|sounds (good|doable|fine)|(?<!(?:not|n't|never)\s+(?:\w+\s+)?)(?:doable|achievable)|no problem|you'?re ready|yes,? you can|(that|this|it)'?s (fine|perfect|safe)|should be fine|(that|this|it) is (fine|perfect|safe)|is perfect|(that|this|it) (will |should )?work(s)?\b(?! (your|the|on|out)))/i;
 const DECLINE =
-  // Declining wording. Matches "too big", "not yet", "don't", "instead"; not "try 215 lb".
-  // Tester: https://regex101.com/?regex=%5Cb%28too%7Cnot%7Cno%7Cnever%7Cavoid%7Cinstead%7Cjump%7Cunsafe%7Crisky%7Crather%7Cwait%7Chold%20off%29%5Cb%7Cn%27t%5Cb&flags=i&testString=too%20big%20a%20jump%0Adon%27t%0Atry%20215%20lb
-  /\b(too|not|no|never|avoid|instead|jump|unsafe|risky|rather|wait|hold off)\b|n't\b/i;
+  // Declining phrases. Matches "too big a jump", "too much", "not 500 lb yet", "don't", "hold off",
+  // "instead"; not a bare "not", "no" or "n't". Tester: https://regex101.com/?regex=%5Cb(too%20(big%7Cmuch%7Cheavy%7Csoon%7Cfar%7Cfast%7Csteep%7Clarge%7Caggressive)%7Cnot%5Cb%5B%5E.!%3F%2C%5D%7B0%2C20%7D%5Cbyet%7Cnot%20(now%7Cready%7Csafe%7Ctoday)%7Cdon'%3Ft%7Cdo%20not%7Chold%20off%7Cinstead%7Cavoid%7Cskip%7Cwait%7Cunsafe%7Crisky%7Crather%20than%7Cwouldn'%3Ft%20recommend%7Ci%20wouldn'%3Ft)%5Cb&flags=i&testString=too%20big%20a%20jump%0Anot%20500%20lb%20yet%0Adon't%0Ahold%20off%0Anot%0Ano
+  /\b(too (big|much|heavy|soon|far|fast|steep|large|aggressive)|not\b[^.!?,]{0,20}\byet|not (now|ready|safe|today)|don'?t|do not|hold off|instead|avoid|skip|wait|unsafe|risky|rather than|wouldn'?t recommend|i wouldn'?t)\b/i;
+const NEGATED_DECLINE =
+  // A decline turned around. Matches "not too heavy", "isn't too much", "no reason you can't",
+  // "not unsafe"; not "too heavy". Tester: https://regex101.com/?regex=(%5Cb(not%7Cnever)%7Cn't)%5Cs%2B(%5Cw%2B%5Cs%2B)%3Ftoo%5Cb%7C%5Cbno%20reason%5Cb%7C%5Cbnot%20(unsafe%7Crisky)%5Cb&flags=i&testString=not%20too%20heavy%0Aisn't%20too%20much%0Ano%20reason%20you%20can't%0Atoo%20heavy
+  /(\b(not|never)|n't)\s+(\w+\s+)?too\b|\bno reason\b|\bnot (unsafe|risky)\b/i;
+const declines = (sentence: string) =>
+  DECLINE.test(sentence) && !NEGATED_DECLINE.test(sentence);
 
 // Every number in a reply. Matches "215" and "87.5"; not the letters of "lb".
 // Tester: https://regex101.com/?regex=%5Cd%2B%28%3F%3A%5C.%5Cd%2B%29%3F&flags=g&testString=Try%2010%20x%20215%20lb%0A87.5%20kg
@@ -348,7 +397,7 @@ export function replyApprovesJump(reply: string, v: LoadVerdict): boolean {
     .split(SENTENCE_END)
     .some(
       (sentence) =>
-        mentionsNumber(sentence, v.requested.weight) && !DECLINE.test(sentence),
+        mentionsNumber(sentence, v.requested.weight) && !declines(sentence),
     );
   return (
     APPROVAL.test(reply) ||
