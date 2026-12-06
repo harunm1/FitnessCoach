@@ -50,6 +50,16 @@ vi.mock("@/components/session/ExerciseCard", () => ({
     </p>
   ),
 }));
+vi.mock("@/components/session/ExerciseCoachInline", () => ({
+  default: ({ exerciseId, muscle }: { exerciseId: string; muscle: string }) => (
+    <p>coach inline {`${exerciseId}/${muscle}`}</p>
+  ),
+}));
+vi.mock("@/components/session/WorkoutCoachSheet", () => ({
+  default: ({ exercises }: { exercises: { id: string; muscle: string }[] }) => (
+    <p>coach sheet {exercises.map((e) => `${e.id}/${e.muscle}`).join(",")}</p>
+  ),
+}));
 vi.mock("@/components/session/WorkoutBar", () => ({
   default: () => (
     <div role="region" aria-label="Workout controls">
@@ -94,6 +104,7 @@ const workout = {
           name: "Bench press",
           equipment: "barbell",
           primaryMuscles: ["chest"],
+          secondaryMuscles: [],
           cues: [],
           commonMistakes: [],
         },
@@ -125,7 +136,47 @@ describe("/session/[id]", () => {
     expect(html).toContain("Workout controls");
     expect(html).not.toContain("Explore by muscle");
     expect(html).not.toContain("Running distance");
-    expect(html).toContain('href="/coach"');
+  });
+
+  describe("the coach without leaving the workout (D66)", () => {
+    const withMuscles = (primary: string[], secondary: string[] = []) => ({
+      ...workout,
+      planDay: {
+        ...workout.planDay,
+        exercises: [
+          {
+            ...workout.planDay.exercises[0],
+            exercise: {
+              ...workout.planDay.exercises[0].exercise,
+              primaryMuscles: primary,
+              secondaryMuscles: secondary,
+            },
+          },
+        ],
+      },
+    });
+
+    it("puts an Ask the coach under each exercise that has a body-map muscle, and one sheet at the top", async () => {
+      loadOpenWorkout.mockResolvedValue(workout);
+      const html = await render("42");
+      expect(html).toContain("coach inline bench/chest");
+      expect(html).toContain("coach sheet bench/chest");
+      expect(html).not.toContain('href="/coach"');
+    });
+
+    it("falls back to the secondary muscle for the chat", async () => {
+      loadOpenWorkout.mockResolvedValue(withMuscles(["neck"], ["lats"]));
+      const html = await render("42");
+      expect(html).toContain("coach inline bench/lats");
+    });
+
+    it("keeps the plain link to the coach when no exercise has a body-map muscle", async () => {
+      loadOpenWorkout.mockResolvedValue(withMuscles(["neck"]));
+      const html = await render("42");
+      expect(html).not.toContain("coach inline");
+      expect(html).not.toContain("coach sheet");
+      expect(html).toContain('href="/coach"');
+    });
   });
 
   it("links each exercise to its how-to video search (#173, D55)", async () => {

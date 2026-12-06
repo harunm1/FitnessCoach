@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { findExercisesForMuscle, type BodyMapExercise } from "./muscles";
+import {
+  coachMuscleFor,
+  findExercisesForMuscle,
+  type BodyMapExercise,
+} from "./muscles";
 
 const exercises: BodyMapExercise[] = [
   {
@@ -37,5 +41,20 @@ describe("findExercisesForMuscle", () => {
 
   it("returns no exercises for an unknown muscle", () => {
     expect(findExercisesForMuscle("unknown", exercises)).toEqual([]);
+  });
+});
+
+describe("coachMuscleFor (D66)", () => {
+  it("takes the first primary muscle that is on the body map", () => {
+    expect(coachMuscleFor(["Chest", "triceps"], ["shoulders"])).toBe("chest");
+  });
+
+  it("skips muscles that are not on the body map, then falls back to the secondary ones", () => {
+    expect(coachMuscleFor(["neck"], ["Lats"])).toBe("lats");
+  });
+
+  it("gives null when no muscle is on the body map", () => {
+    expect(coachMuscleFor(["neck"], ["traps"])).toBeNull();
+    expect(coachMuscleFor([], [])).toBeNull();
   });
 });
