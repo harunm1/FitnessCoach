@@ -55,6 +55,7 @@ const isCoachPost = (response: Response) =>
 // Sends one message from the coach page and waits for the saved conversation to show it.
 async function askCoach(page: Page, text: string) {
   let status = 0;
+  let body = "";
   await expect(async () => {
     await page.goto("/coach");
     await page.getByLabel("Message the coach").fill(text);
@@ -62,9 +63,11 @@ async function askCoach(page: Page, text: string) {
       timeout: SEND_ATTEMPT_MS,
     });
     await page.getByRole("button", { name: "Send", exact: true }).click();
-    status = (await posted).status();
+    const response = await posted;
+    status = response.status();
+    body = await response.text();
   }).toPass({ timeout: REPLY_TIMEOUT_MS });
-  expect(status).toBe(HTTP_OK);
+  expect(status, `coach said: ${body}`).toBe(HTTP_OK);
   const log = page.getByRole("log", { name: "Conversation with the coach" });
   await expect(log).toContainText(text, { timeout: REPLY_TIMEOUT_MS });
   return log;
