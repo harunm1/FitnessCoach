@@ -1,6 +1,7 @@
 // The model that adapts a program (D38), and how often a user may ask for it.
 import type { PlanModel } from "@/lib/coach/generatePlan";
 import { coachModel } from "@/lib/coach/providers";
+import { createProviderHealth } from "@/lib/coach/providerHealth";
 import { createAttemptLimiter } from "@/lib/coach/attemptLimit";
 import { ADAPT_TIMEOUT_MS } from "./adapt";
 
@@ -33,7 +34,13 @@ export function programModel(env: Env = process.env): PlanModel {
   const stub = env.PROGRAM_MODEL_STUB;
   if (stub && !env.VERCEL) return async () => JSON.parse(stub);
   try {
-    return coachModel(env, { retries: 0, timeoutMs: ADAPT_TIMEOUT_MS });
+    // Its own provider memory (D52): a 10 s adapt timeout must not send the next plan
+    // or chat call to the other provider.
+    return coachModel(env, {
+      retries: 0,
+      timeoutMs: ADAPT_TIMEOUT_MS,
+      health: createProviderHealth(),
+    });
   } catch (error) {
     return unavailableModel(error);
   }
