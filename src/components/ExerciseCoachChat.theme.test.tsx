@@ -11,8 +11,8 @@ vi.mock("@/app/session/bodyMapActions", () => ({
 }));
 
 const shownState: ExerciseChatActionState = {
-  status: "idle",
-  message: "",
+  status: "error",
+  message: "The coach could not answer.",
   turns: [
     { role: "USER", content: "How deep should I go?" },
     { role: "ASSISTANT", content: "Lower the bar to your chest." },
@@ -60,5 +60,12 @@ describe("ExerciseCoachChat theme colours", () => {
       name: "Ask the coach about chest",
     });
     expect(classesOf(section)).toContain("dark:bg-background");
+  });
+
+  it("lightens the error text in dark mode so it reads on the dark fill", () => {
+    render(<ExerciseCoachChat exerciseId="bench" muscle="chest" />);
+    const classes = classesOf(screen.getByText("The coach could not answer."));
+    expect(classes).toContain("text-red-800");
+    expect(classes).toContain("dark:text-red-300");
   });
 });

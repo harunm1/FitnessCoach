@@ -77,7 +77,7 @@ export default function ExerciseCoachChat({
       {state.status === "error" && (
         <p
           aria-live="polite"
-          className="mt-2 mb-0 text-sm text-red-800"
+          className="mt-2 mb-0 text-sm text-red-800 dark:text-red-300"
           role="alert"
         >
           {state.message}
