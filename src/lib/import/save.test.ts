@@ -300,3 +300,103 @@ describe("saveImport", () => {
     expect(result.skippedSets).toBe(1);
   });
 });
+
+// #281 verifier finding: a title mapped to a library exercise on one upload and kept as the
+// user's own on the next (or the reverse) is the same sets under a new id. The repair compares
+// the sets themselves, so it adds nothing; a title whose sets are not stored is still added.
+describe("saveImport repair when the choice for a title changed", () => {
+  const storedPush = (exerciseId: string) => {
+    const createdSets = vi.fn<
+      (args: { data: { exerciseId: string }[] }) => Promise<{ count: number }>
+    >(async () => ({ count: 0 }));
+    const db = {
+      workout: {
+        createManyAndReturn: vi.fn(async () => []),
+        findMany: vi.fn(async () => [
+          {
+            id: 500,
+            importKey: push.key,
+            sets: push.sets
+              .filter((set) => set.exerciseTitle === "Zercher Carry")
+              .map((set) => ({
+                exerciseId,
+                setNumber: set.setNumber,
+                reps: set.reps,
+                weightKg: set.weightKg === null ? null : String(set.weightKg),
+              })),
+          },
+        ]),
+      },
+      setLog: { createMany: createdSets },
+    } as unknown as ImportDb;
+    return { db, createdSets };
+  };
+  const added = (createdSets: { mock: { calls: unknown[][] } }) =>
+    createdSets.mock.calls.flatMap(
+      (call) => (call[0] as { data: { exerciseId: string }[] }).data,
+    );
+
+  it("mapped to a library exercise first, kept as own now: adds no second copy", async () => {
+    const { db, createdSets } = storedPush("carry");
+    const result = await saveImport(db, "user-1", [push], {
+      ...mapping,
+      "Zercher Carry": "own_user-1_0123456789abcdef",
+    });
+    expect(
+      added(createdSets).filter((row) => row.exerciseId !== "bench"),
+    ).toEqual([]);
+    expect(result.repairedSets).toBe(1); // the bench set the first upload lacked
+  });
+
+  it("kept as own first, mapped to a library exercise now: adds no second copy", async () => {
+    const { db, createdSets } = storedPush("own_user-1_0123456789abcdef");
+    await saveImport(db, "user-1", [push], {
+      ...mapping,
+      "Zercher Carry": "carry",
+    });
+    expect(
+      added(createdSets).filter((row) => row.exerciseId === "carry"),
+    ).toEqual([]);
+  });
+});
+
+// #281 delta check: a stored exercise that a title in this file still maps to is that title's
+// own sets, so it cannot stand in for a different missing title with the same reps and weight.
+describe("saveImport repair keeps a stored exercise for the title that maps to it", () => {
+  it("adds a missing title whose sets equal a present title's stored sets", async () => {
+    const bench = push.sets[0];
+    const twin: ImportWorkout = {
+      ...push,
+      sets: [bench, { ...bench, exerciseTitle: "Floor Press" }],
+    };
+    const createdSets = vi.fn<
+      (args: { data: { exerciseId: string }[] }) => Promise<{ count: number }>
+    >(async () => ({ count: 0 }));
+    const db = {
+      workout: {
+        createManyAndReturn: vi.fn(async () => []),
+        findMany: vi.fn(async () => [
+          {
+            id: 500,
+            importKey: twin.key,
+            sets: [
+              {
+                exerciseId: "bench",
+                setNumber: bench.setNumber,
+                reps: bench.reps,
+                weightKg: String(bench.weightKg),
+              },
+            ],
+          },
+        ]),
+      },
+      setLog: { createMany: createdSets },
+    } as unknown as ImportDb;
+    await saveImport(db, "user-1", [twin], {
+      ...mapping,
+      "Floor Press": "floor",
+    });
+    const added = createdSets.mock.calls.flatMap((call) => call[0].data);
+    expect(added.map((row) => row.exerciseId)).toEqual(["floor"]);
+  });
+});

@@ -17,7 +17,8 @@ import {
   type CoachContext,
 } from "./chat";
 import { checkCoachReply, type ChatMessage } from "./guardrails";
-import type { ChatStream } from "./providers";
+import { TRUNCATION_NOTE, type ChatStream } from "./providers";
+import { endsMidSentence } from "./replyEnd";
 import type { SafetyClassifier } from "./safetyScreen";
 
 // The demo fallback (D12, #59): a stored reply for the user's text, and where to hand
@@ -128,7 +129,14 @@ export async function* coachReplyStream(
           pending = pending.slice(end);
         }
       }
-      if (pending.trim()) yield* release(pending);
+      // A reply that ends mid-sentence, whatever the provider said, ends with the note (#287).
+      if (pending.trim()) {
+        yield* release(
+          endsMidSentence(sent + pending)
+            ? pending.trimEnd() + TRUNCATION_NOTE
+            : pending,
+        );
+      }
     } catch (e) {
       if (e instanceof GuardrailStop) {
         await record({ ok: false, problem: `reply check: ${e.action}` });

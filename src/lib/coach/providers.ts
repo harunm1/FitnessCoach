@@ -288,6 +288,18 @@ export const TRUNCATION_NOTE =
   " (The reply was cut short. Ask again for the rest.)";
 const CHAT_MAX_TOKENS = 600;
 
+// Only a natural stop is a finished reply (#287). Gemini's FinishReason (API reference,
+// checked 6 Dec 2026) also stops for MAX_TOKENS, SAFETY, RECITATION, OTHER, BLOCKLIST,
+// CONTINUATION and more; Groq's finish_reason is "stop" for a natural end and "length" at
+// the limit. Any other reason, present on the stream or the reply, means text may be cut.
+const GROQ_NATURAL_STOP = ["stop"];
+const GEMINI_NATURAL_STOPS = ["STOP", "FINISH_REASON_UNSPECIFIED"];
+function stoppedEarly(reason: unknown, natural: string[]): boolean {
+  return (
+    typeof reason === "string" && reason !== "" && !natural.includes(reason)
+  );
+}
+
 // The chat request bodies, shared by the plain and the streamed call so both use the
 // same settings.
 function groqChatBody(model: string, messages: CoachChatMessage[]) {
@@ -337,7 +349,7 @@ export function groqChatModel(
     return parseTextReply(
       "Groq",
       data.choices?.[0]?.message?.content,
-      data.choices?.[0]?.finish_reason === "length",
+      stoppedEarly(data.choices?.[0]?.finish_reason, GROQ_NATURAL_STOP),
     );
   };
 }
@@ -371,7 +383,7 @@ export function geminiChatModel(
     return parseTextReply(
       "Gemini",
       answer,
-      data.candidates?.[0]?.finishReason === "MAX_TOKENS",
+      stoppedEarly(data.candidates?.[0]?.finishReason, GEMINI_NATURAL_STOPS),
     );
   };
 }
@@ -806,7 +818,8 @@ async function* groqPieces(
         choices?: { delta?: { content?: unknown }; finish_reason?: unknown }[];
       }
     ).choices?.[0];
-    if (choice?.finish_reason === "length") truncated = true;
+    if (stoppedEarly(choice?.finish_reason, GROQ_NATURAL_STOP))
+      truncated = true;
     const piece = choice?.delta?.content;
     if (typeof piece === "string" && piece.trim()) sawText = true;
     if (typeof piece === "string" && piece) yield piece;
@@ -849,7 +862,8 @@ async function* geminiPieces(
         }[];
       }
     ).candidates?.[0];
-    if (candidate?.finishReason === "MAX_TOKENS") truncated = true;
+    if (stoppedEarly(candidate?.finishReason, GEMINI_NATURAL_STOPS))
+      truncated = true;
     for (const p of candidate?.content?.parts ?? []) {
       if (!p.thought && typeof p.text === "string" && p.text) {
         if (p.text.trim()) sawText = true;

@@ -4,7 +4,8 @@
 import { describe, expect, it } from "vitest";
 import type { WorkingWeight } from "@/lib/trainingProfile/types";
 import { toKg } from "@/lib/units/convert";
-import { coachReply, type CoachContext } from "./chat";
+import { coachReply, UNAVAILABLE_REPLY, type CoachContext } from "./chat";
+import type { CoachRecord } from "./coachLog";
 import { coachReplyStream } from "./chatStream";
 import type { ChatMessage } from "./guardrails";
 import type { ChatStream, CoachChatModel } from "./providers";
@@ -116,5 +117,63 @@ describe("a chat turn with a load request (D59)", () => {
     expect(out).toEqual([
       "That is far above your logged 5 x 225 lb. Try 10 x 215 lb next.",
     ]);
+  });
+});
+
+describe("the load guard's record and a failed stream (#260)", () => {
+  it("records a replaced reply as 'reply check: LOAD_JUMP', with no reply text", async () => {
+    const records: CoachRecord[] = [];
+    const { model } = stubModel(APPROVES);
+    await coachReply(model, ctx, [], ASK, undefined, {
+      log: (record) => {
+        records.push(record);
+      },
+    });
+    expect(records).toHaveLength(1);
+    expect(records[0]).toMatchObject({
+      kind: "chat",
+      outcome: "rejected",
+      problems: ["reply check: LOAD_JUMP"],
+    });
+    expect(JSON.stringify(records[0])).not.toContain("go for it");
+  });
+
+  it("records a streamed reply replaced by the guard the same way", async () => {
+    const records: CoachRecord[] = [];
+    await collect(
+      coachReplyStream(
+        streamOf("Sure, go for it! ", "10 x 500 lb is fine."),
+        ctx,
+        [],
+        ASK,
+        undefined,
+        {
+          log: (record) => {
+            records.push(record);
+          },
+        },
+      ),
+    );
+    expect(records[0]?.problems).toEqual(["reply check: LOAD_JUMP"]);
+  });
+
+  it("shows none of a held reply when the stream fails part way", async () => {
+    const records: CoachRecord[] = [];
+    const failing: ChatStream = async function* () {
+      yield "Sure, go for it! ";
+      yield "10 x 500 lb ";
+      throw new Error("connection reset");
+    };
+    const out = await collect(
+      coachReplyStream(failing, ctx, [], ASK, undefined, {
+        log: (record) => {
+          records.push(record);
+        },
+      }),
+    );
+    expect(out).toEqual([UNAVAILABLE_REPLY]);
+    expect(out.join("")).not.toContain("go for it");
+    expect(records).toHaveLength(1);
+    expect(records[0]?.outcome).toBe("error");
   });
 });

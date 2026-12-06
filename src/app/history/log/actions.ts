@@ -11,6 +11,7 @@ import { dayKey } from "@/lib/progress/dates";
 import { parsePastStrength } from "@/lib/workout/pastStrength";
 import { savePastStrength } from "@/lib/workout/savePastStrength";
 import { WEIGHT_UNIT_MESSAGE, readWeightUnit } from "@/lib/units/input";
+import { sharedOrOwn } from "@/lib/exercises/visibility";
 
 export type PastStrengthState =
   | { status: "idle" }
@@ -55,7 +56,8 @@ export async function logPastStrength(
   try {
     const ids = entry.exercises.map((exercise) => exercise.exerciseId);
     const known = await prisma.exercise.findMany({
-      where: { id: { in: ids } },
+      // Only the shared library and this user's own exercises (D65).
+      where: { AND: [{ id: { in: ids } }, sharedOrOwn(user.id)] },
       select: { id: true },
     });
     if (known.length !== ids.length) {

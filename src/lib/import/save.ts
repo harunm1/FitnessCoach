@@ -7,6 +7,7 @@
 // third upload adds nothing (live bug L4, 25 Nov 2026).
 import type { Prisma } from "@/generated/prisma/client";
 import type { ImportWorkout } from "./hevy";
+import { titlesAlreadyStored } from "./storedSets";
 
 export const IMPORT_SOURCE = "hevy-import";
 
@@ -121,14 +122,34 @@ export async function saveImport(
           select: {
             id: true,
             importKey: true,
-            sets: { select: { exerciseId: true } },
+            sets: {
+              select: {
+                exerciseId: true,
+                setNumber: true,
+                reps: true,
+                weightKg: true,
+              },
+            },
           },
         });
   const repairs = stored.flatMap(({ id, importKey, sets }) => {
     const found = importKey ? setsByKey.get(importKey) : undefined;
     if (!found) return [];
     const have = new Set(sets.map((set) => set.exerciseId));
-    return setRows(id, found.workout.startedAt, found.sets, idFor, have);
+    const missing = found.sets.filter(
+      (set) => !have.has(idFor(set.exerciseTitle) as string),
+    );
+    // A title the user mapped differently on an earlier upload is stored under another
+    // exercise: compare the sets, so the repair never adds it twice (#281).
+    const mappedIds = new Set(
+      found.sets.map((set) => idFor(set.exerciseTitle) as string),
+    );
+    const covered = titlesAlreadyStored(
+      missing,
+      sets.filter((set) => !mappedIds.has(set.exerciseId)),
+    );
+    const toAdd = missing.filter((set) => !covered.has(set.exerciseTitle));
+    return setRows(id, found.workout.startedAt, toAdd, idFor);
   });
   const repairedWorkouts = new Set(repairs.map((row) => row.workoutId)).size;
 

@@ -104,8 +104,49 @@ describe("loadHistoryPage", () => {
       minutes: 50,
       sets: 12,
       imported: false,
+      run: null,
     });
     expect(page.rows[1]).toMatchObject({ name: "Leg day", imported: true });
+  });
+
+  it("gives a run its distance and time, so the card can show pace", async () => {
+    workout.findMany.mockResolvedValue([
+      {
+        id: 3,
+        startedAt: start,
+        finishedAt: end,
+        source: "live",
+        notes: null,
+        distanceKm: { toString: () => "5.2" },
+        durationSeconds: 1560,
+        planDay: null,
+        _count: { sets: 0 },
+      },
+    ]);
+    const page = await loadHistoryPage("session-owner", 1);
+    expect(page.rows[0]).toMatchObject({
+      name: "Run",
+      sets: 0,
+      run: { distanceKm: 5.2, seconds: 1560 },
+    });
+  });
+
+  it("keeps a run's distance when its time was never recorded", async () => {
+    workout.findMany.mockResolvedValue([
+      {
+        id: 4,
+        startedAt: start,
+        finishedAt: end,
+        source: "live",
+        notes: null,
+        distanceKm: { toString: () => "5" },
+        durationSeconds: null,
+        planDay: null,
+        _count: { sets: 0 },
+      },
+    ]);
+    const page = await loadHistoryPage("session-owner", 1);
+    expect(page.rows[0].run).toEqual({ distanceKm: 5, seconds: null });
   });
 
   it("has no next page when the extra row is missing", async () => {

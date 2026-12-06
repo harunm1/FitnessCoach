@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { parseReportedJoints } from "@/lib/coach/jointSubstitutions";
 import type { CategorisedExercise, VerifyProfile } from "@/lib/coach/verify";
 import type { AdaptAbout } from "./adapt";
+import { SHARED_EXERCISES } from "@/lib/exercises/visibility";
 
 export type ProgramContext = {
   profile: VerifyProfile;
@@ -23,6 +24,7 @@ export async function loadProgramContext(
   });
   if (!user?.profile) return null;
   const library = await prisma.exercise.findMany({
+    where: SHARED_EXERCISES, // plans use the shared library only (D65)
     select: {
       id: true,
       name: true,

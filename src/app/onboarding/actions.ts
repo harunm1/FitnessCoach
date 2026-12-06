@@ -16,6 +16,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import type { PlanInput } from "@/lib/coach/schema";
 import { quizProgram } from "@/lib/programs/quizProgram";
 import { programToPlanData } from "@/lib/programs/save";
+import { SHARED_EXERCISES } from "@/lib/exercises/visibility";
 
 export async function saveQuizProfile(
   _previousState: QuizActionState,
@@ -42,6 +43,7 @@ export async function saveQuizProfile(
 
   try {
     const rows = await prisma.exercise.findMany({
+      where: SHARED_EXERCISES, // plans use the shared library only (D65)
       select: {
         id: true,
         category: true,
