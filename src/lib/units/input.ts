@@ -29,7 +29,10 @@ export function readDistanceUnit(formData: FormData): DistanceUnit | null {
   return posted === null ? "KM" : parseDistanceUnit(posted);
 }
 
-function typedNumber(raw: unknown): number | null {
+// A typed number, or null for anything else: "225", " 102.5 " and "102,5" are numbers;
+// "", "12kg" and "1e3" are not. Shared with the plate helper (D53) so it reads the box
+// the way saving does.
+export function typedNumber(raw: unknown): number | null {
   if (typeof raw !== "string" || !PLAIN_NUMBER.test(raw)) return null;
   return Number(raw.trim().replace(",", "."));
 }

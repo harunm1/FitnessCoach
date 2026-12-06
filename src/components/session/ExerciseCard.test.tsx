@@ -262,4 +262,20 @@ describe("ExerciseCard", () => {
     fireEvent.change(select, { target: { value: "0" } });
     expect(window.localStorage.getItem("fc.rest.bench")).toBe("0");
   });
+
+  it("shows the plates for the next set's weight on a barbell lift (D53)", () => {
+    render(<ExerciseCard {...base} />);
+    expect(screen.getByText("Plates and warm-up")).toBeTruthy();
+    // Set 1 starts at last time's 60 kg: 20 kg a side on the 20 kg bar.
+    expect(screen.getByText("Each side: 20 kg")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Weight (kg) for set 1"), {
+      target: { value: "100" },
+    });
+    expect(screen.getByText("Each side: 25 + 15 kg")).toBeTruthy();
+  });
+
+  it("has no plate helper for a lift that is not on a barbell", () => {
+    render(<ExerciseCard {...base} equipment="dumbbell" />);
+    expect(screen.queryByText("Plates and warm-up")).toBeNull();
+  });
 });

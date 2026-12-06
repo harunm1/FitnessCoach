@@ -35,6 +35,7 @@ import {
   useDeviceValue,
 } from "@/lib/workout/useDeviceValue";
 import { useCheckIn } from "./CheckInPanel";
+import PlateHelper from "./PlateHelper";
 import SetTable, { type SetDraft } from "./SetTable";
 
 type ExerciseCardProps = {
@@ -238,6 +239,11 @@ export default function ExerciseCard(props: ExerciseCardProps) {
         rowCount={rowCount}
         rows={merged.rows}
         weightUnit={props.weightUnit}
+      />
+      <PlateHelper
+        equipment={props.equipment}
+        unit={props.weightUnit}
+        weightText={draftFor(merged.nextSetNumber).weight}
       />
       <div className="flex gap-3">
         <button
