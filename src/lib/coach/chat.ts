@@ -42,6 +42,30 @@ import {
   replyApprovesJump,
   type LoadVerdict,
 } from "./loadGuard";
+import {
+  asksAboutOwnDay,
+  namedDay,
+  pastDayLines,
+  type WorkoutDay,
+} from "./pastDay";
+
+// The lines for a day the message names (D60), or none: the message names no day, or the
+// context carries no workout days. Exercise names can come from imports, so each line goes
+// through asData like other user-supplied text: one line, no quotes, capped.
+function pastDayFacts(ctx: CoachContext, text: string): string[] {
+  if (!ctx.workoutDays || !ctx.today || !ctx.memoryFrom) return [];
+  const day = namedDay(text, ctx.today);
+  return day === null
+    ? []
+    : pastDayLines(
+        day,
+        ctx.workoutDays,
+        ctx.workingWeights ?? [],
+        ctx.weightUnit ?? "KG",
+        ctx.memoryFrom,
+        ctx.today,
+      ).map(asData);
+}
 import { screenUserMessage, type SafetyClassifier } from "./safetyScreen";
 import { asksForVideo, COACH_VIDEO_REPLY } from "../exercises/videoLink";
 import type { ToolResult } from "./tools/types";
@@ -81,6 +105,11 @@ export type CoachContext = {
   // user's: they come from the session's user id only.
   workingWeights?: WorkingWeight[];
   weightUnit?: WeightUnit;
+  // Coach memory by date (D60): the same user's workout days, today's day and the first day
+  // they cover, all as "2026-10-24". Only a day the message names reaches the prompt.
+  workoutDays?: WorkoutDay[];
+  today?: string;
+  memoryFrom?: string;
   // Today's or the next session, as short lines such as "Bench press 3 x 10".
   sessionLines: string[];
   // The wording style the user chose (#80, D57); absent means the default.
@@ -429,15 +458,21 @@ export async function prepareTurn(
     guard.action === "ALLOW" || guard.action === "OFF_TOPIC";
   if (allowedOrOffTopic && asksForVideo(text)) return fixed(COACH_VIDEO_REPLY);
   // Only the off-topic redirect is relaxed for an in-context follow-up; crisis,
-  // red-flag, pain, diagnosis, eating, self-worth and nutrition replies stand.
-  const followUp = guard.action === "OFF_TOPIC" && isFollowUp(text, recent);
+  // red-flag, pain, diagnosis, eating, self-worth and nutrition replies stand. A question about
+  // the user's own training on a named day ("What did I do on 24 Oct?", D60) is on topic too.
+  const followUp =
+    guard.action === "OFF_TOPIC" &&
+    (isFollowUp(text, recent) || asksAboutOwnDay(text, ctx.today));
   if (guard.action !== "ALLOW" && !followUp) return fixed(guard.reply);
 
   // Built before the call, outside its catch: a bug here is the app's, not a provider's.
   const verdict =
     judgeLoad(text, ctx.workingWeights ?? [], ctx.weightUnit ?? "KG") ??
     undefined;
-  const facts = verdict ? loadFactLines(verdict) : [];
+  const facts = [
+    ...(verdict ? loadFactLines(verdict) : []),
+    ...pastDayFacts(ctx, text),
+  ];
   return {
     messages: buildChatMessages(
       buildCoachSystemPrompt(ctx, facts),
