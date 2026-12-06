@@ -31,25 +31,24 @@ import ExerciseCoachChat from "./ExerciseCoachChat";
 afterEach(cleanup);
 
 const GREEN_ACCENT = "bg-[#245c43]";
-// A fixed light background class. Matches "bg-white" and "bg-[#f5f6f2]"; rejects
-// "bg-foreground/10" and the green accent "bg-[#245c43]" (the theme remaps that one).
-// Tester: https://regex101.com/?regex=%5Ebg-(white%7C%5C%5B%23%5B0-9a-f%5D%2B%5C%5D)%24&flags=&testString=bg-white%0Abg-%5B%23f5f6f2%5D
-const FIXED_BACKGROUND = /^bg-(white|\[#[0-9a-f]+\])$/;
+// A fixed background class, with or without a variant prefix. Matches "bg-white",
+// "hover:bg-[#F5F6F2]" and "bg-neutral-50"; rejects "bg-foreground/10" and "bg-background".
+// Tester: https://regex101.com/?regex=%5E(%3F%3A%5Ba-z-%5D%2B%3A)*bg-(white%7C%5C%5B%23%5B0-9a-f%5D%2B%5C%5D%7C(%3F!foreground%7Cbackground%7Cmuted%7Ccard)%5Ba-z%5D%2B-%5Cd%2B)%24&flags=i&testString=hover%3Abg-white%0Abg-neutral-50
+const FIXED_BACKGROUND =
+  /^(?:[a-z-]+:)*bg-(white|\[#[0-9a-f]+\]|(?!foreground|background|muted|card)[a-z]+-\d+)$/i;
 
-function renderInDark() {
-  return render(
-    <div className="dark" data-theme="dark">
-      <ExerciseCoachChat exerciseId="bench" muscle="chest" />
-    </div>,
-  );
+// The theme is applied by CSS, which jsdom does not run, so these tests check the class names
+// the chat uses (theme tokens, not fixed colours), not a rendered contrast.
+function renderChat() {
+  return render(<ExerciseCoachChat exerciseId="bench" muscle="chest" />);
 }
 
 const classesOf = (element: Element) =>
   (element.getAttribute("class") ?? "").split(" ");
 
-describe("ExerciseCoachChat in dark mode", () => {
+describe("ExerciseCoachChat uses theme tokens, not fixed colours", () => {
   it("shows the user's own question on a theme-token bubble with theme text", () => {
-    renderInDark();
+    renderChat();
     const bubble = screen.getByText(QUESTION).closest("li");
     expect(bubble).not.toBeNull();
     const classes = classesOf(bubble as Element);
@@ -59,7 +58,7 @@ describe("ExerciseCoachChat in dark mode", () => {
   });
 
   it("gives the question box the theme background, not white", () => {
-    renderInDark();
+    renderChat();
     const box = screen.getByRole("textbox", {
       name: "Ask a question about chest",
     });
@@ -69,8 +68,17 @@ describe("ExerciseCoachChat in dark mode", () => {
     expect(classes).not.toContain("bg-white");
   });
 
+  it("the background pattern catches prefixed, upper-case and palette classes", () => {
+    for (const bad of ["hover:bg-white", "bg-[#F5F6F2]", "bg-neutral-50"]) {
+      expect(FIXED_BACKGROUND.test(bad)).toBe(true);
+    }
+    for (const fine of ["bg-foreground/10", "bg-background", "bg-muted"]) {
+      expect(FIXED_BACKGROUND.test(fine)).toBe(false);
+    }
+  });
+
   it("uses no fixed light background anywhere in the chat", () => {
-    renderInDark();
+    renderChat();
     const section = screen.getByRole("region", {
       name: "Ask the coach about chest",
     });
