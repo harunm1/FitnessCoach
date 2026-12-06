@@ -101,6 +101,46 @@ describe("progress photos page", () => {
     );
   });
 
+  it("offers to compare two progress photos, and leaves form photos out of the lists (D63)", async () => {
+    findMany.mockResolvedValue([
+      {
+        ...photoRows(1)[0],
+        id: 1,
+        kind: "PROGRESS",
+        takenAt: new Date("2026-11-12T17:00:00Z"),
+        exercise: null,
+      },
+      {
+        ...photoRows(1)[0],
+        id: 2,
+        kind: "PROGRESS",
+        takenAt: new Date("2026-10-01T17:00:00Z"),
+        exercise: null,
+      },
+      {
+        ...photoRows(1)[0],
+        id: 3,
+        kind: "FORM",
+        takenAt: new Date("2026-09-05T17:00:00Z"),
+        exercise: { name: "Barbell Squat" },
+      },
+    ]);
+    const html = await render();
+    expect(html).toContain("Compare two photos");
+    expect(html).toContain("Earlier photo");
+    // Each progress photo is listed twice, once per list; the form photo not at all.
+    expect(html.split('<option value="1">').length - 1).toBe(2);
+    expect(html).not.toContain('<option value="3">');
+  });
+
+  it("offers no comparison with only one progress photo", async () => {
+    findMany.mockResolvedValue([
+      { ...photoRows(1)[0], id: 1, kind: "PROGRESS", exercise: null },
+      { ...photoRows(1)[0], id: 2, kind: "FORM", exercise: { name: "Squat" } },
+    ]);
+    expect(await render()).not.toContain("Compare two photos");
+  });
+
   it("loads only the signed-in user's photos, newest first", async () => {
     await render();
     expect(findMany).toHaveBeenCalledWith(
