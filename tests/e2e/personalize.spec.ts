@@ -135,6 +135,13 @@ test("the Coach page offers Personalize with the coach, and a plan that passes t
     expect(await activePlan(db, userId)).toEqual([
       { name: STUB_PLAN_NAME, source: "COACH" },
     ]);
+
+    // The success message links to the plan: Programs, with the active folder open.
+    await page.getByRole("link", { name: "See your new plan" }).click();
+    await expect(page).toHaveURL(/\/programs#your-programs$/);
+    await expect(
+      page.locator("details", { hasText: STUB_PLAN_NAME }).first(),
+    ).toHaveAttribute("open", "");
   } finally {
     await cleanUp(db, prefix);
   }

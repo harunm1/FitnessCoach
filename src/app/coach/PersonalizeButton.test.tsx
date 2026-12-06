@@ -26,6 +26,31 @@ describe("PersonalizeButton", () => {
     );
   });
 
+  // The success message promises a new plan, so it says where to read it: Programs, where the
+  // active plan's folder is already open.
+  it("links a saved plan to the Programs page, plan folder open", async () => {
+    action.mockResolvedValue({ status: "saved", message: "New plan saved." });
+    render(<PersonalizeButton />);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Personalize with the coach" }),
+    );
+    await screen.findByRole("status");
+    const link = screen.getByRole("link", { name: "See your new plan" });
+    expect(link.getAttribute("href")).toBe("/programs#your-programs");
+  });
+
+  it("offers no plan link when the current plan was kept or the request failed", async () => {
+    action.mockResolvedValue({ status: "kept", message: "Your plan stays." });
+    render(<PersonalizeButton />);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Personalize with the coach" }),
+    );
+    await screen.findByText("Your plan stays.");
+    expect(
+      screen.queryByRole("link", { name: "See your new plan" }),
+    ).toBeNull();
+  });
+
   // A plan takes seconds to write; the button must not take a second tap meanwhile.
   it("disables itself and says the coach is writing while the action runs", async () => {
     let finish: (state: unknown) => void = () => {};
