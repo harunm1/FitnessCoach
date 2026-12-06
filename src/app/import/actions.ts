@@ -10,11 +10,9 @@ import { MAX_IMPORT_BYTES, parseHevyCsv } from "@/lib/import/hevy";
 import type { ImportWorkout } from "@/lib/import/hevy";
 import { matchExercises, type LibraryName } from "@/lib/import/match";
 import { buildImportReport, type ImportReport } from "@/lib/import/report";
-import {
-  countRepairable,
-  saveImport,
-  type ImportResult,
-} from "@/lib/import/save";
+import { saveImportKeepingOwn } from "@/lib/import/ownExercises";
+import { countRepairable, type ImportResult } from "@/lib/import/save";
+import { sharedOrOwn } from "@/lib/exercises/visibility";
 import { prisma } from "@/lib/prisma";
 import { dayKey } from "@/lib/progress/dates";
 
@@ -36,7 +34,7 @@ export type ImportState =
       status: "preview";
       summary: ImportSummary;
       unmatched: string[];
-      moreUnmatched: number; // names beyond the ones shown; their sets are skipped
+      moreUnmatched: number; // names beyond the ones shown; kept as own exercises (D65)
       library: LibraryName[];
     }
   | { status: "saved"; result: ImportResult; report: ImportReport };
@@ -113,7 +111,10 @@ export async function importWorkouts(
   const { workouts } = read;
 
   try {
+    // The shared library and this user's own exercises (D65), so a title kept by an
+    // earlier upload matches its own row again instead of making a second one.
     const library = await prisma.exercise.findMany({
+      where: sharedOrOwn(user.id),
       select: { id: true, name: true },
       orderBy: { name: "asc" },
     });
@@ -123,13 +124,15 @@ export async function importWorkouts(
     const { matched, unmatched } = matchExercises(titles, library);
 
     if (formData.get("intent") === "save") {
-      const mapping = {
+      const chosen = {
         ...chosenMapping(formData, new Set(unmatched), library),
         ...matched,
       };
-      // A large file can take longer than Prisma's default 5 seconds.
-      const result = await prisma.$transaction(
-        (tx) => saveImport(tx, user.id, workouts, mapping),
+      // Every unmatched title the user did not map becomes their own exercise (D65), in
+      // the same transaction as the sets. A large file can take longer than Prisma's
+      // default 5 seconds.
+      const { result, keptAsOwn, mapping } = await prisma.$transaction(
+        (tx) => saveImportKeepingOwn(tx, user.id, workouts, chosen, unmatched),
         { timeout: SAVE_TIMEOUT_MS },
       );
       revalidatePath("/progress");
@@ -138,6 +141,7 @@ export async function importWorkouts(
         skippedRows: read.skippedRows,
         unmatched,
         mapping,
+        keptAsOwn,
       });
       return { status: "saved", result, report };
     }

@@ -53,14 +53,14 @@ export function ImportPreview({
             Exercises we could not match
           </legend>
           <p className="text-xs text-foreground/70">
-            Pick the library exercise each one is, or skip it and its sets are
-            left out.
+            Pick the library exercise each one is, or keep it as your own
+            exercise with all its sets.
           </p>
           {moreUnmatched > 0 && (
             <p className="text-xs text-foreground/70">
               {moreUnmatched} more{" "}
-              {moreUnmatched === 1 ? "name is" : "names are"} not shown; their
-              sets are skipped.
+              {moreUnmatched === 1 ? "name is" : "names are"} not shown; they
+              are kept as your own exercises.
             </p>
           )}
           {unmatched.map((title, index) => (
@@ -75,7 +75,7 @@ export function ImportPreview({
                 defaultValue=""
                 className="w-full min-w-0 border border-foreground/30 bg-background px-2 py-2"
               >
-                <option value="">Skip these sets</option>
+                <option value="">Keep as my own exercise</option>
                 {library.map((exercise) => (
                   <option key={exercise.id} value={exercise.id}>
                     {exercise.name}
@@ -153,6 +153,13 @@ export function ImportResultPanel({
         <p className="text-sm text-foreground/70">
           {plural(result.alreadyImported, "workout")}{" "}
           {result.alreadyImported === 1 ? "was" : "were"} already imported.
+        </p>
+      )}
+      {report.ownNames.length > 0 && (
+        <p className="text-sm text-foreground/70">
+          Kept as your own exercises: {report.ownNames.join(", ")}
+          {report.moreOwnNames > 0 && ` and ${report.moreOwnNames} more`}. Only
+          you see them.
         </p>
       )}
       {hasLeftOut && (

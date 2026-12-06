@@ -7,6 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { dayKey } from "@/lib/progress/dates";
 import { loadUnitPrefs } from "@/lib/units/prefs";
 import { navAvatar } from "../avatar";
+import { sharedOrOwn } from "@/lib/exercises/visibility";
 
 // The form's default day is today, so build the page on every visit.
 export const dynamic = "force-dynamic";
@@ -38,6 +39,7 @@ export default async function LogPastWorkoutPage({
   const exercises =
     type === "strength"
       ? await prisma.exercise.findMany({
+          where: sharedOrOwn(user.id), // the library and this user's own (D65)
           select: { id: true, name: true },
           orderBy: { name: "asc" },
         })

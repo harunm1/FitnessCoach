@@ -18,6 +18,7 @@ import {
   readWeightUnit,
   weightFieldToKg,
 } from "@/lib/units/input";
+import { sharedOrOwn } from "@/lib/exercises/visibility";
 
 export type PhotoActionState = {
   status: "idle" | "saved" | "deleted" | "error";
@@ -103,7 +104,8 @@ export async function uploadProgressPhoto(
     // Checked before the file is stored, so a made-up exercise leaves nothing behind.
     if (kind.exerciseId) {
       const exercise = await prisma.exercise.findUnique({
-        where: { id: kind.exerciseId },
+        // Another user's own exercise counts as made up (D65).
+        where: { id: kind.exerciseId, AND: [sharedOrOwn(user.id)] },
         select: { id: true },
       });
       if (!exercise) return { status: "error", message: EXERCISE_MESSAGE };

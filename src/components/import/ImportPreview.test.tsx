@@ -33,7 +33,8 @@ describe("ImportPreview", () => {
     expect(html).toContain('value="save"');
   });
 
-  it("offers a select with a skip option for each unmatched name", () => {
+  // D65 (#281): an unmatched name is kept as the user's own exercise unless they pick one.
+  it("offers a select for each unmatched name, defaulting to keeping it as the user's own", () => {
     const html = renderToStaticMarkup(
       <ImportPreview
         summary={summary}
@@ -44,7 +45,8 @@ describe("ImportPreview", () => {
     expect(html).toContain('name="title_0"');
     expect(html).toContain('value="Zercher Carry"');
     expect(html).toContain('name="map_0"');
-    expect(html).toContain("Skip these sets");
+    expect(html).toContain("Keep as my own exercise");
+    expect(html).not.toContain("Skip these sets");
     expect(html).toContain("Farmers Walk");
   });
 
@@ -130,6 +132,8 @@ describe("ImportResultPanel", () => {
           skippedTimedSets: 0,
           skippedNames: [],
           moreSkippedNames: 0,
+          ownNames: [],
+          moreOwnNames: 0,
         }}
       />,
     );
@@ -152,6 +156,8 @@ describe("ImportResultPanel", () => {
           skippedTimedSets: 0,
           skippedNames: [],
           moreSkippedNames: 0,
+          ownNames: [],
+          moreOwnNames: 0,
         }}
       />,
     );
@@ -167,6 +173,8 @@ const report = {
   skippedTimedSets: 868,
   skippedNames: ["Zercher Carry", "Odd Lift"],
   moreSkippedNames: 0,
+  ownNames: [],
+  moreOwnNames: 0,
 };
 const result = {
   imported: 168,
@@ -217,6 +225,8 @@ describe("ImportResultPanel report", () => {
           skippedTimedSets: 0,
           skippedNames: [],
           moreSkippedNames: 0,
+          ownNames: [],
+          moreOwnNames: 0,
         }}
       />,
     );
@@ -226,5 +236,29 @@ describe("ImportResultPanel report", () => {
   it("takes focus when it appears, so the page cannot look as if it silently reset", () => {
     render(<ImportResultPanel result={result} report={report} />);
     expect(document.activeElement).toBe(screen.getByRole("status"));
+  });
+
+  // D65 (#281): the panel says which titles became the user's own exercises.
+  it("names the titles kept as the user's own exercises, and how many more", () => {
+    render(
+      <ImportResultPanel
+        result={{ ...result, skippedSets: 0 }}
+        report={{
+          ...report,
+          skippedNames: [],
+          ownNames: ["Cable Y Raise", "Zercher Carry"],
+          moreOwnNames: 3,
+        }}
+      />,
+    );
+    const text = screen.getByRole("status").textContent ?? "";
+    expect(text).toContain("Kept as your own exercises");
+    expect(text).toContain("Cable Y Raise, Zercher Carry");
+    expect(text).toContain("and 3 more");
+  });
+
+  it("says nothing about own exercises when none were made", () => {
+    render(<ImportResultPanel result={result} report={report} />);
+    expect(screen.queryByText(/your own exercises/i)).toBeNull();
   });
 });

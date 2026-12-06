@@ -111,6 +111,8 @@ describe("loadPersonalizeInputs", () => {
     });
     await loadPersonalizeInputs(db as never, "owner");
     expect(db.exercise.findMany).toHaveBeenCalledWith({
+      // Plans are built from the shared library only (D65, #281).
+      where: { ownerId: null },
       select: expect.objectContaining({ id: true, name: true, category: true }),
     });
   });

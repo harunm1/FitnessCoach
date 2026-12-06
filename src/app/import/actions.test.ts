@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { requireUser, revalidatePath, database } = vi.hoisted(() => {
   const database = {
-    exercise: { findMany: vi.fn() },
+    exercise: { findMany: vi.fn(), createMany: vi.fn() },
     workout: { findMany: vi.fn(), createManyAndReturn: vi.fn() },
     setLog: { createMany: vi.fn() },
     $transaction: vi.fn(),
@@ -20,6 +20,8 @@ vi.mock("@/lib/auth/session", () => ({ requireUser }));
 vi.mock("@/lib/prisma", () => ({ prisma: database }));
 vi.mock("next/cache", () => ({ revalidatePath }));
 import { importWorkouts } from "./actions";
+import { sharedOrOwn } from "@/lib/exercises/visibility";
+import { ownExerciseId } from "@/lib/import/ownExercises";
 
 const fixture = readFileSync("tests/fixtures/hevy-export.csv", "utf8");
 const idle = { status: "idle" as const };
@@ -50,6 +52,7 @@ beforeEach(() => {
       data.map((row, index) => ({ id: index + 1, importKey: row.importKey })),
   );
   database.setLog.createMany.mockResolvedValue({ count: 0 });
+  database.exercise.createMany.mockResolvedValue({ count: 0 });
 });
 
 describe("importWorkouts", () => {
@@ -177,7 +180,7 @@ describe("importWorkouts", () => {
     expect(revalidatePath).toHaveBeenCalledWith("/progress");
   });
 
-  it("reports what the save left out: warm-ups, timed sets and the names it could not match", async () => {
+  it("reports what the save left out, and the names it kept as the user's own exercises (D65)", async () => {
     const csv = [
       "title,start_time,end_time,exercise_title,set_type,weight_kg,reps,duration_seconds",
       '"A","20 Jun 2024, 18:30","20 Jun 2024, 19:00","Face Pull (Cable)","warmup","10","15",""',
@@ -194,13 +197,17 @@ describe("importWorkouts", () => {
       report: {
         skippedWarmups: 1,
         skippedTimedSets: 1,
-        skippedNames: ["Zercher Carry"],
+        skippedNames: [],
         moreSkippedNames: 0,
+        ownNames: ["Zercher Carry"],
+        moreOwnNames: 0,
       },
     });
   });
 
-  it("skips a name left unmapped, and ignores an id that is not in the library", async () => {
+  // #281: an unmatched title the user did not map used to be dropped with its sets. It is
+  // now kept as the importer's own exercise, and a forged id still maps nothing.
+  it("keeps a name left unmapped as the user's own exercise, with all its sets", async () => {
     const state = await importWorkouts(
       idle,
       form({
@@ -212,8 +219,41 @@ describe("importWorkouts", () => {
     );
     expect(state).toMatchObject({
       status: "saved",
-      result: { sets: 4, skippedSets: 1 },
+      result: { sets: 5, skippedSets: 0 },
     });
+    const ownId = ownExerciseId("user-1", "Zercher Carry");
+    const rows = database.exercise.createMany.mock.calls[0][0].data;
+    expect(rows).toEqual([
+      expect.objectContaining({
+        id: ownId,
+        name: "Zercher Carry",
+        ownerId: "user-1",
+      }),
+    ]);
+    const sets = database.setLog.createMany.mock.calls[0][0].data;
+    expect(
+      sets.filter((row: { exerciseId: string }) => row.exerciseId === ownId),
+    ).toHaveLength(1);
+  });
+
+  it("matches and lists only the shared library and this user's own exercises", async () => {
+    await importWorkouts(idle, form({ intent: "preview", file: csvFile() }));
+    expect(database.exercise.findMany.mock.calls[0][0].where).toEqual(
+      sharedOrOwn("user-1"),
+    );
+  });
+
+  it("makes no own exercise when every unmatched title is mapped", async () => {
+    await importWorkouts(
+      idle,
+      form({
+        intent: "save",
+        file: csvFile(),
+        title_0: "Zercher Carry",
+        map_0: "carry",
+      }),
+    );
+    expect(database.exercise.createMany).not.toHaveBeenCalled();
   });
 
   it("lets a forged form field change neither a matched title nor another user's data", async () => {

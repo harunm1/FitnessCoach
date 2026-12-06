@@ -14,6 +14,7 @@ import { requireUser } from "@/lib/auth/session";
 import { requireTier } from "@/lib/auth/access";
 import { COACH_TIERS } from "@/lib/auth/tier";
 import { prisma } from "@/lib/prisma";
+import { SHARED_EXERCISES } from "@/lib/exercises/visibility";
 
 export async function askExerciseCoach(
   selectedMuscle: string,
@@ -68,7 +69,7 @@ export async function askExerciseCoach(
 
   try {
     const exercise = await prisma.exercise.findUnique({
-      where: { id: exerciseId },
+      where: { id: exerciseId, ...SHARED_EXERCISES }, // library only (D65)
       select: {
         id: true,
         name: true,

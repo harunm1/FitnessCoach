@@ -10,6 +10,7 @@ import { parseReportedJoints, type Joint } from "./jointSubstitutions";
 import { cadenceOf } from "@/lib/plans/deloadSchedule";
 import type { PersonalizeInputs } from "./personalize";
 import { strengthDayCount, type WeekSlot } from "./personalizeWeek";
+import { SHARED_EXERCISES } from "@/lib/exercises/visibility";
 
 type Database = {
   profile: Pick<PrismaClient["profile"], "findUnique">;
@@ -64,6 +65,7 @@ export async function loadPersonalizeInputs(
 
   // The prompt lists names (buildPlanPrompt), so the name is selected with the id.
   const everyExercise = await database.exercise.findMany({
+    where: SHARED_EXERCISES, // plans use the shared library only (D65)
     select: {
       id: true,
       name: true,

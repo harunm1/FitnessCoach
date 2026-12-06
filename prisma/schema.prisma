@@ -64,6 +64,8 @@ model User {
   bodyWeights   BodyWeight[]
   coachEvents   CoachEvent[]
   exports       DataExport[]
+  // Exercises kept from an import that matched no library entry (D65, #281).
+  ownExercises  Exercise[]
 }
 
 // ---------------------------------------------------------------------------
@@ -150,6 +152,14 @@ model Exercise {
   setLogs       SetLog[]
   messages      Message[]
   formPhotos    ProgressPhoto[]
+
+  // Null for the shared library; a user's id for a Hevy title that matched no library
+  // exercise, kept as that user's own (D65, #281). Only that user ever reads the row:
+  // src/lib/exercises/visibility.ts holds the two filters every read uses.
+  ownerId String?
+  owner   User?   @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@index([ownerId])
 }
 
 // ---------------------------------------------------------------------------
