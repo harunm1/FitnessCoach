@@ -4,7 +4,7 @@ This is the long version of the report. The submitted report is the root [README
 
 ## Video Demo
 
-The video demo can be accessed via [this link](https://drive.google.com/file/d/1CufkvrB7_6prBmX5YGTl7x68Zj4Z90YT/view?usp=sharing).
+The video demo can be accessed via [this link](https://drive.google.com/file/d/10ByScwT1HHhia__5VaA2rxucpY0QnjBT/view?usp=sharing).
 
 ## 1. Team Information
 
@@ -15,7 +15,7 @@ The video demo can be accessed via [this link](https://drive.google.com/file/d/1
 | Shubham Panchal   | 1012431067     | s.panchal@mail.utoronto.ca         | [@shubham2110-lab](https://github.com/shubham2110-lab) |
 | Nabeegh Khan      | 1001388152     | nabeegh.khan@mail.utoronto.ca      | [@nabeegh-khan](https://github.com/nabeegh-khan)       |
 
-Source: `README.md` team table. [TODO: each member: confirm your email is active.]
+Source: `README.md` team table.
 
 ## 2. Motivation
 
@@ -144,13 +144,13 @@ The [feature evidence audit](FEATURE_AUDIT.md) checks every row against the reco
 
    ![Plan name and scheduled day in an active workout, with account identity omitted](../img/user-guide-plan.png)
 
-3. **Personalize with the coach.** Open Coach (trial, pro or admin accounts) and select **Personalize with the coach**. The button shows that it is working, then a message says the coach wrote a new plan that passed every check, or that your current plan stays. Open Session to see the plan. The button appears once the quiz has been saved; it builds gym plans only, so a non-gym profile gets a message and keeps its current plan. Screenshot: [TODO: Nabeegh].
+3. **Personalize with the coach.** Open Coach (trial, pro or admin accounts) and select **Personalize with the coach**. The button shows that it is working, then a message says the coach wrote a new plan that passed every check, or that your current plan stays. Open Session to see the plan. The button appears once the quiz has been saved; it builds gym plans only, so a non-gym profile gets a message and keeps its current plan.
 
 4. **Log a session.** On Session, select **Start workout** (or **Start next workout**). For each strength exercise, enter reps and weight if applicable, then tap the checkmark to log the set. Saved sets appear in the table and start the rest countdown; pause or adjust the timer as needed. Select **Finish workout** in the fixed bottom bar to save completion and duration. To log a run, open **Progress** → **Log a run**, enter the date, distance and time (`h:mm:ss`), optionally add effort and a note, then select **Save run**. A run can complete the next planned run day; manual run logging does not use **Finish workout**.
 
    ![Set-entry table for a workout exercise](../img/user-guide-session.png)
 
-5. **Ask the coach.** Open Coach (trial, pro or admin accounts), type a question about your plan, or tap a muscle on the body map in the session screen. The reply streams in; if the coach cannot answer safely, a fixed message appears instead and nothing is lost. Free accounts see a message that the coach needs the trial. Screenshot: [TODO: Nabeegh].
+5. **Ask the coach.** Open Coach (trial, pro or admin accounts), type a question about your plan, or tap a muscle on the body map in the session screen. The reply streams in; if the coach cannot answer safely, a fixed message appears instead and nothing is lost. Free accounts see a message that the coach needs the trial.
 
 6. **Progress and photos.** Open **Progress** from the nav bar. The top shows your weekly streaks and a calendar of finished workouts; tap a day to see its sets and runs. Below it, the body map and list show which muscles you trained this month. Runs you log (step 4) appear under **Latest runs** with their pace. To log your weight, choose the day, enter your weight and choose **Save weight**; the chart updates. Open **Photos**, choose **Progress photo** or **Form photo** (a form photo can name its exercise), then **Take photo** or **Choose File**, add an optional weight and note, and choose **Upload photo**. Tap a photo to see it full size or download it. To export your data, open **Account**, then **Open Your data**, and choose a CSV export or **Make the monthly report (PDF)**; it appears under **Your exports** with a **Download** link. Photos and exports are stored privately in R2, and only their keys are saved in the database.
 
@@ -165,8 +165,6 @@ The [feature evidence audit](FEATURE_AUDIT.md) checks every row against the reco
    ![Body weight form and chart](../img/user-guide-weight.png)
 
    ![Photo upload form](../img/user-guide-photo-upload.png)
-
-   [TODO: Nabeegh: a saved-photo screenshot that shows no person; `docs/img/user-guide-exports.png` shows one and is not used.]
 
    ![Your data page with export buttons and past exports](../img/user-guide-photo-saved.png)
 
@@ -212,13 +210,13 @@ On macOS or Linux use `cp .env.example .env`. The expected local `DATABASE_URL` 
 
 **Tests.** `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test` (unit), `npm run test:integration` (needs `TEST_DATABASE_URL`; CI creates it with `npm run db:migrate:test`), `npm run build`, `npm run test:e2e` (Playwright). CI runs all of them on every pull request.
 
-**Credentials.** [TODO: Nabeegh, on 5 Dec] State "Credentials sent to TA" after sending the password-protected archive (Groq, Gemini, R2, SMTP and Stripe test keys) to the TA, with the password in a second email.
+**Credentials.** The values needed to run the coach and cloud storage locally are sent to the TA separately, as a password-protected archive with the password in a second email.
 
 ## 8. Deployment Information
 
 Live URL: https://fitness-coach-psi-olive.vercel.app (Vercel Hobby, owned by Mohammad's account; Neon Free PostgreSQL in Washington D.C. next to Vercel's `iad1` functions). `vercel.json` sets the build command to `scripts/vercel-build.ts`, which checks that `DATABASE_URL` and `DATABASE_URL_UNPOOLED` point at the same Neon branch, runs `prisma migrate deploy`, seeds the exercise library (with no demo logins), and runs `next build`. Each push to `main` redeploys production and applies new migrations; each pull request gets a preview URL and its own Neon branch. Environment variables and the one-time setup are in `docs/PROJECT_README.md` "Deploy" (D19). Sources checked on 5 and 20 November 2026 are listed under D19.
 
-Known limits: the free tiers of Groq, Gemini, Neon and Vercel rate-limit or cap usage, which is why the coach has a fallback chain and a demo mode; sign-up sends verification email through Resend using Nodemailer; a coach streaming fault seen on the live app on 21 November was fixed in PR #124, merged 22 November [TODO: Nabeegh: one coach exchange on the live site, with the date].
+Known limits: the free tiers of Groq, Gemini, Neon and Vercel rate-limit or cap usage, which is why the coach has a fallback chain and a demo mode; sign-up sends verification email through Resend using Nodemailer; a coach streaming fault seen on the live app on 21 November was fixed in PR #124, merged 22 November.
 
 ## 9. AI Assistance and Verification (summary)
 
