@@ -2,6 +2,7 @@ import Link from "next/link";
 import { AccountTheme } from "@/components/auth/account-theme";
 import theme from "@/components/theme/app-theme.module.css";
 import { DeletePhotoButton } from "@/components/photos/DeletePhotoButton";
+import PhotoCompare from "@/components/progress/PhotoCompare";
 import PhotoViewer from "@/components/progress/PhotoViewer";
 import { PhotoUploadForm } from "@/components/photos/PhotoUploadForm";
 import { AppNav } from "@/components/nav/AppNav";
@@ -109,6 +110,16 @@ export default async function ProgressPhotosPage({
         </section>
 
         <PhotoUploadForm weightUnit={units.weightUnit} exercises={exercises} />
+
+        {photos !== null && (
+          <PhotoCompare
+            photos={photos.filter(
+              (photo) =>
+                rows.find((row) => row.id === photo.id)?.kind !== "FORM",
+            )}
+            weightUnit={units.weightUnit}
+          />
+        )}
 
         <section className="mt-10">
           {photos === null ? (
