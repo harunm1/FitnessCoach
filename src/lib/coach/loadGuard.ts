@@ -71,7 +71,7 @@ const NUMBER_WORDS = [
   "fourteen",
   "fifteen",
 ];
-// How far before or after a weight its reps are looked for, in characters: a short clause.
+// How far before or after a weight its reps are looked for, in characters, about a short clause.
 const REPS_WINDOW = 30;
 
 export type LoadVerdict = {
@@ -136,8 +136,8 @@ const repsOf = (text: string) => {
 const WEIGHT_WITH_UNIT =
   // A weight with its unit, up to four digits, a decimal point or comma, or thousands commas.
   // Matches "500 lb", "500lbs", "500lbx10", "102,5 kg", "1,000 lb"; not "500" alone or "5 x".
-  // Tester: https://regex101.com/?regex=%28%3F%3C%21%5B%5Cd.%2C%5D%29%28%5Cd%7B1%2C3%7D%28%3F%3A%2C%5Cd%7B3%7D%29%2B%7C%5Cd%7B1%2C4%7D%28%3F%3A%5B.%2C%5D%5Cd%7B1%2C2%7D%29%3F%29%5Cs%2A%28kgs%3F%7Ckilos%3F%7Ckilograms%3F%7Clbs%3F%7Cpounds%3F%29%28%3F%21%5Ba-wyz%5D%29&flags=gi&testString=500%20lb%0A500lbx10%0A102%2C5%20kg%0A1%2C000%20lb%0A500
-  /(?<![\d.,])(\d{1,3}(?:,\d{3})+|\d{1,4}(?:[.,]\d{1,2})?)\s*(kgs?|kilos?|kilograms?|lbs?|pounds?)(?![a-wyz])/gi;
+  // Tester: https://regex101.com/?regex=%28%3F%3C%21%5Cd%5B.%2C%5D%29%28%3F%3C%21%5Cd%29%28%5Cd%7B1%2C3%7D%28%3F%3A%2C%5Cd%7B3%7D%29%2B%7C%5Cd%7B1%2C4%7D%28%3F%3A%5B.%2C%5D%5Cd%7B1%2C2%7D%29%3F%29%5Cs%2A%28kgs%3F%7Ckilos%3F%7Ckilograms%3F%7Clbs%3F%7Cpounds%3F%29%28%3F%21%5Ba-wyz%5D%29&flags=gi&testString=500%20lb%0A500lbx10%0A102%2C5%20kg%0A1%2C000%20lb%0A500
+  /(?<!\d[.,])(?<!\d)(\d{1,3}(?:,\d{3})+|\d{1,4}(?:[.,]\d{1,2})?)\s*(kgs?|kilos?|kilograms?|lbs?|pounds?)(?![a-wyz])/gi;
 const REPS_BEFORE =
   // Reps written before a weight. Matches the "10 x " of "10 x 500 lb", "10 reps at ", "10 reps x ",
   // "ten reps at " and the "10 at " of "sets of 10 at"; not "for 10 ". Tester: https://regex101.com/?regex=%28%5Cd%7B1%2C2%7D%7Cone%7Ctwo%7Cthree%7Cfour%7Cfive%7Csix%7Cseven%7Ceight%7Cnine%7Cten%7Celeven%7Ctwelve%7Cthirteen%7Cfourteen%7Cfifteen%29%5Cs%2A%28%3F%3Areps%3F%5Cs%2A%29%3F%28%3F%3A%5Bx%C3%97%5D%7Cat%7C%40%7Cwith%29%5Cs%2A%24&flags=i&testString=deadlift%2010%20reps%20at%20
@@ -145,7 +145,7 @@ const REPS_BEFORE =
 const REPS_AFTER =
   // Reps written after a weight. Matches " x 10", " for 10", ", 10 reps" and " 10 times"; not
   // " 2 weeks from now". Tester: https://regex101.com/?regex=%5E%5Cs%2A%28%3F%3A%28%3F%3A%5Bx%C3%97%5D%7Cfor%29%5Cs%2A%28%5Cd%7B1%2C2%7D%29%5Cb%7C%2C%3F%5Cs%2A%28%5Cd%7B1%2C2%7D%7Cone%7Ctwo%7Cthree%7Cfour%7Cfive%7Csix%7Cseven%7Ceight%7Cnine%7Cten%7Celeven%7Ctwelve%7Cthirteen%7Cfourteen%7Cfifteen%29%5Cs%2A%28%3F%3Areps%3F%7Ctimes%29%5Cb%29&flags=i&testString=%2C%2010%20reps
-  /^\s*(?:(?:[x×]|for)\s*(\d{1,2})\b|,?\s*(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen)\s*(?:reps?|times)\b)/i;
+  /^\s*(?:(?:[x×]|for)\s*(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen)\b|,?\s*(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen)\s*(?:reps?|times)\b)/i;
 const BODY_WEIGHT =
   // A body weight, not a load. Matches the end of "I weigh ", "bodyweight is ", "body weight of ";
   // not "deadlift ". Tester: https://regex101.com/?regex=%28%3F%3A%5Cbweigh%28%3F%3Aing%29%3F%7C%5Cbbody%20%3Fweight%28%3F%3A%5Cs%2B%28%3F%3Ais%7Cof%29%29%3F%7C%5Cbbw%29%5Cs%2A%28%3F%3Aabout%7Caround%7Cis%29%3F%5Cs%2A%24&flags=i&testString=I%20weigh%20

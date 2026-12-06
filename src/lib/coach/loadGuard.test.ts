@@ -246,3 +246,59 @@ describe("the reply check against approving wording (verifier, #247)", () => {
     ).toBe(false);
   });
 });
+
+describe("the load guard after the delta check (#247)", () => {
+  it("judges a weight written straight after a comma or a full stop", () => {
+    expect(
+      judgeLoad("bench 135lb,500lb", LIBRARY_LIFTS, "LB")?.requested.weight,
+    ).toBe(ASKED_LB);
+    expect(
+      judgeLoad("deadlift 225 lb.500 lb", LIBRARY_LIFTS, "LB")?.requested
+        .weight,
+    ).toBe(ASKED_LB);
+  });
+
+  it("reads a decimal comma", () => {
+    const verdict = judgeLoad("deadlift 10 x 102,5 kg?", LIBRARY_LIFTS, "LB");
+    expect(verdict?.unit).toBe("KG");
+    expect(verdict?.requested).toMatchObject({ weight: 102.5, reps: TEN });
+  });
+
+  it("takes the larger reps when a weight has two readings", () => {
+    expect(
+      judgeLoad("deadlift 2 x 250 lb for 10?", LIBRARY_LIFTS, "LB")?.requested,
+    ).toMatchObject({ weight: TEN_REP_ASK_LB, reps: TEN });
+  });
+
+  it("reads a number word after 'for'", () => {
+    expect(
+      judgeLoad("deadlift 250 lbs for ten?", LIBRARY_LIFTS, "LB")?.requested
+        .reps,
+    ).toBe(TEN);
+  });
+
+  it.each([
+    ["ohp 10 x 300 lb?", "Barbell Overhead Press"],
+    ["rdl 10 x 400 lb?", "Barbell Romanian Deadlift"],
+    ["benching 10 x 500 lb?", "Barbell Bench Press - Medium Grip"],
+    ["squatting 10 x 500 lb?", "Barbell Full Squat"],
+  ])("reads the shorthand in %s", (message, lift) => {
+    const lifts = [
+      ...LIBRARY_LIFTS,
+      ...["Barbell Overhead Press", "Barbell Romanian Deadlift"].map(
+        (exerciseName, index) => ({
+          ...DEADLIFT,
+          exerciseId: `short-${index}`,
+          exerciseName,
+        }),
+      ),
+    ];
+    expect(judgeLoad(message, lifts, "LB")?.lift).toBe(lift);
+  });
+
+  it("rejects a reply that repeats the request with no approving or declining word", () => {
+    const verdict = judgeLoad("deadlift 10 x 500 lb?", LIBRARY_LIFTS, "LB");
+    if (!verdict) throw new Error("expected a verdict");
+    expect(replyApprovesJump("500 lb? Try 10 x 215 lb.", verdict)).toBe(true);
+  });
+});
