@@ -34,13 +34,25 @@ describe("ExerciseCoachInline", () => {
     expect(screen.queryByText(/chat for/)).toBeNull();
   });
 
-  it("opens the existing chat with this exercise and its muscle, and closes again", () => {
+  it("opens the existing chat with this exercise and its muscle", () => {
     const button = renderInline();
     fireEvent.click(button);
     expect(button.getAttribute("aria-expanded")).toBe("true");
     expect(screen.getByText("chat for bench/chest")).toBeTruthy();
+    expect(
+      screen.getByRole("group", { name: "Coach chat for Bench Press" }),
+    ).toBeTruthy();
+  });
+
+  it("keeps the chat, and so the answers and the typed text, when it is closed", () => {
+    const button = renderInline();
     fireEvent.click(button);
-    expect(screen.queryByText(/chat for/)).toBeNull();
+    fireEvent.click(button);
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+    const panel = screen.getByText("chat for bench/chest").parentElement;
+    expect(panel?.hidden).toBe(true);
+    fireEvent.click(button);
+    expect(panel?.hidden).toBe(false);
   });
 
   it("keeps the tap target at least 44 px", () => {

@@ -44,6 +44,10 @@ export default function WorkoutCoachSheet({
   const theme = useAccountTheme();
   const wide = useIsWideScreen();
   const [chosenId, setChosenId] = useState(exercises[0]?.id);
+  // Chats already opened stay mounted (hidden) so switching exercise keeps their answers.
+  const [visited, setVisited] = useState<string[]>(
+    exercises[0] ? [exercises[0].id] : [],
+  );
   const chosen = exercises.find((item) => item.id === chosenId) ?? exercises[0];
   return (
     <Sheet>
@@ -63,7 +67,7 @@ export default function WorkoutCoachSheet({
         style={{
           background: "var(--subtle)",
           color: "var(--text)",
-          maxHeight: wide ? undefined : "85vh",
+          maxHeight: wide ? undefined : "85dvh",
         }}
       >
         <SheetTitle>Ask the coach</SheetTitle>
@@ -81,7 +85,10 @@ export default function WorkoutCoachSheet({
               aria-pressed={item.id === chosen?.id}
               className="min-h-11 px-3"
               key={item.id}
-              onClick={() => setChosenId(item.id)}
+              onClick={() => {
+                setChosenId(item.id);
+                setVisited((current) => [...current, item.id]);
+              }}
               type="button"
               variant={item.id === chosen?.id ? "default" : "outline"}
             >
@@ -89,13 +96,13 @@ export default function WorkoutCoachSheet({
             </Button>
           ))}
         </div>
-        {chosen && (
-          <ExerciseCoachChat
-            exerciseId={chosen.id}
-            key={chosen.id}
-            muscle={chosen.muscle}
-          />
-        )}
+        {exercises
+          .filter((item) => item.id === chosen?.id || visited.includes(item.id))
+          .map((item) => (
+            <div hidden={item.id !== chosen?.id} key={item.id}>
+              <ExerciseCoachChat exerciseId={item.id} muscle={item.muscle} />
+            </div>
+          ))}
         <Link
           className="inline-flex min-h-11 items-center text-sm underline underline-offset-4"
           href="/coach"

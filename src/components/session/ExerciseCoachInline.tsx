@@ -18,6 +18,9 @@ export default function ExerciseCoachInline({
   muscle,
 }: ExerciseCoachInlineProps) {
   const [open, setOpen] = useState(false);
+  // Once opened, the chat stays mounted (hidden when closed) so its answers and a half-typed
+  // question survive a mid-set close.
+  const [opened, setOpened] = useState(false);
   const panelId = useId();
   return (
     <div>
@@ -26,14 +29,24 @@ export default function ExerciseCoachInline({
         aria-expanded={open}
         aria-label={`Ask the coach about ${exerciseName}`}
         className="min-h-11 px-4"
-        onClick={() => setOpen((current) => !current)}
+        onClick={() => {
+          setOpened(true);
+          setOpen((current) => !current);
+        }}
         type="button"
         variant="outline"
       >
         Ask the coach
       </Button>
-      <div id={panelId}>
-        {open && <ExerciseCoachChat exerciseId={exerciseId} muscle={muscle} />}
+      <div
+        aria-label={`Coach chat for ${exerciseName}`}
+        hidden={!open}
+        id={panelId}
+        role="group"
+      >
+        {opened && (
+          <ExerciseCoachChat exerciseId={exerciseId} muscle={muscle} />
+        )}
       </div>
     </div>
   );

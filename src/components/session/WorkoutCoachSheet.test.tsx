@@ -56,13 +56,19 @@ describe("WorkoutCoachSheet", () => {
     ).toBe("true");
   });
 
-  it("switches the chat to another exercise of the day", async () => {
+  it("switches the chat to another exercise of the day and keeps the first one's chat", async () => {
     const dialog = await open();
     fireEvent.click(
       within(dialog).getByRole("button", { name: "Barbell Row" }),
     );
-    expect(within(dialog).getByText("chat for row/lats")).toBeTruthy();
-    expect(within(dialog).queryByText("chat for bench/chest")).toBeNull();
+    const row = within(dialog).getByText("chat for row/lats");
+    expect(row.parentElement?.hidden).toBe(false);
+    const bench = within(dialog).getByText("chat for bench/chest");
+    expect(bench.parentElement?.hidden).toBe(true);
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Bench Press" }),
+    );
+    expect(bench.parentElement?.hidden).toBe(false);
   });
 
   it("keeps a link to the full coach", async () => {
