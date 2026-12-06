@@ -20,6 +20,12 @@ describe("rowDetail", () => {
     ).toBe("5 km");
   });
 
+  it("shows only the distance when the run time was never recorded", () => {
+    expect(
+      rowDetail({ sets: 0, run: { distanceKm: 5, seconds: null } }, "KM"),
+    ).toBe("5 km");
+  });
+
   it("says No sets logged for a strength workout with none", () => {
     expect(rowDetail({ sets: 0, run: null }, "KM")).toBe("No sets logged");
   });

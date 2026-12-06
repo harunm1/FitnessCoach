@@ -89,7 +89,7 @@ export async function loadHistoryPage(
         sets: row._count.sets,
         imported,
         run:
-          row.distanceKm !== null && row.durationSeconds !== null
+          row.distanceKm !== null
             ? {
                 distanceKm: toNumber(row.distanceKm) ?? 0,
                 seconds: row.durationSeconds,

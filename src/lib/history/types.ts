@@ -16,7 +16,7 @@ export type HistoryRow = {
   sets: number;
   imported: boolean; // read from another app's export (#131)
   // A run's distance and time, so its card shows distance and pace, not sets.
-  run: { distanceKm: number; seconds: number } | null;
+  run: { distanceKm: number; seconds: number | null } | null;
 };
 
 export type HistoryPage = { rows: HistoryRow[]; hasNext: boolean };

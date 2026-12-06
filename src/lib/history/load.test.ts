@@ -131,6 +131,24 @@ describe("loadHistoryPage", () => {
     });
   });
 
+  it("keeps a run's distance when its time was never recorded", async () => {
+    workout.findMany.mockResolvedValue([
+      {
+        id: 4,
+        startedAt: start,
+        finishedAt: end,
+        source: "live",
+        notes: null,
+        distanceKm: { toString: () => "5" },
+        durationSeconds: null,
+        planDay: null,
+        _count: { sets: 0 },
+      },
+    ]);
+    const page = await loadHistoryPage("session-owner", 1);
+    expect(page.rows[0].run).toEqual({ distanceKm: 5, seconds: null });
+  });
+
   it("has no next page when the extra row is missing", async () => {
     expect((await loadHistoryPage("session-owner", 1)).hasNext).toBe(false);
   });

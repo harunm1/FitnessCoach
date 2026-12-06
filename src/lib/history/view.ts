@@ -22,7 +22,10 @@ type SetValues = { reps: number; weightKg: number | null; rpe: number | null };
 // What a list card says after the minutes: a run's distance and pace, otherwise the set
 // count, or "No sets logged" when a strength workout has none (live: '0 sets' read as a bug).
 export function rowDetail(
-  row: { sets: number; run: { distanceKm: number; seconds: number } | null },
+  row: {
+    sets: number;
+    run: { distanceKm: number; seconds: number | null } | null;
+  },
   distanceUnit: DistanceUnit,
 ): string {
   if (row.run) {
