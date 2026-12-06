@@ -1,3 +1,5 @@
+// Browser tests of "Personalize with the coach" against the test model stub: a plan that
+// passes the verifier replaces the week, and a provider that is down leaves it as it was.
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { Client } from "pg";
