@@ -84,6 +84,25 @@ describe("removeWebAddresses", () => {
     ).toBe("See this video.");
   });
 
+  it("removes addresses written without a scheme", () => {
+    expect(
+      removeWebAddresses("Try youtube.com/watch?v=abc or youtu.be/abc today."),
+    ).toBe("Try or today.");
+  });
+
+  it("keeps the punctuation after an address and drops its brackets", () => {
+    expect(
+      removeWebAddresses(
+        "See (https://youtu.be/x) for form. Then https://x.com/a. Next.",
+      ),
+    ).toBe("See for form. Then. Next.");
+  });
+
+  it("leaves spacing and indentation alone where no address was", () => {
+    const text = "Reps : 5\n   - sub item  ok";
+    expect(removeWebAddresses(text)).toBe(text);
+  });
+
   it("leaves a reply without an address unchanged", () => {
     const text = "Brace, then sit back.\nDrive through the floor.";
     expect(removeWebAddresses(text)).toBe(text);

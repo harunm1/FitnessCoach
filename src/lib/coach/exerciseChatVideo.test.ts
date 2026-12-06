@@ -16,6 +16,16 @@ describe("answerExerciseQuestion", () => {
     expect(ask).not.toHaveBeenCalled();
   });
 
+  it("leaves a pain report that mentions a video to the model, as before", async () => {
+    const ask = vi.fn<() => Promise<string>>().mockResolvedValue("Stop now.");
+    await answerExerciseQuestion(
+      "Barbell Squat",
+      "sharp pain in my knee on squats, any video?",
+      ask,
+    );
+    expect(ask).toHaveBeenCalledOnce();
+  });
+
   it("removes a web address the model wrote", async () => {
     const ask = vi
       .fn<() => Promise<string>>()
