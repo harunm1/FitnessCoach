@@ -226,9 +226,11 @@ export default async function SessionPage() {
               </ol>
             </section>
 
-            <div className="mt-8 flex flex-wrap items-center gap-4">
-              <form action={startOrResumeWorkout}>
-                {!run && <ReadinessPicker />}
+            {/* The picker sits above the button row but inside the form, so its value
+                submits with Start; Log a run is a link beside Start, not a submit. */}
+            <form action={startOrResumeWorkout} className="mt-8">
+              {!run && <ReadinessPicker />}
+              <div className="flex flex-wrap items-center gap-4">
                 <button
                   className="min-h-12 bg-foreground px-5 text-sm font-semibold text-background transition-opacity hover:opacity-80"
                   type="submit"
@@ -237,14 +239,14 @@ export default async function SessionPage() {
                     ? "Start next workout"
                     : "Start workout"}
                 </button>
-              </form>
-              <Link
-                className="inline-flex min-h-12 items-center text-sm underline underline-offset-4"
-                href="/progress#run-log"
-              >
-                Log a run
-              </Link>
-            </div>
+                <Link
+                  className="inline-flex min-h-12 items-center border border-foreground/60 px-5 text-sm font-semibold transition-opacity hover:opacity-80"
+                  href="/progress#run-log"
+                >
+                  Log a run
+                </Link>
+              </div>
+            </form>
 
             <BodyMap exercises={bodyMapExercises} />
           </>

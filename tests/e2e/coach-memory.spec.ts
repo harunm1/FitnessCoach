@@ -9,7 +9,9 @@ import { signInFreshUser } from "./helpers/signed-in";
 
 const ADDRESS_GROUP = 8;
 const THREE_DAYS = "3 days";
-const NOTHING_REMEMBERED = "The coach remembers no pain reports right now.";
+// D62: the section covers pain, stated preferences and plan changes, so the empty line names all.
+const NOTHING_REMEMBERED =
+  "The coach remembers nothing from your chats or plans right now.";
 
 test.describe("what the coach remembers", () => {
   let db: Client;
@@ -61,6 +63,9 @@ test.describe("what the coach remembers", () => {
       .getByRole("listitem")
       .filter({ hasText: "Pain reported on" });
     await expect(report).toHaveCount(1);
+    await expect(
+      page.getByRole("heading", { name: "Pain and warning signs" }),
+    ).toBeVisible();
     await expect(report).toContainText("(quadriceps)");
     // The line gives the date and the area, never the user's words.
     await expect(page.getByText("sharp pain in my knee")).toHaveCount(0);

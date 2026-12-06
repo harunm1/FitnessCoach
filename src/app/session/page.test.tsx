@@ -125,6 +125,52 @@ describe("/session (landing)", () => {
     expect(form).toContain("Start workout");
   });
 
+  it("puts the readiness choice above the button row, with Start and Log a run side by side", async () => {
+    prisma.workout.findFirst.mockResolvedValue(null);
+    const html = renderToStaticMarkup(await SessionPage());
+    const picker = html.indexOf("How are you feeling today?");
+    const start = html.indexOf("Start workout");
+    const log = html.indexOf("Log a run");
+    expect(picker).toBeGreaterThan(-1);
+    expect(picker).toBeLessThan(start);
+    expect(start).toBeLessThan(log);
+    // The picker ends before the row starts: the row is not wrapped around the picker.
+    const rowStart = html.indexOf(
+      '<div class="flex flex-wrap items-center gap-4">',
+    );
+    expect(html.indexOf("</fieldset>")).toBeLessThan(rowStart);
+    expect(rowStart).toBeLessThan(start);
+    // Nothing from the picker sits between the two buttons, so they share one row.
+    const between = html.slice(start, log);
+    expect(between).not.toContain("<fieldset");
+    expect(between).not.toContain('name="readiness"');
+    // The row is inside the form, so the picked value still submits with Start.
+    const form = html.slice(html.indexOf("<form"), html.indexOf("</form>"));
+    expect(form).toContain("Log a run");
+  });
+
+  it("shows Log a run as an outlined button as tall as Start workout", async () => {
+    prisma.workout.findFirst.mockResolvedValue(null);
+    const html = renderToStaticMarkup(await SessionPage());
+    const link = html.slice(
+      html.lastIndexOf("<a", html.indexOf("Log a run")),
+      html.indexOf("Log a run"),
+    );
+    const startButton = html.slice(
+      html.lastIndexOf("<button", html.indexOf("Start workout")),
+      html.indexOf("Start workout"),
+    );
+    expect(link).toContain('href="/progress#run-log"');
+    expect(link.startsWith("<a ")).toBe(true);
+    // A border dark enough to see on the light theme (at least 3:1 against the page).
+    expect(link).toContain("border border-foreground/60");
+    expect(link).toContain("px-5");
+    expect(startButton).toContain("px-5");
+    expect(link).not.toContain("underline");
+    expect(startButton).toContain("min-h-12");
+    expect(link).toContain("min-h-12");
+  });
+
   it("hides the readiness choice on a run day (D56)", async () => {
     prisma.workout.findFirst.mockResolvedValue(null);
     prisma.plan.findFirst.mockResolvedValue({
