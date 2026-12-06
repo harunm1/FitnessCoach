@@ -35,6 +35,7 @@ import {
   useDeviceValue,
 } from "@/lib/workout/useDeviceValue";
 import { useCheckIn } from "./CheckInPanel";
+import PlateHelper from "./PlateHelper";
 import SetTable, { type SetDraft } from "./SetTable";
 
 type ExerciseCardProps = {
@@ -239,6 +240,14 @@ export default function ExerciseCard(props: ExerciseCardProps) {
         rows={merged.rows}
         weightUnit={props.weightUnit}
       />
+      {/* Plates for the next set (D53): only while there is a row to log and logging is open. */}
+      {!blocked && merged.nextSetNumber <= rowCount && (
+        <PlateHelper
+          equipment={props.equipment}
+          unit={props.weightUnit}
+          weightText={draftFor(merged.nextSetNumber).weight}
+        />
+      )}
       <div className="flex gap-3">
         <button
           className="min-h-10 border border-foreground/25 px-3 text-sm"
