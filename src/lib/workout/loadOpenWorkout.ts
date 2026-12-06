@@ -52,6 +52,7 @@ export async function loadOpenWorkout(
                   name: true,
                   equipment: true,
                   primaryMuscles: true,
+                  secondaryMuscles: true,
                   cues: true,
                   commonMistakes: true,
                 },
