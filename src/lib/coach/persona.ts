@@ -18,11 +18,12 @@ export const DEFAULT_PERSONA: Persona = "TECHNICAL";
 // The choice lives in a cookie on the device, so it needs no database column (D57).
 export const PERSONA_COOKIE = "fc.persona";
 
+// The names he planned for the styles (6 Dec 15:28); the internal values stay as they are.
 export const PERSONA_LABELS: Record<Persona, string> = {
-  TECHNICAL: "Technical (default): calm and precise",
-  SUPPORTIVE: "Supportive: encouraging and warm",
-  DIRECT: "Direct: short and to the point",
-  STRICT: "Strict (opt-in): firm and demanding",
+  TECHNICAL: "Technical coach (default): calm and precise",
+  SUPPORTIVE: "Supportive coach: empathetic and encouraging",
+  DIRECT: "Direct coach: brief, no padding",
+  STRICT: "Drill sergeant (opt-in): firm and demanding, never insulting",
 };
 
 // One style sentence per persona, each saying it is wording only so the model does not

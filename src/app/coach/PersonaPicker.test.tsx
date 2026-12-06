@@ -18,9 +18,15 @@ describe("PersonaPicker", () => {
     const select = screen.getByLabelText("Coaching style");
     expect(select).toHaveProperty("value", "SUPPORTIVE");
     expect(screen.getAllByRole("option")).toHaveLength(4);
-    expect(
-      screen.getByRole("option", { name: /Strict \(opt-in\)/ }),
-    ).toBeTruthy();
+    // His names for the styles (6 Dec 15:28).
+    for (const name of [
+      "Technical coach (default): calm and precise",
+      "Supportive coach: empathetic and encouraging",
+      "Direct coach: brief, no padding",
+      "Drill sergeant (opt-in): firm and demanding, never insulting",
+    ]) {
+      expect(screen.getByRole("option", { name })).toBeTruthy();
+    }
   });
 
   it("saves the style that is picked", async () => {
