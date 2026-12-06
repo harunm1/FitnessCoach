@@ -8,6 +8,7 @@ import { testDatabaseURL } from "../helpers/database-url";
 import { cleanUp, signedInAthleteWithWorkout } from "./helpers/session-athlete";
 
 const QUESTION_COUNT = 4;
+const RETRY_STEP_MS = 1000;
 const PAIN_STOP_START = "Stop that exercise for today.";
 
 test.describe("body-map follow-up questions", () => {
@@ -37,8 +38,24 @@ test.describe("body-map follow-up questions", () => {
       [athlete.userId],
     );
     await page.goto("/session");
-    await page.getByRole("button", { name: "Chest", exact: true }).click();
-    await page.locator("#coach-panel li button").first().click();
+    // A click that lands before the page is interactive does nothing, so each step clicks
+    // again only while its button has not taken effect.
+    const chest = page.getByRole("button", { name: "Chest", exact: true });
+    await expect(async () => {
+      if ((await chest.getAttribute("aria-pressed")) !== "true")
+        await chest.click();
+      await expect(chest).toHaveAttribute("aria-pressed", "true", {
+        timeout: RETRY_STEP_MS,
+      });
+    }).toPass();
+    const exercise = page.locator("#coach-panel li button").first();
+    await expect(async () => {
+      if ((await exercise.getAttribute("aria-expanded")) !== "true")
+        await exercise.click();
+      await expect(exercise).toHaveAttribute("aria-expanded", "true", {
+        timeout: RETRY_STEP_MS,
+      });
+    }).toPass();
     await expect(
       page.getByRole("region", { name: "How did that set feel?" }),
     ).toBeVisible();
