@@ -3,7 +3,13 @@
 // (STUB_CHAT_REPLY), so a reply that says "too big a jump" can only be the one the code wrote
 // from the athlete's own logged sets. A step inside the 10% ceiling is left alone.
 import { randomUUID } from "node:crypto";
-import { expect, test, type Page, type Response } from "@playwright/test";
+import {
+  expect,
+  test,
+  type Page,
+  type Request,
+  type Response,
+} from "@playwright/test";
 import { Client } from "pg";
 import { testDatabaseURL } from "../helpers/database-url";
 import { STUB_CHAT_REPLY } from "../helpers/model-stub";
@@ -17,12 +23,11 @@ const DAYS_AGO = 2;
 const REPLY_TIMEOUT_MS = 15_000;
 const STUB = "http://127.0.0.1:18028";
 const HTTP_OK = 200;
-const CANDIDATE_ORIGINS = [
-  "http://127.0.0.1:13100",
-  "http://localhost:13100",
-  "http://0.0.0.0:13100",
-  "http://127.0.0.1",
-];
+// `next start --hostname 127.0.0.1` builds request.url with localhost, and the coach route
+// accepts only an Origin equal to that (a CI probe, run 47707032835: 127.0.0.1, 0.0.0.0 and the
+// bare host got 403, localhost got past the check). The browser sends 127.0.0.1, so the spec
+// sends the origin the server expects.
+const SERVER_ORIGIN = "http://localhost:13100";
 const TOO_BIG_TEXT = "too big a jump from your logged sets";
 
 // One finished workout two days ago with a single heavy set, and the account set to kilograms
@@ -52,42 +57,43 @@ async function logBestBench(db: Client, userId: string, prefix: string) {
 }
 
 // A page that is not hydrated yet submits the form as a plain GET and sends nothing, so the
-// message is typed and sent again until the browser has really posted it to the coach.
+// message is typed and sent again until the browser has really posted it to the coach. Only the
+// sending is retried: the coach allows five messages a minute, and a reply takes seconds, so
+// waiting for the reply must not trigger another send.
 const SEND_ATTEMPT_MS = 4_000;
 const isCoachPost = (response: Response) =>
   response.url().endsWith("/api/coach") &&
   response.request().method() === "POST";
+const isCoachPostRequest = (request: Request) =>
+  request.url().endsWith("/api/coach") && request.method() === "POST";
 
 // Sends one message from the coach page and waits for the saved conversation to show it.
 async function askCoach(page: Page, text: string) {
-  let status = 0;
-  let body = "";
+  // Chromium keeps its own Origin on a continued request, so the request is sent from the test
+  // (same cookies) with the origin the server expects, and its reply handed to the page.
+  await page.route("**/api/coach", async (route) => {
+    const response = await route.fetch({
+      headers: { ...route.request().headers(), origin: SERVER_ORIGIN },
+    });
+    await route.fulfill({ response });
+  });
+  // Replaced by every attempt; toPass fails the test if no attempt ever sends.
+  let reply = new Promise<Response>(() => undefined);
   await expect(async () => {
     await page.goto("/coach");
     await page.getByLabel("Message the coach").fill(text);
-    const posted = page.waitForResponse(isCoachPost, {
+    reply = page.waitForResponse(isCoachPost, { timeout: REPLY_TIMEOUT_MS });
+    reply.catch(() => undefined); // an attempt that never sends must not crash the run
+    const sent = page.waitForRequest(isCoachPostRequest, {
       timeout: SEND_ATTEMPT_MS,
     });
     await page.getByRole("button", { name: "Send", exact: true }).click();
-    const response = await posted;
-    status = response.status();
-    body = await response.text();
+    await sent;
   }).toPass({ timeout: REPLY_TIMEOUT_MS });
-  if (status !== HTTP_OK) {
-    // Diagnostic: which Origin does the route accept? (The route compares Origin with the
-    // origin Next builds for the request.) 403 means rejected, anything else got past it.
-    const seen: string[] = [];
-    for (const origin of CANDIDATE_ORIGINS) {
-      const probe = await page.request.post("/api/coach", {
-        headers: { origin, "content-type": "application/json" },
-        data: {},
-      });
-      seen.push(`${origin} -> ${probe.status()}`);
-    }
-    expect(status, `coach said: ${body}; probes: ${seen.join(", ")}`).toBe(
-      HTTP_OK,
-    );
-  }
+  const response = await reply;
+  expect(response.status(), `coach said: ${await response.text()}`).toBe(
+    HTTP_OK,
+  );
   const log = page.getByRole("log", { name: "Conversation with the coach" });
   await expect(log).toContainText(text, { timeout: REPLY_TIMEOUT_MS });
   return log;
