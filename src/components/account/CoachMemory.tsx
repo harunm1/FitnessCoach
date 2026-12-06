@@ -17,13 +17,15 @@ export default function CoachMemory({
         What the coach remembers
       </h2>
       <p className="mt-3 text-sm text-foreground/70">
-        Pain you reported to the coach in the last {EARLIER_REPORT_DAYS} days,
-        so it checks on that area before suggesting load. It keeps the date and
-        the area, never your words. Your workouts and weigh-ins are read
-        separately and are not cleared here.
+        Pain or warning signs you reported to the coach in the last{" "}
+        {EARLIER_REPORT_DAYS} days, so it checks on that area before suggesting
+        load. It keeps the date and the area, never your words. Your workouts
+        and weigh-ins are read separately and are not cleared here, and the
+        coach still reads your current chat&apos;s recent messages as the
+        conversation so far.
       </p>
       {reports.length === 0 ? (
-        <p className="mt-3 text-sm text-foreground/70">
+        <p role="status" className="mt-3 text-sm text-foreground/70">
           The coach remembers no pain reports right now.
         </p>
       ) : (
@@ -38,7 +40,7 @@ export default function CoachMemory({
           <form action={clearAction} className="mt-4">
             <button
               type="submit"
-              className="min-h-11 border border-foreground/20 px-4 text-sm font-semibold transition-opacity hover:opacity-85"
+              className="min-h-11 border border-foreground/60 px-4 text-sm font-semibold transition-opacity hover:opacity-85"
             >
               Clear what the coach remembers
             </button>

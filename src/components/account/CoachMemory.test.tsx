@@ -17,6 +17,7 @@ describe("CoachMemory", () => {
     expect(html).toContain("Pain reported on 2 Dec 2026 (chest, Bench Press).");
     expect(html).toContain("Clear what the coach remembers");
     expect(html).toContain('type="submit"');
+    expect(html).toContain("still reads your current chat");
   });
 
   it("says when there is nothing remembered and offers no clear button", () => {
@@ -25,5 +26,6 @@ describe("CoachMemory", () => {
     );
     expect(html).toContain("The coach remembers no pain reports");
     expect(html).not.toContain("Clear what the coach remembers");
+    expect(html).toContain('role="status"');
   });
 });

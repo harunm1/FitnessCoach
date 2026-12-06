@@ -11,8 +11,10 @@ export const EARLIER_REPORT_DAYS = 60;
 export const MAX_EARLIER_REPORTS = 5;
 // Enough recent messages to find the reports in; a user writes far fewer in 60 days.
 const MAX_MESSAGES_READ = 500;
+// Only the start of each message is screened, which bounds the work on every turn.
+export const MAX_CHARS_CHECKED = 2000;
 
-export type StoredMessage = {
+export type EarlierMessage = {
   content: string;
   createdAt: Date;
   bodyRegion: string | null;
@@ -29,23 +31,39 @@ export const reportLinesOnly = (lines: string[]) =>
     (line) => line !== NO_REPORTS_LINE && line !== ASK_BEFORE_LOAD_LINE,
   );
 
-// The same deterministic screen the chat runs on every message (D13).
-const isPainReport = (text: string) =>
-  checkUserMessage(text).action === "PAIN_STOP";
+// What the same deterministic screen the chat runs (D13) made of a message: a pain report,
+// a warning sign such as chest pain or fainting (D15's red flags), or neither.
+const REMEMBERED = {
+  PAIN_STOP: "Pain",
+  RED_FLAG: "Warning sign",
+} as const;
 
-function reportLine(message: StoredMessage): string {
+function reportKind(text: string): string | null {
+  const { action } = checkUserMessage(text.slice(0, MAX_CHARS_CHECKED));
+  return action in REMEMBERED
+    ? REMEMBERED[action as keyof typeof REMEMBERED]
+    : null;
+}
+
+function reportLine(message: EarlierMessage, kind: string): string {
   const place = [message.bodyRegion, message.exerciseName].filter(Boolean);
   const where = place.length > 0 ? ` (${place.join(", ")})` : "";
-  return `Pain reported on ${dayLabel(message.createdAt)}${where}.`;
+  return `${kind} reported on ${dayLabel(message.createdAt)}${where}.`;
 }
 
 export function earlierReportsResult(
-  messages: StoredMessage[],
+  messages: EarlierMessage[],
   now: Date,
 ): ToolResult {
   const reports = messages
-    .filter((message) => isPainReport(message.content))
-    .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+    .map((message) => ({ message, kind: reportKind(message.content) }))
+    .filter(
+      (report): report is { message: EarlierMessage; kind: string } =>
+        report.kind !== null,
+    )
+    .sort(
+      (a, b) => b.message.createdAt.getTime() - a.message.createdAt.getTime(),
+    )
     .slice(0, MAX_EARLIER_REPORTS);
   return {
     name: "getEarlierReports",
@@ -53,7 +71,10 @@ export function earlierReportsResult(
     lines:
       reports.length === 0
         ? [NO_REPORTS_LINE]
-        : [...reports.map(reportLine), ASK_BEFORE_LOAD_LINE],
+        : [
+            ...reports.map(({ message, kind }) => reportLine(message, kind)),
+            ASK_BEFORE_LOAD_LINE,
+          ],
   };
 }
 

@@ -3,10 +3,11 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   EARLIER_REPORT_DAYS,
+  MAX_CHARS_CHECKED,
   MAX_EARLIER_REPORTS,
   earlierReportsResult,
   getEarlierReports,
-  type StoredMessage,
+  type EarlierMessage,
 } from "./earlierReports";
 
 const NOW = new Date("2026-12-06T17:00:00Z");
@@ -20,8 +21,8 @@ const FOLLOW_UP_LINE =
 const message = (
   content: string,
   createdAt: string,
-  extra: Partial<StoredMessage> = {},
-): StoredMessage => ({
+  extra: Partial<EarlierMessage> = {},
+): EarlierMessage => ({
   content,
   createdAt: new Date(createdAt),
   bodyRegion: null,
@@ -81,6 +82,31 @@ describe("earlierReportsResult (D61)", () => {
     const lines = earlierReportsResult(reports, NOW).lines;
     expect(lines).toHaveLength(MAX_EARLIER_REPORTS + 1);
     expect(lines[0]).toBe("Pain reported on 16 Nov 2026.");
+  });
+
+  it("remembers a warning sign as its own line, without the words", () => {
+    const result = earlierReportsResult(
+      [
+        message(
+          "I get chest pain and feel faint when I run",
+          "2026-12-04T15:00:00Z",
+        ),
+      ],
+      NOW,
+    );
+    expect(result.lines[0]).toBe("Warning sign reported on 4 Dec 2026.");
+    expect(result.lines.join(" ")).not.toContain("faint");
+  });
+
+  it("checks only the start of a very long message", () => {
+    const filler = "How many sets should I do today? ".repeat(
+      MAX_CHARS_CHECKED,
+    );
+    const result = earlierReportsResult(
+      [message(`${filler} my back hurts`, "2026-12-04T15:00:00Z")],
+      NOW,
+    );
+    expect(result.lines).toEqual(["No pain reported in this period."]);
   });
 
   it("does not remember a question about pain or a denial", () => {
