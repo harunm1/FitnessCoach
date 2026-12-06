@@ -30,7 +30,7 @@ const STANCE_PHRASES: [string, Stance][] = [
 const VOCABULARY: [string, string[]][] = [
   ["squats", ["squat", "squats", "squatting"]],
   ["deadlifts", ["deadlift", "deadlifts", "deadlifting"]],
-  ["bench press", ["bench press", "bench pressing", "bench"]],
+  ["bench press", ["bench press", "bench pressing"]],
   ["overhead press", ["overhead press", "shoulder press", "ohp"]],
   ["lunges", ["lunge", "lunges"]],
   [
@@ -53,7 +53,7 @@ const VOCABULARY: [string, string[]][] = [
   ["dumbbells", ["dumbbell", "dumbbells"]],
   ["kettlebells", ["kettlebell", "kettlebells"]],
   ["machines", ["machine", "machines"]],
-  ["running", ["running", "jogging", "runs"]],
+  ["running", ["running", "jogging"]],
   ["cycling", ["cycling", "biking", "spin class"]],
   ["swimming", ["swimming"]],
   ["cardio", ["cardio"]],
@@ -61,6 +61,28 @@ const VOCABULARY: [string, string[]][] = [
 ];
 
 const CLAUSE_MARKS = new Set([".", "!", "?", ";", ",", "\n"]);
+// A question ends its clause with this token, so the clause is skipped: asking is not stating.
+const QUESTION = "?";
+// Words that turn a statement around ("I'd rather not skip squats", "I prefer to avoid
+// squats"): such a statement is skipped rather than guessed.
+const TURN_WORDS = new Set([
+  "not",
+  "no",
+  "never",
+  "skip",
+  "skipping",
+  "avoid",
+  "avoiding",
+  "without",
+  "miss",
+  "missing",
+  "stop",
+  "stopping",
+  "quit",
+  "drop",
+  "less",
+  "fewer",
+]);
 const CLAUSE_WORDS = new Set(["but", "although", "though", "while", "whereas"]);
 const isWordChar = (char: string) =>
   (char >= "a" && char <= "z") ||
@@ -83,6 +105,7 @@ type Scan = { found: string[][]; word: string };
 function scanChar({ found, word }: Scan, char: string): Scan {
   if (isWordChar(char)) return { found, word: word + char };
   const ended = addWord(found, word);
+  if (char === QUESTION) ended[ended.length - 1].push(QUESTION);
   if (CLAUSE_MARKS.has(char)) ended.push([]);
   return { found: ended, word: "" };
 }
@@ -105,16 +128,23 @@ const PHRASES = STANCE_PHRASES.map(([phrase, stance]) => ({
   parts: words(phrase),
 })).sort((a, b) => b.parts.length - a.parts.length);
 
-// The first listed verb in the clause, the longest when two start at the same word.
-function stanceIn(tokens: string[]): { stance: Stance; after: number } | null {
-  const at = tokens.findIndex((_, i) =>
-    PHRASES.some(({ parts }) => startsAt(tokens, i, parts)),
-  );
-  if (at < 0) return null;
-  const match = PHRASES.find(({ parts }) => startsAt(tokens, at, parts));
-  return match
-    ? { stance: match.stance, after: at + match.parts.length }
-    : null;
+type StanceAt = { stance: Stance; start: number; after: number };
+
+// Every listed verb in the clause, in order, the longest when two start at the same word.
+function stancesIn(tokens: string[]): StanceAt[] {
+  return tokens.reduce<StanceAt[]>((found, _, at) => {
+    const last = found[found.length - 1];
+    if (last && at < last.after) return found;
+    const match = PHRASES.find(({ parts }) => startsAt(tokens, at, parts));
+    if (match) {
+      found.push({
+        stance: match.stance,
+        start: at,
+        after: at + match.parts.length,
+      });
+    }
+    return found;
+  }, []);
 }
 
 const SPELLINGS = VOCABULARY.flatMap(([label, forms]) =>
@@ -140,13 +170,17 @@ function labelsIn(tokens: string[]): string[] {
   ).labels;
 }
 
+// Each verb reads the words up to the next verb; a question, or a statement with a word that
+// turns it around, gives nothing.
 export function preferencesIn(text: string): Preference[] {
-  return clauses(text).flatMap((tokens) => {
-    const found = stanceIn(tokens);
-    if (!found) return [];
-    return labelsIn(tokens.slice(found.after)).map((label) => ({
-      label,
-      stance: found.stance,
-    }));
-  });
+  return clauses(text)
+    .filter((tokens) => !tokens.includes(QUESTION))
+    .flatMap((tokens) => {
+      const stances = stancesIn(tokens);
+      return stances.flatMap(({ stance, after }, i) => {
+        const words = tokens.slice(after, stances[i + 1]?.start);
+        if (words.some((word) => TURN_WORDS.has(word))) return [];
+        return labelsIn(words).map((label) => ({ label, stance }));
+      });
+    });
 }

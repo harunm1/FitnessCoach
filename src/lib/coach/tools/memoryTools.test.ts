@@ -60,11 +60,25 @@ describe("statedPreferencesResult (D62)", () => {
     );
     expect(result.lines).toEqual([
       "Said they dislike burpees on 4 Dec 2026.",
-      "Said they like squats on 20 Nov 2026.",
+      // Within one message the later statement counts as the newer.
       "Said they dislike lunges on 20 Nov 2026.",
+      "Said they like squats on 20 Nov 2026.",
       "Respect these when suggesting exercises, and say so when a suggestion goes against one.",
     ]);
     expect(result.lines.join(" ")).not.toContain("please");
+  });
+
+  it("lets the later statement in one message win (verifier, #273)", () => {
+    const result = statedPreferencesResult(
+      [
+        said(
+          "I like running. Actually I hate running.",
+          "2026-12-04T15:00:00Z",
+        ),
+      ],
+      NOW,
+    );
+    expect(result.lines[0]).toBe("Said they dislike running on 4 Dec 2026.");
   });
 
   it("keeps the newest preferences only", () => {

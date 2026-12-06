@@ -23,14 +23,14 @@ const NO_PREFERENCES_LINE = "No preferences stated in this period.";
 export const preferenceLinesOnly = (lines: string[]) =>
   lines.filter((line) => line !== RESPECT_LINE && line !== NO_PREFERENCES_LINE);
 
-// The newest statement about each label, newest first.
+// The newest statement about each label, newest first; within one message the later wins.
 function latestStatements(messages: SaidMessage[]): Statement[] {
   const statements = [...messages]
     .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
     .flatMap((message) =>
-      preferencesIn(message.content.slice(0, MAX_CHARS_READ)).map(
-        (preference) => ({ ...preference, createdAt: message.createdAt }),
-      ),
+      preferencesIn(message.content.slice(0, MAX_CHARS_READ))
+        .reverse()
+        .map((preference) => ({ ...preference, createdAt: message.createdAt })),
     );
   return statements.filter(
     (statement, i) =>
