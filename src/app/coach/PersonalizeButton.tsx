@@ -2,6 +2,7 @@
 
 // "Personalize with the coach" (#58). Mounted on the Coach page (D40); the
 // action decides everything, this only shows the outcome.
+import Link from "next/link";
 import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import type { PersonalizeState } from "@/lib/coach/personalize";
@@ -28,6 +29,15 @@ export default function PersonalizeButton() {
         >
           {state.message}
         </p>
+      )}
+      {state.status === "saved" && (
+        // The active plan's folder is open on Programs (D38).
+        <Link
+          className="text-sm font-medium text-foreground underline underline-offset-4"
+          href="/programs#your-programs"
+        >
+          See your new plan
+        </Link>
       )}
     </form>
   );
