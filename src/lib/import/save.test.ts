@@ -300,3 +300,62 @@ describe("saveImport", () => {
     expect(result.skippedSets).toBe(1);
   });
 });
+
+// #281 verifier finding: a title mapped to a library exercise on one upload and kept as the
+// user's own on the next (or the reverse) is the same sets under a new id. The repair compares
+// the sets themselves, so it adds nothing; a title whose sets are not stored is still added.
+describe("saveImport repair when the choice for a title changed", () => {
+  const storedPush = (exerciseId: string) => {
+    const createdSets = vi.fn<
+      (args: { data: { exerciseId: string }[] }) => Promise<{ count: number }>
+    >(async () => ({ count: 0 }));
+    const db = {
+      workout: {
+        createManyAndReturn: vi.fn(async () => []),
+        findMany: vi.fn(async () => [
+          {
+            id: 500,
+            importKey: push.key,
+            sets: push.sets
+              .filter((set) => set.exerciseTitle === "Zercher Carry")
+              .map((set) => ({
+                exerciseId,
+                setNumber: set.setNumber,
+                reps: set.reps,
+                weightKg: set.weightKg === null ? null : String(set.weightKg),
+              })),
+          },
+        ]),
+      },
+      setLog: { createMany: createdSets },
+    } as unknown as ImportDb;
+    return { db, createdSets };
+  };
+  const added = (createdSets: { mock: { calls: unknown[][] } }) =>
+    createdSets.mock.calls.flatMap(
+      (call) => (call[0] as { data: { exerciseId: string }[] }).data,
+    );
+
+  it("mapped to a library exercise first, kept as own now: adds no second copy", async () => {
+    const { db, createdSets } = storedPush("carry");
+    const result = await saveImport(db, "user-1", [push], {
+      ...mapping,
+      "Zercher Carry": "own_user-1_0123456789abcdef",
+    });
+    expect(
+      added(createdSets).filter((row) => row.exerciseId !== "bench"),
+    ).toEqual([]);
+    expect(result.repairedSets).toBe(1); // the bench set the first upload lacked
+  });
+
+  it("kept as own first, mapped to a library exercise now: adds no second copy", async () => {
+    const { db, createdSets } = storedPush("own_user-1_0123456789abcdef");
+    await saveImport(db, "user-1", [push], {
+      ...mapping,
+      "Zercher Carry": "carry",
+    });
+    expect(
+      added(createdSets).filter((row) => row.exerciseId === "carry"),
+    ).toEqual([]);
+  });
+});
