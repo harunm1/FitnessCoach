@@ -1081,3 +1081,11 @@ His report of 5 December said the Explore by muscle panel was too small to read.
 **AI use:** an AI assistant changed the two pace formatters and the tests that held the old wording; the updated tests failed against the old formatters, then passed. A separate reviewer agent read the first version of the change; it found that whole minutes ("32") could not be typed, because the time box formats every digit as h:mm:ss as you type. That box is a teammate's work, so the optional-seconds half of #174 was taken out of this change and left open for its owner.
 
 **Tools:** git, gh, Vitest, tsc, ESLint, Prettier, an independent reviewer agent.
+
+## 6 December: plates and warm-up on the session screen (D53, #95)
+
+**What:** a barbell exercise on the session screen has a collapsed "Plates and warm-up" section. It shows the plates for each side, the bar and the warm-up sets for the weight in the next set's box, in pounds (45 lb bar; 45, 35, 25, 10, 5 and 2.5 lb plates) or kilograms, whichever the user sees. It is hidden when every set is logged or the exercise is blocked.
+
+**AI use:** an AI assistant found that the kilogram calculator from 24 November (D28) had no screen. It wrote D53, the tests and the pound wrapper and component from my task file. The tests were run first and failed, then passed. A separate reviewer agent read the diff before review and found no error. It flagged that the helper still showed plates after the last set, and that the card tests covered only set 1. Both were fixed test-first, and a second agent checked the fixed lines.
+
+**Limits, said plainly:** the 45 lb bar is a gym convention. The bar and plates cannot be changed on screen. EZ, trap and Smith bars get no helper. The warm-up ramp is a gym convention, not a studied protocol.
