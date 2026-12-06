@@ -27,6 +27,8 @@ const { requirePermission, AccessDeniedError, revalidatePath, chatModel, db } =
       conversations: [] as { id: number; userId: string; updatedAt: Date }[],
       messages: [] as Row[],
       profileRow: null as null | Record<string, unknown>,
+      // When the user last cleared what the coach remembers (D61).
+      coachMemoryClearedAt: null as Date | null,
       conversation: {
         findFirst: vi.fn(async ({ where }: { where: { userId: string } }) => {
           const latest = db.conversations
@@ -73,6 +75,32 @@ const { requirePermission, AccessDeniedError, revalidatePath, chatModel, db } =
             return { count: data.length };
           },
         ),
+        // The user's own messages of one role since a time (D61, earlier pain reports).
+        findMany: vi.fn(
+          async ({
+            where,
+          }: {
+            where: {
+              role: string;
+              conversation: { userId: string };
+              createdAt: { gte: Date };
+            };
+          }) => {
+            const own = new Set(
+              db.conversations
+                .filter((c) => c.userId === where.conversation.userId)
+                .map((c) => c.id),
+            );
+            return db.messages
+              .filter(
+                (m) =>
+                  own.has(m.conversationId) &&
+                  m.role === where.role &&
+                  m.createdAt >= where.createdAt.gte,
+              )
+              .map((m) => ({ ...m, bodyRegion: null, exercise: null }));
+          },
+        ),
         // The user's own messages of one role since a time (the rate cap's query).
         count: vi.fn(
           async ({
@@ -116,6 +144,7 @@ const { requirePermission, AccessDeniedError, revalidatePath, chatModel, db } =
         findUnique: vi.fn(async () => ({
           weightUnit: "KG",
           distanceUnit: "KM",
+          coachMemoryClearedAt: db.coachMemoryClearedAt,
         })),
       },
       $transaction: vi.fn(async (work: (tx: unknown) => Promise<unknown>) =>
@@ -154,6 +183,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   coachAttempts.clear();
   db.conversations.length = 0;
+  db.coachMemoryClearedAt = null;
   db.messages.length = 0;
   db.profileRow = {
     goal: "MUSCLE",
@@ -335,6 +365,65 @@ describe("sendCoachMessage", () => {
       { role: "assistant", content: "first answer about squats" },
       { role: "user", content: "How many sets of squats?" },
     ]);
+  });
+
+  describe("earlier pain reports (#84, D61)", () => {
+    const TWO_DAYS_MS = 172_800_000;
+    const report = (conversationId: number, userId: string) => {
+      db.conversations.push({
+        id: conversationId,
+        userId,
+        updatedAt: new Date(),
+      });
+      db.messages.push({
+        id: db.messages.length + 1,
+        conversationId,
+        role: "USER",
+        content: "My left knee hurts when I squat",
+        createdAt: new Date(Date.now() - TWO_DAYS_MS),
+      });
+    };
+    const systemPrompt = () =>
+      (chatModel.mock.calls[0][0] as { content: string }[])[0].content;
+
+    it("puts a pain report from an earlier session in the next turn's prompt, without the words", async () => {
+      report(1, "owner");
+      db.conversations.push({ id: 2, userId: "owner", updatedAt: new Date() });
+
+      await sendCoachMessage(
+        idle,
+        form({ message: "How many sets of squats?" }),
+      );
+
+      expect(systemPrompt()).toContain("getEarlierReports");
+      expect(systemPrompt()).toContain("Pain reported on ");
+      expect(systemPrompt()).not.toContain("knee");
+    });
+
+    it("never shows another user's pain report", async () => {
+      report(1, "someone-else");
+
+      await sendCoachMessage(
+        idle,
+        form({ message: "How many sets of squats?" }),
+      );
+
+      expect(systemPrompt()).toContain("No pain reported in this period.");
+      expect(systemPrompt()).not.toContain("Pain reported on");
+    });
+
+    it("forgets a report made before the user cleared the memory", async () => {
+      report(1, "owner");
+      db.coachMemoryClearedAt = new Date();
+
+      await sendCoachMessage(
+        idle,
+        form({ message: "How many sets of squats?" }),
+      );
+
+      expect(systemPrompt()).toContain("No pain reported in this period.");
+      expect(systemPrompt()).not.toContain("Pain reported on");
+    });
   });
 
   it("offers a retry instead of the error page when the conversation cannot be loaded", async () => {

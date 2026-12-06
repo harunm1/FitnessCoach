@@ -4,7 +4,8 @@ export type ToolName =
   | "getTrainingProfile"
   | "getRecentWorkouts"
   | "getExerciseHistory"
-  | "getBodyWeightTrend";
+  | "getBodyWeightTrend"
+  | "getEarlierReports";
 
 export type ToolResult = {
   name: ToolName;
