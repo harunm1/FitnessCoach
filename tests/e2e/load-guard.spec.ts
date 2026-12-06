@@ -3,7 +3,7 @@
 // (STUB_CHAT_REPLY), so a reply that says "too big a jump" can only be the one the code wrote
 // from the athlete's own logged sets. A step inside the 10% ceiling is left alone.
 import { randomUUID } from "node:crypto";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type Response } from "@playwright/test";
 import { Client } from "pg";
 import { testDatabaseURL } from "../helpers/database-url";
 import { STUB_CHAT_REPLY } from "../helpers/model-stub";
@@ -16,6 +16,7 @@ const DAYS_AGO = 2;
 // The whole round trip: the safety check (up to 3 s), the stream, the save and the refresh.
 const REPLY_TIMEOUT_MS = 15_000;
 const STUB = "http://127.0.0.1:18028";
+const HTTP_OK = 200;
 const TOO_BIG_TEXT = "too big a jump from your logged sets";
 
 // One finished workout two days ago with a single heavy set, and the account set to kilograms
@@ -44,11 +45,26 @@ async function logBestBench(db: Client, userId: string, prefix: string) {
   ]);
 }
 
+// A page that is not hydrated yet submits the form as a plain GET and sends nothing, so the
+// message is typed and sent again until the browser has really posted it to the coach.
+const SEND_ATTEMPT_MS = 4_000;
+const isCoachPost = (response: Response) =>
+  response.url().endsWith("/api/coach") &&
+  response.request().method() === "POST";
+
 // Sends one message from the coach page and waits for the saved conversation to show it.
 async function askCoach(page: Page, text: string) {
-  await page.goto("/coach");
-  await page.getByLabel("Message the coach").fill(text);
-  await page.getByRole("button", { name: "Send", exact: true }).click();
+  let status = 0;
+  await expect(async () => {
+    await page.goto("/coach");
+    await page.getByLabel("Message the coach").fill(text);
+    const posted = page.waitForResponse(isCoachPost, {
+      timeout: SEND_ATTEMPT_MS,
+    });
+    await page.getByRole("button", { name: "Send", exact: true }).click();
+    status = (await posted).status();
+  }).toPass({ timeout: REPLY_TIMEOUT_MS });
+  expect(status).toBe(HTTP_OK);
   const log = page.getByRole("log", { name: "Conversation with the coach" });
   await expect(log).toContainText(text, { timeout: REPLY_TIMEOUT_MS });
   return log;
