@@ -59,11 +59,14 @@ const isCoachPost = (response: Response) =>
 
 // Sends one message from the coach page and waits for the saved conversation to show it.
 async function askCoach(page: Page, text: string) {
-  await page.route("**/api/coach", (route) =>
-    route.continue({
+  // Chromium keeps its own Origin on a continued request, so the request is sent from the test
+  // (same cookies) with the origin the server expects, and its reply handed to the page.
+  await page.route("**/api/coach", async (route) => {
+    const response = await route.fetch({
       headers: { ...route.request().headers(), origin: SERVER_ORIGIN },
-    }),
-  );
+    });
+    await route.fulfill({ response });
+  });
   let status = 0;
   let body = "";
   await expect(async () => {
