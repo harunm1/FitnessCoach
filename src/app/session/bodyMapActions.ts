@@ -46,9 +46,11 @@ export async function askExerciseCoach(
     return { status: "error", message: "Select a supported muscle area." };
   }
 
-  let model: ReturnType<typeof coachChatModel>;
+  // A fixed reply (a pain answer, D58) needs no model, so a missing provider key never
+  // keeps the pain reply from the user.
+  let model: ReturnType<typeof coachChatModel> | null = null;
   try {
-    model = coachChatModel();
+    if (!turn.fixedReply) model = coachChatModel();
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
     if (message.includes("API_KEY is not set")) {
@@ -118,7 +120,9 @@ export async function askExerciseCoach(
       turn.question,
     );
     // A pain answer gets the fixed pain reply; no model is asked (D58).
-    const reply = turn.fixedReply ?? readAssistantReply(await model(messages));
+    const reply = model
+      ? readAssistantReply(await model(messages))
+      : (turn.fixedReply ?? null);
     if (!reply) {
       return {
         status: "error",

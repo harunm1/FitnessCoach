@@ -89,7 +89,8 @@ export default function ExerciseFollowUp({
           </button>
           {index > 0 && (
             <button
-              className="min-h-11 text-sm underline underline-offset-4"
+              className="min-h-11 text-sm underline underline-offset-4 disabled:opacity-60"
+              disabled={isPending}
               onClick={() => setState(startFollowUp())}
               type="button"
             >
