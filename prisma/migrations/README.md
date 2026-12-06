@@ -28,5 +28,6 @@ In order:
 - `20261126010000_photo_kind_exercise_link`: progress and form photos, and the exercise a form photo shows.
 - `20261126020000_program_templates`: weekdays on plan days and the template source for plans.
 - `20261204210000_plan_deload_schedule`: scheduled deload weeks on plans.
+- `20261206150000_workout_readiness`: the readiness choice saved on a workout.
 
 CI builds the test database from these migrations on every run, and the Vercel build runs them against a new database.
