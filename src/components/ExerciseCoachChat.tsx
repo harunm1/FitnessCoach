@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { askExerciseCoach } from "@/app/session/bodyMapActions";
 import type { ExerciseChatActionState } from "@/lib/coach/exerciseChat";
+import ExerciseFollowUp from "@/components/ExerciseFollowUp";
 
 type ExerciseCoachChatProps = {
   muscle: string;
@@ -44,6 +45,8 @@ export default function ExerciseCoachChat({
           ))}
         </ol>
       )}
+
+      <ExerciseFollowUp formAction={formAction} isPending={isPending} />
 
       <form
         action={formAction}

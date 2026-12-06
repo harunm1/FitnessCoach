@@ -1,15 +1,21 @@
 // The "Your data" page: the signed-in user's recent exports with their download links,
 // and the buttons that make a new one.
 import Link from "next/link";
+import CoachMemory from "@/components/account/CoachMemory";
 import { ExportButton } from "@/components/account/ExportButton";
 import { AccountTheme } from "@/components/auth/account-theme";
 import { AppNav } from "@/components/nav/AppNav";
 import theme from "@/components/theme/app-theme.module.css";
 import { requireUser } from "@/lib/auth/session";
+import {
+  getEarlierReports,
+  reportLinesOnly,
+} from "@/lib/coach/tools/earlierReports";
 import { EXPORTS_KEPT } from "@/lib/exports/limits";
 import { exportLabel } from "@/lib/exports/names";
 import { loadAvatar } from "@/lib/photos/avatar";
 import { prisma } from "@/lib/prisma";
+import { clearCoachMemory } from "./memoryActions";
 
 // The list changes with every export, so build the page fresh on every visit.
 export const dynamic = "force-dynamic";
@@ -26,7 +32,7 @@ const sizeText = (bytes: number) =>
 
 export default async function YourDataPage() {
   const user = await requireUser();
-  const [avatar, exports] = await Promise.all([
+  const [avatar, exports, memory] = await Promise.all([
     loadAvatar(user.id),
     prisma.dataExport.findMany({
       where: { userId: user.id },
@@ -34,6 +40,8 @@ export default async function YourDataPage() {
       take: EXPORTS_KEPT,
       select: { id: true, kind: true, bytes: true, createdAt: true },
     }),
+    // The same lines the coach reads on every turn (D61).
+    getEarlierReports(prisma, user.id, new Date()),
   ]);
 
   return (
@@ -115,6 +123,11 @@ export default async function YourDataPage() {
             </ul>
           )}
         </section>
+
+        <CoachMemory
+          clearAction={clearCoachMemory}
+          reports={reportLinesOnly(memory.lines)}
+        />
       </div>
     </AccountTheme>
   );

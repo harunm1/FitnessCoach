@@ -9,13 +9,11 @@ import {
   type ExerciseChatTurn,
 } from "@/lib/coach/exerciseChat";
 import { coachChatModel } from "@/lib/coach/providers";
+import { resolveExerciseTurn } from "@/lib/coach/exerciseTurn";
 import { requireUser } from "@/lib/auth/session";
 import { requireTier } from "@/lib/auth/access";
 import { COACH_TIERS } from "@/lib/auth/tier";
 import { prisma } from "@/lib/prisma";
-import { z } from "zod";
-
-const questionSchema = z.string().trim().min(1).max(500);
 
 export async function askExerciseCoach(
   selectedMuscle: string,
@@ -39,22 +37,20 @@ export async function askExerciseCoach(
       message: "The coach is temporarily unavailable. Please try again.",
     };
   }
-  const parsedQuestion = questionSchema.safeParse(formData.get("question"));
-  if (!parsedQuestion.success) {
-    return {
-      status: "error",
-      message: parsedQuestion.error.issues[0]?.message ?? "Enter a question.",
-    };
-  }
+  // A typed question or the body-map follow-up's answers (#60, D58).
+  const turn = resolveExerciseTurn((key) => formData.get(key));
+  if (!turn.ok) return { status: "error", message: turn.message };
 
   const normalizedMuscle = selectedMuscle.trim().toLowerCase();
   if (!BODY_MAP_MUSCLE_NAMES.includes(normalizedMuscle as never)) {
     return { status: "error", message: "Select a supported muscle area." };
   }
 
-  let model: ReturnType<typeof coachChatModel>;
+  // A fixed reply (a pain answer, D58) needs no model, so a missing provider key never
+  // keeps the pain reply from the user.
+  let model: ReturnType<typeof coachChatModel> | null = null;
   try {
-    model = coachChatModel();
+    if (!turn.fixedReply) model = coachChatModel();
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
     if (message.includes("API_KEY is not set")) {
@@ -121,13 +117,16 @@ export async function askExerciseCoach(
       exercise,
       normalizedMuscle,
       history,
-      parsedQuestion.data,
+      turn.question,
     );
-    const reply = await answerExerciseQuestion(
-      exercise.name,
-      parsedQuestion.data,
-      () => model(messages),
-    );
+    // A pain answer gets the fixed pain reply; no model is asked (D58). Every other turn
+    // goes through the video and address handling of the exercise chat (D55).
+    const ask = model;
+    const reply = ask
+      ? await answerExerciseQuestion(exercise.name, turn.question, () =>
+          ask(messages),
+        )
+      : (turn.fixedReply ?? null);
     if (!reply) {
       return {
         status: "error",
@@ -147,7 +146,7 @@ export async function askExerciseCoach(
         data: {
           conversationId: savedConversation.id,
           role: MessageRole.USER,
-          content: parsedQuestion.data,
+          content: turn.question,
           exerciseId: exercise.id,
           bodyRegion: normalizedMuscle,
         },
@@ -169,7 +168,7 @@ export async function askExerciseCoach(
 
     const turns: ExerciseChatTurn[] = [
       ...history,
-      { role: "USER" as const, content: parsedQuestion.data },
+      { role: "USER" as const, content: turn.question },
       { role: "ASSISTANT" as const, content: reply },
     ].slice(-10);
 
