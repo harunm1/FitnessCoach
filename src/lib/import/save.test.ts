@@ -359,3 +359,44 @@ describe("saveImport repair when the choice for a title changed", () => {
     ).toEqual([]);
   });
 });
+
+// #281 delta check: a stored exercise that a title in this file still maps to is that title's
+// own sets, so it cannot stand in for a different missing title with the same reps and weight.
+describe("saveImport repair keeps a stored exercise for the title that maps to it", () => {
+  it("adds a missing title whose sets equal a present title's stored sets", async () => {
+    const bench = push.sets[0];
+    const twin: ImportWorkout = {
+      ...push,
+      sets: [bench, { ...bench, exerciseTitle: "Floor Press" }],
+    };
+    const createdSets = vi.fn<
+      (args: { data: { exerciseId: string }[] }) => Promise<{ count: number }>
+    >(async () => ({ count: 0 }));
+    const db = {
+      workout: {
+        createManyAndReturn: vi.fn(async () => []),
+        findMany: vi.fn(async () => [
+          {
+            id: 500,
+            importKey: twin.key,
+            sets: [
+              {
+                exerciseId: "bench",
+                setNumber: bench.setNumber,
+                reps: bench.reps,
+                weightKg: String(bench.weightKg),
+              },
+            ],
+          },
+        ]),
+      },
+      setLog: { createMany: createdSets },
+    } as unknown as ImportDb;
+    await saveImport(db, "user-1", [twin], {
+      ...mapping,
+      "Floor Press": "floor",
+    });
+    const added = createdSets.mock.calls.flatMap((call) => call[0].data);
+    expect(added.map((row) => row.exerciseId)).toEqual(["floor"]);
+  });
+});

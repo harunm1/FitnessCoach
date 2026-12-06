@@ -71,4 +71,16 @@ describe("titlesAlreadyStored", () => {
     );
     expect([...covered].sort()).toEqual(["Pull Up", "Row"]);
   });
+
+  // Decimal(6,2) prints trailing zeros, and Prisma hands back a Decimal object.
+  it("matches a stored weight written with trailing zeros or as an object", () => {
+    const asObject = { toString: () => "20.00" };
+    const covered = titlesAlreadyStored(inFile("Face Pull", FACE_PULL), [
+      ...stored("face", FACE_PULL).map((set) => ({
+        ...set,
+        weightKg: asObject,
+      })),
+    ]);
+    expect([...covered]).toEqual(["Face Pull"]);
+  });
 });

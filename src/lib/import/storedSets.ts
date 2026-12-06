@@ -3,7 +3,9 @@
 // the user's own on the next arrives under a new exercise id; comparing the sets themselves
 // (reps and weight, in set order) stops the repair from adding it a second time. Each stored
 // exercise accounts for one title only. The cost: two different lifts in one workout with
-// identical sets can stand for each other, so the repair may leave one out (it never doubles).
+// identical sets can stand for each other, so the repair may leave one out. Two rarer cases
+// still double, both in #295: titles merged into one exercise on an earlier upload, and a swap
+// where another title now maps to the exercise this one was stored under.
 import type { ImportSet } from "./hevy";
 
 export type StoredSet = {
