@@ -187,6 +187,31 @@ describe("exercise coach chat providers", () => {
     );
   });
 
+  it("marks a plain reply that a provider stopped for a reason other than a normal stop (#287)", async () => {
+    mockFetch(200, {
+      choices: [
+        {
+          message: { content: "Nutrition questions are outside my" },
+          finish_reason: "content_filter",
+        },
+      ],
+    });
+    await expect(groqChatModel(KEY)(messages)).resolves.toBe(
+      `Nutrition questions are outside my${TRUNCATION_NOTE}`,
+    );
+    mockFetch(200, {
+      candidates: [
+        {
+          content: { parts: [{ text: "Nutrition questions are outside my" }] },
+          finishReason: "SAFETY",
+        },
+      ],
+    });
+    await expect(geminiChatModel(KEY)(messages)).resolves.toBe(
+      `Nutrition questions are outside my${TRUNCATION_NOTE}`,
+    );
+  });
+
   it("adds no note to a plain reply that finished normally", async () => {
     mockFetch(200, {
       choices: [{ message: { content: "Done." }, finish_reason: "stop" }],

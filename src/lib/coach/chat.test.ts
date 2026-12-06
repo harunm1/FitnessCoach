@@ -12,7 +12,7 @@ import {
 } from "./chat";
 import { REPLIES, type ChatMessage } from "./guardrails";
 import type { SafetyClassifier } from "./safetyScreen";
-import type { CoachChatModel } from "./providers";
+import { TRUNCATION_NOTE, type CoachChatModel } from "./providers";
 
 const ctx: CoachContext = {
   goal: "MUSCLE",
@@ -36,6 +36,17 @@ describe("coachReply", () => {
     expect(messages.at(-1)).toEqual({
       role: "user",
       content: "can I go heavier on bench?",
+    });
+  });
+
+  it("ends a plain reply that stops mid-sentence with the cut-short note (#287)", async () => {
+    const model = vi
+      .fn<CoachChatModel>()
+      .mockResolvedValue("Nutrition questions are outside my");
+    const turn = await coachReply(model, ctx, [], "can I go heavier on bench?");
+    expect(turn).toEqual({
+      reply: `Nutrition questions are outside my${TRUNCATION_NOTE}`,
+      source: "COACH",
     });
   });
 

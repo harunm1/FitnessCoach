@@ -66,6 +66,7 @@ function pastDayFacts(ctx: CoachContext, text: string): string[] {
         ctx.today,
       ).map(asData);
 }
+import { withCutNote } from "./replyEnd";
 import { screenUserMessage, type SafetyClassifier } from "./safetyScreen";
 import { asksForVideo, COACH_VIDEO_REPLY } from "../exercises/videoLink";
 import type { ToolResult } from "./tools/types";
@@ -549,7 +550,7 @@ async function askModel(
   const started = now();
   let reply: string;
   try {
-    reply = await model(messages);
+    reply = withCutNote(await model(messages));
   } catch (e) {
     await recordChatCall(options, now() - started, { error: errorLabel(e) });
     return { reply: UNAVAILABLE_REPLY, source: "UNAVAILABLE" };
