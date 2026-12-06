@@ -31,10 +31,14 @@ function dbWith(overrides: Overrides) {
   const workout = {
     count: vi.fn(async () => 0),
     // The training history (D36) selects start times only; getRecentWorkouts (D43) selects
-    // the sets too. No finished workouts unless a test gives some.
+    // the sets too; coach memory by date (D60) selects the sets with their start. No finished
+    // workouts unless a test gives some.
     ...given,
-    findMany: vi.fn(async (args: { select?: { sets?: unknown } }) =>
-      args?.select?.sets ? recentWorkouts : history(args),
+    findMany: vi.fn(
+      async (args: { select?: { sets?: unknown; startedAt?: unknown } }) => {
+        if (args?.select?.sets && args.select.startedAt) return [];
+        return args?.select?.sets ? recentWorkouts : history(args);
+      },
     ),
     aggregate: vi.fn(
       async () =>

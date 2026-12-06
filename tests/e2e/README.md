@@ -5,8 +5,8 @@ Playwright browser tests in Chromium. Run them with `npm run test:e2e`. `playwri
 The specs cover what a user does in the browser:
 
 - Sign-in and accounts: `auth`, `access`, `account-ui`, `change-password`, `google-signin`, `signed-out-redirect` and `coach-signed-out`.
-- Training: `quiz-session`, `session-cards`, `session-focus`, `session-timer`, `offline-sync`, `programs` and `personalize`.
-- Progress and records: `progress-calendar`, `history-import-rows` and `photos`, with `camera` using Chromium's fake camera.
+- Training: `quiz-session`, `session-cards`, `session-focus`, `session-timer`, `offline-sync`, `programs`, `personalize` and `personalize-hybrid`, with `plate-helper` (plates and warm-up for a barbell lift) and `readiness` (the check before a strength session).
+- Progress and records: `progress-calendar`, `history-import-rows`, `past-workout` (log a past workout) and `photos`, with `camera` using Chromium's fake camera.
 - Layout: `nav-layout` checks the sidebar and menu at phone, tablet and desktop widths in light and dark, with no sideways scrolling.
 
 `helpers/` holds the shared setup for the specs.

@@ -8,6 +8,7 @@
 // reply check's) ends the reply with the unavailable line and is recorded by name.
 import {
   UNAVAILABLE_REPLY,
+  checkLoadReply,
   errorLabel,
   prepareTurn,
   recordChatCall,
@@ -97,8 +98,15 @@ export async function* coachReplyStream(
 
   let sent = "";
   let pending = "";
+  // With a load verdict (D59) the reply is held until it ends: whether it approves the jump
+  // or gives the next step can only be told from the whole reply.
+  const holdAll = turn.loadVerdict !== undefined;
   const release = function* (text: string) {
-    const checked = checkCoachReply(sent + text);
+    const safety = checkCoachReply(sent + text);
+    const checked =
+      safety.action === "ALLOW"
+        ? checkLoadReply(sent + text, turn.loadVerdict)
+        : safety;
     if (checked.action !== "ALLOW") {
       throw new GuardrailStop(checked.action, checked.reply);
     }
@@ -114,7 +122,7 @@ export async function* coachReplyStream(
         // before the fallback answered) would show as a blank first line.
         if (!sent) pending = pending.trimStart();
         // Release every complete sentence; keep the unfinished tail.
-        const end = sentencesEnd(pending);
+        const end = holdAll ? -1 : sentencesEnd(pending);
         if (end >= 0) {
           yield* release(pending.slice(0, end));
           pending = pending.slice(end);

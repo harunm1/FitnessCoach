@@ -1144,4 +1144,20 @@ His report of 5 December said the Explore by muscle panel was too small to read.
 
 **AI use:** an AI assistant wrote D60 from issue #84, then the tests (shown failing first), then the loader, the day reader and the prompt wiring. A separate reviewer agent found that the first day of the window was only partly read, so a workout early that day would show as "nothing logged"; that and its other points (today, old days, unsafe exercise names, future dates) were fixed test-first. While fixing, a new test showed the topic check turned "What did I do on 24 Oct?" away, so a question about the user's own training on a named day now counts as on topic. A second agent checked the fixes and found that rule too loose ("Did I win the lottery on 24 Oct?" got through); it now needs a training word.
 
-**Limits, said plainly:** "last Tuesday" and "two weeks ago" are not read yet. Remembering pain reports and a screen to see or clear what the coach remembers are still open on #84.
+**Limits, said plainly:** "last Tuesday" and "two weeks ago" are not read yet. Pain memory and the see/clear screen are in a separate change (D61, #256); clearing there does not hide logged workout sets, which this feature reads as training data.
+
+## 6 December: the coach remembers earlier pain reports, and you can see and clear them (D61, part of #84)
+
+**What:** a pain report or a warning sign from an earlier chat now reaches every later turn as a dated line, for example "Pain reported on 2 Dec 2026 (chest, Bench Press).", and the coach asks about that area before suggesting load. Your data has a "What the coach remembers" section that lists these lines, with one button that clears them. Merged as #256.
+
+**AI use:** an AI assistant wrote D61 from issue #84, then the tests (shown failing first), the tool, the clear action and the Your data section. A blind reviewer agent found no errors. Its should-fix points were applied test-first: red flags are remembered as "Warning sign", only the first 2,000 characters of a message are screened, the copy says the current chat is still read, and the empty state is announced to screen readers. A delta check found no error.
+
+**Limits, said plainly:** a report is found by the same fixed screen the chat runs (D13), so pain described in other words is missed. Clearing hides lines from the coach. It does not delete the chat messages they came from.
+
+## 6 December: the coach remembers what you said you like or avoid, and when your plan changed (D62, part of #84)
+
+**What:** "I hate burpees" or "I love squats" in any chat now reaches every later turn as a dated line naming a word from a fixed list, for example "Said they dislike burpees on 2 Dec 2026.". Plan changes reach it too, as the date, where the plan came from and its training days. Both show on Your data under "What the coach remembers", and the same Clear button covers them. PR #273.
+
+**AI use:** an AI assistant wrote D62 from issue #84, then the tests (shown failing first), the word reader, the two tools and the Your data change. A blind reviewer agent found three errors in the word reader: a second verb in one clause took the first verb's stance, "I'd rather not skip squats" read as a dislike, and "Do I like squats?" read as a like. It also found that the earlier statement in one message won. These were fixed test-first, and D62 now lists the misreadings that remain.
+
+**Limits, said plainly:** only the listed verbs and words are understood, and the list is ours. "I like how my knee feels when I squat" still reads as liking squats, and "I love squats, hate burpees" misses burpees. Nothing the user typed reaches the coach: only the list's own word and a date do.
