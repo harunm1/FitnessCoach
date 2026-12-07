@@ -1,7 +1,5 @@
 # FitnessCoach
 
-AI fitness coach web app. ECE1724 Advanced Web Development, University of Toronto, Fall 2026, team 18. Live at https://fitness-coach-psi-olive.vercel.app
-
 ## Video Demo
 
 The video demo can be accessed via [this link](https://drive.google.com/file/d/10ByScwT1HHhia__5VaA2rxucpY0QnjBT/view?usp=sharing).
@@ -17,9 +15,9 @@ The video demo can be accessed via [this link](https://drive.google.com/file/d/1
 
 ## 2. Motivation
 
-Many people start exercise programs but struggle to sustain them. A retrospective study of 5,240 new members at a fitness centre found that 63% abandoned activities before month three and fewer than 4% remained after 12 months (Sperandei et al., 2016). Membership does not measure exercise participation, but it shows how quickly routines lose momentum. FitnessCoach serves beginners and experienced exercisers who want instruction adapted to their goals, schedules, equipment, injuries and feedback, without a trainer's cost.
+Many people start exercise programs but struggle to sustain them. A retrospective study of 5,240 new members at a fitness centre found that 63% abandoned activities before month three and fewer than 4% remained after 12 months (Sperandei et al., 2016). Membership does not measure exercise participation, but it shows how quickly routines lose momentum. The team chose this problem because a fixed routine cannot adapt to the person, and adherence depends on guidance that does. FitnessCoach serves beginners and experienced exercisers who want instruction adapted to their goals, schedules, equipment, injuries and feedback, without a trainer's cost.
 
-Existing services: SensAI offers conversational coaching (SensAI, 2026), Google Health Coach generates plans but requires a Fitbit or Pixel Watch (Google, 2026), and Future offers human coaching (Future, 2026). In a review of JEFIT, Hevy, Google Health and JuggernautAI (`docs/COMPETITORS.md`), the team did not find an app that combines a verified strength and running plan with body-map feedback (FitnessCoach team, 2026). Code verifies plans before display because AI output can be incomplete, and saved plans and sessions keep coach guidance relevant.
+Existing services: SensAI offers conversational coaching (SensAI, 2026), Google Health Coach generates plans but requires a Fitbit or Pixel Watch (Google, 2026), and Future offers human coaching (Future, 2026). In a review of JEFIT, Hevy, Google Health and JuggernautAI (`docs/COMPETITORS.md`), none of the four combined a verified strength and running plan with body-map feedback (FitnessCoach team, 2026). Code verifies plans before display because AI output can be incomplete, and saved plans and sessions keep coach guidance relevant.
 
 ## 3. Objectives
 
@@ -67,7 +65,7 @@ A short quiz gives users a weekly gym, running or hybrid plan tailored to their 
 | Feature                                                                                                            | Meets                       | Owner                          | Evidence and one limit                                                                                           |
 | ------------------------------------------------------------------------------------------------------------------ | --------------------------- | ------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
 | Verified email sign-in, password recovery, password reset that revokes sessions                                    | Advanced 1: authentication  | Shubham                        | `src/lib/auth`. Needs working SMTP delivery                                                                      |
-| Four tiers (FREE, TRIAL, PRO, ADMIN) checked on the server with expiry                                             | Advanced 1: authorization   | Shubham                        | `access-policy.ts`. Admin promotion needs an operator command                                                    |
+| Four tiers (FREE, TRIAL, PRO, ADMIN) checked on the server with expiry                                             | Advanced 1: authorization   | Shubham                        | `access-policy.ts`. Admin promotion needs an operator command (`docs/ACCOUNTS.md`)                               |
 | One-time seven-day trial, no card; a conditional update stops repeats                                              | Extends advanced 1          | Shubham                        | `src/lib/auth`. One trial per account                                                                            |
 | Stripe Checkout, customer portal, signed webhooks, access only after reconcile                                     | Extends advanced 1          | Shubham                        | `src/lib/billing`, `docs/BILLING.md`. Test mode, no plan switching                                               |
 | Quiz saving a profile and a plan in PostgreSQL                                                                     | Frontend, server, database  | Mohammad, Nabeegh (plan logic) | `src/app/onboarding`. Injury notes parse supported body areas only                                               |
@@ -100,7 +98,7 @@ Row-by-row checks against the course requirements are in [docs/report/FEATURE_AU
 
 **External AI API (advanced feature 2).** The quiz saves a rule-based plan, so a new user always has a week to follow with no model call. "Personalize with the coach" asks the model for a gym plan, or for the gym days of a gym-and-running week, built from the same profile and exercise library. Code checks the reply against the library, the user's equipment, painful muscles and joints and the requested days; only a passing plan replaces the current one, and the page says which happened. Chat is open to trial, pro and admin users, runs the safety screen before any model call and streams checked sentences. If both providers fail, a fixed message says the coach cannot answer and that planning and logging still work. PostgreSQL holds the profile, plan, conversation and each model call. On every chat turn the server reads the signed-in user's own training history, recent workouts and body-weight trend from PostgreSQL through read-only tools (`src/lib/coach/tools`), taking the user id from the session and never from the message, so advice is tailored to that user and another user's data cannot be read. When a message asks for a load more than 10% above the user's estimated one-rep max on a lift logged in the last 8 weeks (the top of the 2 to 10% progression range in the ACSM position stand), code adds the verdict to the prompt and replaces a reply that approves the jump with one written from the same numbers.
 
-**Other integration.** The session page, Progress page and body map read PostgreSQL in Server Components and write through Server Actions that verify ownership. A photo that is over 4 MB or longer than 2,048 px is first shrunk in the browser. On the server, `processPhoto` (`src/lib/photos/process.ts`) re-encodes every progress photo with sharp as a WebP of at most 1,600 px and never asks sharp to keep metadata, so GPS and other EXIF data are not carried over; a test checks that the output has none. Files go to a private R2 bucket. The gallery lists only the signed-in user's photos and signs each view link for 5 minutes; a download looks the photo up by its id and the user's id first, and its link lasts 60 seconds.
+**Photos.** A photo over 4 MB or 2,048 px is first shrunk in the browser. On the server, `processPhoto` (`src/lib/photos/process.ts`) re-encodes every progress photo with sharp as a WebP of at most 1,600 px and never asks sharp to keep metadata, so GPS and other EXIF data are not carried over; a test checks that the output has none. Files go to a private R2 bucket; the gallery lists only the signed-in user's photos, with view links of 5 minutes and downloads of 60 seconds.
 
 ## 6. User Guide
 
@@ -152,7 +150,7 @@ Prerequisites: Node.js 22.13 or newer (22.22.2 avoids npm engine warnings from l
 
 1. **Clone and configure.** Clone, copy `.env.example` to `.env` (`cp` on macOS or Linux) and run `npm ci`. Set `BETTER_AUTH_SECRET` to `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` and `BETTER_AUTH_URL=http://localhost:3000`. Never commit `.env`.
 2. **Local email.** Run `docker run --rm --name fitnesscoach-mailpit -p 1025:1025 -p 8025:8025 axllent/mailpit:latest`, set `SMTP_HOST=localhost`, `SMTP_PORT=1025`, `SMTP_SECURE=false` and `SMTP_FROM="FitnessCoach <noreply@fitnesscoach.local>"`. Verification mail appears at `http://localhost:8025`.
-3. **Database and app.** The local `DATABASE_URL` is `postgresql://fitnesscoach:fitnesscoach@localhost:5432/fitnesscoach?schema=public`. Run:
+3. **Database and app.** `.env.example` already holds the local `DATABASE_URL`, `postgresql://fitnesscoach:fitnesscoach@localhost:5432/fitnesscoach?schema=public`. Run:
 
 ```powershell
 docker compose up -d
@@ -165,7 +163,7 @@ Migrations create 23 models; the seed loads 876 exercises from free-exercise-db 
 
 4. **Coach keys.** Set `GROQ_API_KEY` and `GEMINI_API_KEY`; `COACH_DEMO_MODE=1` and `GEMINI_MODEL=gemini-3.5-flash-lite` suit the demo.
 5. **Cloud storage.** In Cloudflare R2, create a bucket with public access off and an Object Read and Write token limited to it. Set `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `R2_BUCKET` in `.env` and in Vercel, then restart. Without them the photo screens say storage is not set up; tests use an in-memory store.
-6. **Demo logins.** Setting `DEMO_PASSWORD` (12 to 128 characters) creates verified local logins for the four tiers when the seed runs; this never happens on Vercel.
+6. **Demo logins.** Set `DEMO_PASSWORD` (12 to 128 characters) in `.env` before the seed in step 3, or set it and run `npm run db:seed` again; the seed creates verified local logins for the four tiers and prints each email. This never happens on Vercel.
 7. **Optional Stripe.** Create one product with monthly and yearly prices, set `STRIPE_SECRET_KEY`, `STRIPE_MONTHLY_PRICE_ID` and `STRIPE_YEARLY_PRICE_ID`, run `stripe listen` with the events in `docs/BILLING.md` and set `STRIPE_WEBHOOK_SECRET` to the listener's `whsec_` secret, not a Dashboard endpoint secret. Configure the portal for payment-method updates and cancellation at period end, and turn off plan changes. Reaching Checkout alone does not verify payment reconciliation; follow the sandbox checks in `docs/BILLING.md`.
 
 **Tests.** CI (`.github/workflows/ci.yml`) runs on every pull request and every push to `main`, with a PostgreSQL 16 service container: `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test` (Vitest unit and component tests), `npm run test:integration` (Vitest against PostgreSQL after `npm run db:migrate:test`; locally it needs `TEST_DATABASE_URL`), the production build through `scripts/vercel-build.ts`, and `npm run test:e2e` (Playwright, Chromium). The same scripts run locally; `npm run test:e2e` needs `npm run build` first, because it starts the built app against the test database with a stub mail server and model. The green run on `main` on 6 December (commit `db19a7a`) passed 3,987 unit tests in 306 files, 263 integration tests in 27 files and 75 end-to-end tests from 29 spec files. On 30 November a fresh clone passed setup, migrations, seed and signup through verification ([evidence](docs/report/SETUP_VERIFICATION.md)).
@@ -183,21 +181,21 @@ Known limits: the free tiers of Groq, Gemini, Neon and Vercel rate-limit or cap 
 Four interactions, one per member, are in [`ai-session.md`](ai-session.md).
 
 - **Where AI helped.** The team used AI to draft and review code and tests (the streaming route, verifier tests, repeated-set-save tests, billing and photo tests), to read library documentation, to debug and to check sources. Architecture choices were made from evidence in `docs/RESEARCH.md` and `docs/COACH_EVAL.md`, with AI used to explore options.
-- **A representative mistake.** While checking Stripe cancellation, the AI's first guidance gave a `stripe listen` command that the installed Stripe CLI rejected because it named no events. Running it showed the error; the documented command now lists the events with `--events`, and the cancellation fix itself was accepted only after a regression test failed on the old mapping and a sandbox run showed the notice (`ai-session.md`, 1 December). In another session a blind reviewer found that one AI-drafted test passed on `main` too, so it proved nothing until it was fixed (22 November).
+- **A representative mistake.** While checking Stripe cancellation, the AI's first guidance gave a `stripe listen` command that the installed Stripe CLI rejected because it named no events. Running it showed the error; the documented command now lists the events with `--events`, and the cancellation fix itself was accepted only after a regression test failed on the old mapping and a sandbox run showed the notice (`ai-session.md`, "Stripe cancellation not shown on the account page", 1 December). In another session a blind reviewer found that one AI-drafted test passed on `main` too, so it proved nothing until it was fixed (22 November).
 - **How correctness was verified.** Tests first, shown failing where behaviour changes; type check, lint and Prettier; unit, integration (PostgreSQL) and end-to-end suites in CI on the pushed commit; manual checks of user flows (the Stripe sandbox flow, large and non-image photo uploads, two open tabs); and a separate reviewer reading each change without the author's reasoning. Model output is never trusted directly: the verifier and guardrails are code.
 - **Limit.** AI-written tests that pass on the first run only pin existing behaviour, so each pull request states which tests were red first.
 - **Evaluation.** The coach was evaluated against criteria written before each run (`docs/COACH_EVAL.md`). Groq and Gemini each passed the verifier on the first reply for 10 of 10 profiles with a capped exercise list; Groq's median reply took 3.5 s and Gemini's 9.9 s, so Groq stayed the lead provider. With the whole library offered, the production chain passed on the first reply for 9 of 10 profiles, the threshold set beforehand, and CI replays those replies.
 
 ## 10. Individual Contributions
 
-Counts from GitHub on 6 December 2026: merged pull requests by author, commits on `main` (merge commits excluded), and teammates' pull requests each member reviewed. Many of Nabeegh's commits are small documentation and review-fix commits, so the entries below name the work.
+Counts from GitHub on 6 December 2026, through commit `39a810e`: merged pull requests by author, commits on `main` (merge commits excluded), and teammates' pull requests each member reviewed. Many of Nabeegh's commits are small documentation and review-fix commits, so the entries below name the work.
 
 | Member                             | Merged PRs | Commits on `main` | PRs reviewed |
 | ---------------------------------- | ---------- | ----------------- | ------------ |
 | Mohammad Harun (@harunm1)          | 13         | 77                | 17           |
 | Farnaz Moayyedian (@farnazmn)      | 10         | 19                | 9            |
 | Shubham Panchal (@shubham2110-lab) | 12         | 42                | 12           |
-| Nabeegh Khan (@nabeegh-khan)       | 117        | 490               | 26           |
+| Nabeegh Khan (@nabeegh-khan)       | 117        | 492               | 26           |
 
 **Mohammad Harun (@harunm1).** Built the workout flow, the interactive body map, the curated exercise library and cues and a coach-chat tie-break fix, and wrote the proposal motivation. Built joint-aware substitutions and the pain traffic light. Set up the production Vercel deployment and the Neon integration on his own accounts, on a call with Nabeegh and Farnaz, including production and preview environment variables. Configured the Resend SMTP provider for verification email and recorded the video demo.
 
