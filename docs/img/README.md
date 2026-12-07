@@ -9,8 +9,4 @@ Images used by the documents.
 
 ## Photo credits
 
-`report/user-guide-photo-saved.png` shows a stock photo in place of a user's own. It was composited into the screenshot of the saved-photo list (the box, date and caption are from the app; the picture is not a real upload).
-
-- Photo: "Man in gym wearing grey t-shirt looking at camera" by Vitaly Gariev.
-- Source: https://unsplash.com/photos/man-in-gym-wearing-grey-t-shirt-looking-at-camera-esdi104xmkc (checked 6 December 2026).
-- Licence: the Unsplash License (free to use, https://unsplash.com/license).
+`report/user-guide-photo-saved.png` shows two AI-generated images (Google Gemini, 6 December 2026), a squat and a run, in place of a user's own photos. They were placed into the screenshot of the saved-photo list (the boxes, dates and captions are from the app; the pictures are not real uploads).
